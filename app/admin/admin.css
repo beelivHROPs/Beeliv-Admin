@@ -1561,3 +1561,41 @@ html[data-admin-theme="dark"] .ad-jobs {
   .ad-job-stop a:hover .ad-job-n,
   .ad-job:hover .ad-job-arrow { transform: none; }
 }
+
+/* ======================================================================
+ * SHARED LIST TOP (lead 2026-11-28: "add this [Jobs] filter structure to the other pages").
+ * Desktop only: every Admin list's search becomes the Jobs bar (search | Filter | Find) and its status
+ * tabs become the "Quick:" chips. Phones keep their approved search card and pill row.
+ * ====================================================================== */
+.ad-quick-label { display: none; }
+@media (min-width: 768px) {
+  .ad-sbar {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--ap-surface); border: 1px solid var(--ap-line); border-radius: 999px; padding: 6px;
+    box-shadow: 0 1px 2px rgba(40, 10, 25, 0.05), 0 18px 40px -18px rgba(60, 15, 35, 0.28);
+  }
+  html[data-admin-theme="dark"] .ad-sbar { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 22px 44px -20px rgba(0, 0, 0, 0.75); }
+  .ad-sbar .ap-input { height: 46px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; font-size: 15px; }
+  .ad-sbar .ap-input:focus, .ad-sbar .ap-input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ap-violet); }
+  .ad-sbar svg.lucide-search, .ad-sbar input + svg { color: var(--ap-violet); }
+  .ad-sbar-fbtn {
+    display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; flex-shrink: 0;
+    border-radius: 999px; background: var(--ap-tint); color: var(--ap-violet); font-weight: 700; font-size: 14px;
+    transition: background-color 0.15s ease;
+  }
+  .ad-sbar-fbtn:hover, .ad-sbar-fbtn[data-open] { background: color-mix(in srgb, var(--ap-violet) 16%, var(--ap-tint)); }
+  .ad-sbar-find {
+    height: 46px; padding: 0 26px; flex-shrink: 0; border-radius: 999px;
+    background: var(--admin-primary, #8b2252); color: #fff; font-weight: 700; font-size: 14px; transition: background-color 0.15s ease;
+  }
+  .ad-sbar-find:hover { background: var(--admin-primary-hover, #721b43); }
+  .ad-sbar-fbtn:focus-visible, .ad-sbar-find:focus-visible { outline: 2px solid var(--ap-violet); outline-offset: 2px; }
+
+  .ad-quick { align-items: center; margin-top: 16px; }
+  .ad-quick-label { display: inline; color: var(--ap-faint); font-size: 13px; margin-right: 4px; }
+  .ad-quick > button { height: 36px; padding: 0 15px; border: 1px solid var(--ap-line); background: var(--ap-surface); color: var(--ap-ink-2); font-size: 13.5px; }
+  .ad-quick > button:hover { border-color: var(--ap-violet); background: var(--ap-surface); }
+  .ad-quick > button > span { color: var(--ap-faint); font-weight: 600; }
+  .ad-quick > button[aria-pressed="true"] { background: var(--admin-primary, #8b2252); border-color: var(--admin-primary, #8b2252); color: #fff; background-image: none; }
+  .ad-quick > button[aria-pressed="true"] > span { color: rgba(255, 255, 255, 0.78); }
+}
