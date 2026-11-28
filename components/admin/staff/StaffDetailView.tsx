@@ -20,11 +20,13 @@ import { EmptyState, DETAIL_TITLE } from "@/components/applicant/primitives";
 import { CARD } from "@/components/applicant/SectionCard";
 import { ShieldAlert } from "@/components/client/icons";
 import { useStaffMember } from "@/lib/admin/staff/hooks";
-import type { StaffDetail } from "@/lib/admin/staff/types";
+import type { AttendanceSample, ScheduleSample, StaffDetail } from "@/lib/admin/staff/types";
 import { useStaffLeaveHistory, useStaffWarnings } from "@/lib/admin/workforce/hooks";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { LiveSchedulePanel } from "./LiveSchedulePanel";
-import { listAttendance } from "@/lib/admin/workforce/service";
+import { getSchedule, listAttendance } from "@/lib/admin/workforce/service";
+import { lagosDay } from "@/lib/admin/workforce/lagos";
+import { addDays, startOfWeek } from "@/lib/client/format";
 import { formatDateShort } from "@/lib/applicant/time";
 import { AdminState, reassignHref, STAFF_DIRECTORY_HREF, useUrlParams } from "./parts";
 import { GlanceCard, Pill, StateChip, StatePhonePill, isAwaiting, metricsOf, stateOf } from "./detail-kit";
@@ -82,7 +84,9 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
     : record;
   const [openKey, setOpenKey] = useState<TabKey | null>(null);
   const sectionsRef = useRef<HTMLDivElement>(null);
-  const liveGlance = useLiveGlance(record.id, record.reference);
+  const liveGlance = useLiveGlance(record.id, record.reference, record.assignments.find((a) => a.status === "current")?.outletId ?? "");
+  // Live: the Overview and Attendance tab read the same real attendance and shifts as the cards above.
+  const sLive: StaffDetail = liveGlance ? { ...s, attendance: liveGlance.attendance, schedule: liveGlance.schedule } : s;
 
   const state = stateOf(s);
   const awaiting = isAwaiting(s);
@@ -206,8 +210,8 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
   const callHref = `tel:${s.phone.replace(/\s+/g, "")}`;
 
   const panels: Record<TabKey, ReactNode> = {
-    overview: <OverviewPanel s={s} goTab={open} />,
-    attendance: <AttendancePanel s={s} />,
+    overview: <OverviewPanel s={sLive} goTab={open} />,
+    attendance: <AttendancePanel s={sLive} />,
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} />,
@@ -267,7 +271,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
       <header className="ap-card mb-6 rounded-xl p-5 max-[767px]:hidden">
         <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <AdminAvatar name={s.name} size={72} viewable className="mt-0.5" />
+            <AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={72} viewable className="mt-0.5" />
             <div className="min-w-0">
               <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{s.name}</h1>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -368,22 +372,34 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
  * (present / late / absent; shifts still to come are not counted) and documents from the real staff-document queue.
  * Preview mode returns null, so the record's own sample numbers keep driving the cards there.
  */
-function useLiveGlance(staffId: string, reference: string) {
+function useLiveGlance(staffId: string, reference: string, outletId: string) {
   const live = teamAccessMode() === "live";
-  const [data, setData] = useState<{ att: { pct: number; counted: number; absent: number } | null; docs: { total: number; valid: number; missing: number; review: number } | null } | null>(null);
+  const [data, setData] = useState<{ att: { pct: number; counted: number; absent: number } | null; docs: { total: number; valid: number; missing: number; review: number } | null; attendance: AttendanceSample[]; schedule: ScheduleSample[] } | null>(null);
   useEffect(() => {
     if (!live) return;
     let cancelled = false;
     const now = new Date();
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     const from = iso(new Date(now.getTime() - 30 * 86_400_000));
+    const STATE = { present: "Present", late: "Late", absent: "Absent", "on-leave": "On leave" } as const;
     const att = listAttendance({ search: "", tab: "all", from, to: iso(now), clientId: "", outletId: "", pageSize: 1000 })
       .then((page) => {
-        const mine = page.rows.filter((row) => row.staff.id === staffId && (row.status === "present" || row.status === "late" || row.status === "absent"));
+        const rows = page.rows.filter((row) => row.staff.id === staffId && row.status !== "not-yet");
+        const mine = rows.filter((row) => row.status === "present" || row.status === "late" || row.status === "absent");
         const onTime = mine.filter((row) => row.status === "present").length;
-        return mine.length ? { pct: Math.round((onTime / mine.length) * 100), counted: mine.length, absent: mine.filter((row) => row.status === "absent").length } : null;
+        const list: AttendanceSample[] = rows.map((row) => ({
+          id: row.id, date: row.date, shift: row.shiftLabel || `${row.shiftStart} - ${row.shiftEnd}`,
+          checkIn: row.checkIn, checkOut: row.checkOut, state: STATE[row.status as keyof typeof STATE],
+        }));
+        return { glance: mine.length ? { pct: Math.round((onTime / mine.length) * 100), counted: mine.length, absent: mine.filter((row) => row.status === "absent").length } : null, list };
       })
-      .catch(() => null);
+      .catch(() => ({ glance: null, list: [] as AttendanceSample[] }));
+    // Upcoming shifts at the current outlet: this week and the next three (same rosters as Scheduling).
+    const week0 = startOfWeek(lagosDay());
+    const shifts: Promise<ScheduleSample[]> = outletId
+      ? Promise.all([0, 1, 2, 3].map((n) => getSchedule({ outletId, weekStart: addDays(week0, n * 7) }).catch(() => null)))
+          .then((pages) => pages.flatMap((p) => (p?.roster && p.roster.outletId === outletId ? p.roster.shifts.filter((x) => x.staff.id === staffId && x.state !== "removing").map((x) => ({ id: x.id, date: x.date, shift: `${x.start} - ${x.end}`, outlet: p.roster!.outlet })) : [])))
+      : Promise.resolve([]);
     const docs = reference
       ? fetch("/api/admin/staff-documentation/hr-queue", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ page: 1, pageSize: 50, state: "", search: reference.slice(0, 80) }) })
           .then(async (res) => {
@@ -394,8 +410,8 @@ function useLiveGlance(staffId: string, reference: string) {
           })
           .catch(() => null)
       : Promise.resolve(null);
-    Promise.all([att, docs]).then(([a, d]) => { if (!cancelled) setData({ att: a, docs: d }); });
+    Promise.all([att, docs, shifts]).then(([a, d, sh]) => { if (!cancelled) setData({ att: a.glance, docs: d, attendance: a.list, schedule: sh }); });
     return () => { cancelled = true; };
-  }, [live, staffId, reference]);
-  return live ? (data ?? { att: null, docs: null }) : null;
+  }, [live, staffId, reference, outletId]);
+  return live ? (data ?? { att: null, docs: null, attendance: [], schedule: [] }) : null;
 }

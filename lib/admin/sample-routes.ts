@@ -18,8 +18,12 @@ const REAL_PREFIXES = [
   "/admin/team-access", // team and access, invitations (auth backend, live)
   "/admin/ops/clients", // Operations clients and outlets (org records, live)
   "/admin/ops/staff", // Operations staff placements (org records, live)
-  "/admin/ops/assignments", // Operations placements by client (org records, live)
+  // NOT "/admin/ops/assignments" (Clients & HR): HR-officer-to-client assignment has no live source yet
+  // (lib/admin/ops/assignments-service.ts is fixture-only), so live shows the Coming soon screen.
   "/admin/inbox", // client staff requests only (day2-warnings-requests.sql, lib/admin/inbox/live.ts); other sources stay empty
+  "/admin/settings", // live shows LiveSettingsBody (signed-in profile, password, MFA, appearance); never the sample account
+  "/admin/notifications", // live shows the approved empty list (no live notification source yet); never sample notifications
+  "/admin/search", // live search reads only real-data sources (LIVE_SOURCES in components/admin/search/adminSearchProvider.ts)
 ] as const;
 
 /** Home pages are replaced by a real "start here" page in a live deployment, so they need no banner. */

@@ -70,7 +70,8 @@ export function PhoneScheduling({
   onEdit: (s: ShiftRow) => void;
   onRemove: (s: ShiftRow) => void;
   onPublish: () => void;
-  onUnpublish: () => void;
+  /** Omitted on a live deployment: unpublishing is not connected there yet, so the button is hidden. */
+  onUnpublish?: () => void;
   onCopy: () => void;
 }) {
   const today = todayISO();
@@ -127,7 +128,8 @@ export function PhoneScheduling({
   const reset = () => setRole("");
   const showPublish = roster.canPublishSchedule && roster.unpublishedCount > 0;
   const canCopy = roster.canCreateSchedule && roster.canCopyLastWeek;
-  const hasWeekActions = showPublish || canCopy || (roster.canPublishSchedule && roster.published);
+  const canUnpublish = !!onUnpublish && roster.canPublishSchedule && roster.published;
+  const hasWeekActions = showPublish || canCopy || canUnpublish;
 
   return (
     <div data-sched-phone="" className={`flex flex-col pb-28 min-[768px]:hidden ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
@@ -248,7 +250,7 @@ export function PhoneScheduling({
           }
         >
           <div className="flex items-center gap-3">
-            <AdminAvatar name={open.staff.name} photoUrl={open.staff.photoUrl} size={44} />
+            <AdminAvatar name={open.staff.name} photoUrl={open.staff.photoUrl} personId={open.staff.id} size={44} />
             <div className="min-w-0">
               <p className="text-[16px] font-bold text-(--ap-ink)">{weekday(open.date, "long")} {dayMonth(open.date)}, {range(open.start, open.end)}</p>
               <p className="text-[14px] text-(--ap-muted)">{open.role}, {open.section}</p>
@@ -289,8 +291,8 @@ export function PhoneScheduling({
                   {canCopy ? (
                     <button type="button" disabled={busy} onClick={() => { setWeekSheet(false); onCopy(); }} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>Copy last week</button>
                   ) : null}
-                  {roster.canPublishSchedule && roster.published ? (
-                    <button type="button" disabled={busy} onClick={() => { setWeekSheet(false); onUnpublish(); }} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>Unpublish week</button>
+                  {canUnpublish ? (
+                    <button type="button" disabled={busy} onClick={() => { setWeekSheet(false); onUnpublish?.(); }} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>Unpublish week</button>
                   ) : null}
                   {showPublish ? (
                     <button type="button" disabled={busy} onClick={() => { setWeekSheet(false); onPublish(); }} className={`ap-btn ap-btn-p text-white! ${SHEET_BTN}`}>Publish week</button>

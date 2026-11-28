@@ -97,7 +97,7 @@ export const AckChip = ({ ack }: { ack: AckState }) => <StatusChip tone={ACK[ack
 export function StaffCell({ staff, sub, size = 40 }: { staff: PersonRef; sub?: ReactNode; size?: number }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <AdminAvatar name={staff.name} photoUrl={staff.photoUrl} size={size} />
+      <AdminAvatar name={staff.name} photoUrl={staff.photoUrl} personId={staff.id} size={size} />
       <span className="min-w-0 leading-tight">
         <Link href={staffHref(staff.id)} className="block text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet) min-[768px]:break-words max-[767px]:truncate">
           {staff.name}

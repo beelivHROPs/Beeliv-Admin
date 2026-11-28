@@ -16,6 +16,7 @@ import { EmptyState, DETAIL_TITLE } from "@/components/applicant/primitives";
 import { CARD } from "@/components/applicant/SectionCard";
 import { Store } from "@/components/client/icons";
 import { saveOutlet, useOutlet } from "@/lib/admin/clients/hooks";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { OutletDetail, OutletEdit } from "@/lib/admin/clients/types";
 import { OutletAdminMenu } from "@/components/admin/org-records/OrgActions";
 import { orgErrorMessage } from "@/lib/admin/org-records/transport";
@@ -161,6 +162,7 @@ function Overview({ d, onCover }: { d: OutletDetail; onCover: (url: string | nul
   const none = <span className="text-(--ap-muted)">Not recorded</span>;
   return (
     <div className="@container flex flex-col gap-4">
+      {teamAccessMode() === "live" ? null : (
       <Card title="Cover picture">
         <div className="relative flex h-[150px] items-center justify-center overflow-hidden rounded-2xl bg-(--ap-tint-soft)">
           {d.cover ? <Image src={d.cover} alt="" fill unoptimized sizes="100vw" className="object-cover" /> : <span className="text-[14px] text-(--ap-muted)">No cover picture yet</span>}
@@ -179,6 +181,7 @@ function Overview({ d, onCover }: { d: OutletDetail; onCover: (url: string | nul
         </div>
         {problem ? <p role="alert" className="mt-2 text-[13px] font-semibold text-[#C8102E]">{problem}</p> : null}
       </Card>
+      )}
       <Card title="Details">
         <Facts
           items={[

@@ -12,20 +12,25 @@ import { NotificationList } from "@/components/shared/notifications/Notification
 import { NotificationError, NotificationSkeleton } from "@/components/shared/notifications/NotificationStates";
 import { useNotifications } from "@/lib/admin/hooks";
 import { fromAdmin } from "@/lib/notifications/adapters";
-import { hasLiveAdminIdentity } from "@/lib/admin/ops/identity";
+import { useAuthLive } from "@/lib/ui/auth-live";
 
 export function NotificationsBody() {
-  const { data, status, retry } = useNotifications();
+  // Live (server-decided): there is no real notification source yet, so the list is the approved empty state.
+  // The sample feed is never shown, and its loading/error states are skipped too.
+  const live = useAuthLive();
+  const sample = useNotifications();
+  const { data, retry } = sample;
+  const status = live ? "ready" : sample.status;
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const [allRead, setAllRead] = useState(false);
 
   const items = useMemo(
     () =>
-      (hasLiveAdminIdentity() ? [] : (data ?? [])).map((n) => {  // live: no sample notifications until real ones exist
+      (live ? [] : (data ?? [])).map((n) => {
         const s = fromAdmin(n);
         return s.readAt || !(allRead || seen.has(n.id)) ? s : { ...s, readAt: s.createdAt };
       }),
-    [data, seen, allRead],
+    [live, data, seen, allRead],
   );
 
   return (

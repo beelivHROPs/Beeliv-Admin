@@ -179,7 +179,7 @@ function Row({ r, onReassign, onView }: { r: AssignmentRow; onReassign: () => vo
     <li onClick={rowOpenClick(onView)} className="ad-clickrow min-w-0 cursor-pointer border-t border-(--ap-line-2) px-2 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) @min-[760px]:min-h-[68px]">
       <div className="flex flex-col gap-3 @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:gap-5">
         <div className="flex min-w-0 items-center gap-3 @min-[760px]:w-[32%]">
-          <AdminAvatar name={r.name} size={40} viewable />
+          <AdminAvatar name={r.name} personId={r.staffId} staffReference={r.reference} size={40} viewable />
           <div className="min-w-0 leading-tight">
             <button type="button" onClick={onView} aria-label={`Open assignment details for ${r.name}`} className="block max-w-full truncate rounded text-left text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
               {r.name}
@@ -272,7 +272,7 @@ function AssignmentDetailsSheet({ r, onClose, onReassign }: { r: AssignmentRow; 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 p-4">
             <div className="flex items-center gap-3">
-              <AdminAvatar name={r.name} size={44} />
+              <AdminAvatar name={r.name} personId={r.staffId} staffReference={r.reference} size={44} />
               <div className="min-w-0 leading-tight">
                 <b className="block truncate text-[16px]">{r.name}</b>
                 <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.reference}</span>
