@@ -38,6 +38,7 @@ import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import * as applicantsMock from "@/lib/admin/applicants/service";
 import { liveApplicantsAdapter } from "@/lib/admin/applicants/live";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
+import { orgRecordsMode } from "@/lib/admin/org-records/mode";
 import * as vacancies from "@/lib/admin/vacancies/service";
 import * as interviews from "@/lib/admin/interviews/service";
 import * as clients from "@/lib/admin/clients/service";
@@ -521,8 +522,14 @@ function adminBrowse(role: AdminAccessRole, pilot?: boolean) {
   return browseLinks(defs);
 }
 
-/** Search sources with REAL data on a live deployment (pages list, real applicants, rosters, attendance, leave, team). */
-const LIVE_SOURCES = new Set(["/admin", "/admin/recruitment/applicants", "/admin/workforce/leave", "/admin/workforce/attendance", "/admin/workforce/scheduling", "/admin/workforce/warnings", "/admin/team-access"]);
+/** Search sources with REAL data on a live deployment (pages list, real applicants, rosters, attendance, leave, team, Inbox staff requests). */
+const LIVE_SOURCES = new Set(["/admin", "/admin/recruitment/applicants", "/admin/workforce/leave", "/admin/workforce/attendance", "/admin/workforce/scheduling", "/admin/workforce/warnings", "/admin/team-access", "/admin/inbox"]);
+/**
+ * The staff directory reads the org-records adapter, which has its own server-decided mode: only searched when that is live too.
+ * Clients stay out on live: their source loads every client's full detail (outlets and staff) one by one.
+ */
+const ORG_RECORDS_SOURCES = new Set(["/admin/staff/directory"]);
+const isLiveSource = (route: string): boolean => LIVE_SOURCES.has(route) || (ORG_RECORDS_SOURCES.has(route) && orgRecordsMode() === "live");
 
 export function buildAdminSearchProvider(role: AdminAccessRole, ctx: AdminActionContext): SearchProvider {
   return {
@@ -537,7 +544,7 @@ export function buildAdminSearchProvider(role: AdminAccessRole, ctx: AdminAction
     load: async () => {
       // Live (lead rule: real data or nothing): only sources backed by real data; every other source is sample-only.
       const live = teamAccessMode() === "live";
-      const active = sources().filter((s) => canOpenRoute(role, s.route) && !(ctx.pilot && isPilotHiddenRoute(s.route)) && (!live || LIVE_SOURCES.has(s.route)));
+      const active = sources().filter((s) => canOpenRoute(role, s.route) && !(ctx.pilot && isPilotHiddenRoute(s.route)) && (!live || isLiveSource(s.route)));
       const settled = await Promise.allSettled(active.map((s) => s.run()));
       const ok = settled.filter((r): r is PromiseFulfilledResult<SearchEntry[]> => r.status === "fulfilled");
       if (ok.length === 0 && settled.length > 0) throw new Error("search unavailable");

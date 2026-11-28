@@ -7,8 +7,9 @@
  * until the week is published in Scheduling. Shifts dated before yesterday (Africa/Lagos) are read-only.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Files, Pencil, Plus, Users } from "@/components/applicant/icons";
+import { useEffect, useState, type ReactNode } from "react";
+import { Files, Pencil, Plus, Users, X } from "@/components/applicant/icons";
+import { StatusChip } from "@/components/client/StatusChip";
 import { EmptyState } from "@/components/applicant/primitives";
 import { ShiftSheet } from "@/components/admin/workforce/ShiftSheet";
 import { range } from "@/components/admin/workforce/parts";
@@ -36,6 +37,7 @@ export function LiveSchedulePanel({ staffId, outletId }: { staffId: string; outl
   const [sheet, setSheet] = useState<{ roster: WeekRoster; shift: ShiftRow | null; date: string } | null>(null);
   const [saved, setSaved] = useState<{ text: string; weekStart: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [details, setDetails] = useState<{ s: ShiftRow; roster: WeekRoster } | null>(null);
   const key = `${outletId}:${attempt}:${ver}`;
 
   useEffect(() => subscribeWorkforce(() => setVer((v) => v + 1)), []);
@@ -129,6 +131,8 @@ export function LiveSchedulePanel({ staffId, outletId }: { staffId: string; outl
               const past = isPastShiftDate(s.date);
               return {
                 key: s.id,
+                onOpen: () => setDetails({ s, roster }),
+                openLabel: `Open the shift on ${formatDateShort(s.date)}`,
                 cells: [
                   formatDateShort(s.date),
                   range(s.start, s.end),
@@ -158,6 +162,18 @@ export function LiveSchedulePanel({ staffId, outletId }: { staffId: string; outl
         </>
       )}
 
+      {details ? (
+        <ShiftDetailsSheet
+          s={details.s}
+          roster={details.roster}
+          onClose={() => setDetails(null)}
+          onEdit={
+            details.roster.canCreateSchedule && details.s.state !== "removing" && !isPastShiftDate(details.s.date)
+              ? () => { const d = details; setDetails(null); setSaved(null); setFailed(null); setSheet({ roster: d.roster, shift: d.s, date: d.s.date }); }
+              : null
+          }
+        />
+      ) : null}
       {sheet ? (
         <ShiftSheet
           roster={sheet.roster}
@@ -176,5 +192,66 @@ export function LiveSchedulePanel({ staffId, outletId }: { staffId: string; outl
         />
       ) : null}
     </DCard>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-t border-(--ap-line-2) py-3 first:border-t-0">
+      <span className="text-[13px] font-semibold text-(--ap-muted)">{label}</span>
+      <span className="text-right text-[15px] font-semibold text-(--ap-ink)">{children}</span>
+    </div>
+  );
+}
+
+const STATE_TONE: Record<ShiftState, "ok" | "warn" | "info" | "bad"> = { published: "ok", draft: "info", changed: "warn", removing: "bad" };
+
+/** One shift, opened from its row: the full details, and Edit for managers (same approved ShiftSheet). */
+function ShiftDetailsSheet({ s, roster, onClose, onEdit }: { s: ShiftRow; roster: WeekRoster; onClose: () => void; onEdit: (() => void) | null }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const edited = s.lastEditedAt ? new Date(s.lastEditedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" }) : "";
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Shift details">
+      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-y-0 right-0 flex w-[min(400px,100vw)] flex-col bg-white shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl max-[719px]:pb-[env(safe-area-inset-bottom,0px)]">
+        <span className="mx-auto mt-2 hidden h-1 w-10 rounded-full bg-(--ap-line) max-[719px]:block" aria-hidden="true" />
+        <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
+          <h2 className="m-0 text-[17px] font-extrabold">Shift details</h2>
+          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="rounded-2xl bg-(--ap-tint-soft) p-4">
+            <b className="block text-[20px] leading-tight">{range(s.start, s.end)}</b>
+            <span className="mt-1 block text-[14px] text-(--ap-ink-2)">{formatDateShort(s.date)} · {roster.outlet}</span>
+            <span className="mt-2.5 inline-block"><StatusChip tone={STATE_TONE[s.state] ?? "ok"}>{STATE_LABEL[s.state] ?? "Published"}</StatusChip></span>
+          </div>
+          <div className="mt-3">
+            <Field label="Role">{s.role || "Not set"}</Field>
+            <Field label="Section">{s.section || "Not set"}</Field>
+            <Field label="Break">{s.breakMins} min</Field>
+            <Field label="Client">{roster.client || "Not set"}</Field>
+            <Field label="Outlet">{roster.outlet || "Not set"}</Field>
+            {s.lastEditedBy ? <Field label="Last edited">{s.lastEditedBy}{edited ? `, ${edited}` : ""}</Field> : null}
+          </div>
+          {s.state !== "published" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Staff see this change once the week is published in Scheduling.</p> : null}
+        </div>
+        <div className="flex gap-2 border-t border-(--ap-line) px-4 py-3">
+          {onEdit ? (
+            <button type="button" onClick={onEdit} className="ap-btn ap-btn-p flex-1 justify-center">
+              <Pencil className="size-4" aria-hidden="true" /> Edit shift
+            </button>
+          ) : null}
+          <Link href={schedulingHref(roster.outletId, roster.weekStart)} className="ap-btn ap-btn-s flex-1 justify-center">
+            Open in Scheduling
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

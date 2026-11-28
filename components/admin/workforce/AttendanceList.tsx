@@ -301,7 +301,7 @@ function Table({ rows }: { rows: AttendanceRow[] }) {
         <div key={r.id} role="row" className={`ad-clickrow grid ${COLS} min-h-[56px] items-center gap-x-4 border-t border-(--ap-line-2) px-3 py-2 first:border-t-0 hover:bg-(--ap-tint-soft)`}>
           <div role="cell" className="min-w-0">
             <span className="flex min-w-0 items-center gap-3">
-              <AdminAvatar name={r.staff.name} photoUrl={r.staff.photoUrl} size={36} />
+              <AdminAvatar name={r.staff.name} photoUrl={r.staff.photoUrl} personId={r.staff.id} size={36} />
               <span className="min-w-0 leading-tight">
                 <Link href={staffHref(r.staff.id)} className="block text-[14px] font-bold break-words text-(--ap-ink) hover:text-(--ap-violet)">
                   {r.staff.name}

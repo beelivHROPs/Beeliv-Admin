@@ -191,7 +191,7 @@ function StaffTable({ rows }: { rows: StaffRow[] }) {
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0`}>
           <div role="cell" className="flex min-w-0 items-center gap-3">
-            <AdminAvatar name={r.name} size={36} viewable />
+            <AdminAvatar name={r.name} personId={r.id} staffReference={r.reference} size={36} viewable />
             <div className="min-w-0 leading-tight">
               <Link href={staffHref(r.id)} className="block text-[15px] font-bold [overflow-wrap:anywhere] text-(--ap-ink) hover:text-(--ap-violet)">
                 {r.name}
@@ -236,7 +236,7 @@ function StaffCards({ rows, lettered }: { rows: StaffRow[]; lettered: boolean })
           ) : null}
         <li className={`${CARD_ITEM} relative`}>
           <div className="flex items-center gap-2.5">
-            <AdminAvatar name={r.name} size={40} viewable />
+            <AdminAvatar name={r.name} personId={r.id} staffReference={r.reference} size={40} viewable />
             <div className="min-w-0 flex-1 leading-tight">
               <Link href={staffHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) after:absolute after:inset-0 after:content-['']">
                 {r.name}

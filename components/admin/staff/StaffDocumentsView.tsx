@@ -111,7 +111,7 @@ function DocItem({ d }: { d: StaffDocRow }) {
   return (
     <li className="flex min-h-[68px] flex-col gap-2 border-t border-(--ap-line-2) px-2 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:gap-5">
       <div className="flex min-w-0 items-center gap-3 @min-[760px]:w-[34%]">
-        <AdminAvatar name={d.staffName} size={40} viewable />
+        <AdminAvatar name={d.staffName} personId={d.staffId} staffReference={d.staffReference} size={40} viewable />
         <div className="min-w-0 leading-tight">
           <Link href={staffHref(d.staffId)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
             {d.staffName}

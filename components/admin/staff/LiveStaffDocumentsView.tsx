@@ -138,7 +138,7 @@ export function LiveStaffDocumentsView() {
                 {rows.map((row) => (
                   <li key={`${row.personId}:${row.slot}`} {...openRow(!!row.current && (row.canOpen || row.canDecide), () => { setNotice(""); setSelected(row); })} className={`${row.current && (row.canOpen || row.canDecide) ? OPEN_ROW : ""} flex min-h-[68px] flex-col gap-2 border-t border-(--ap-line-2) px-2 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:gap-5`}>
                     <div className="flex min-w-0 items-center gap-3 @min-[760px]:w-[34%]">
-                      <AdminAvatar name={row.name} size={40} />
+                      <AdminAvatar name={row.name} personId={row.personId} staffReference={row.reference} size={40} />
                       <div className="min-w-0 leading-tight">
                         <b className="block truncate text-[15px] text-(--ap-ink)">{row.name}</b>
                         <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)">{row.reference}</span>
@@ -248,7 +248,7 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 p-4">
             <div className="flex items-center gap-3">
-              <AdminAvatar name={row.name} size={44} />
+              <AdminAvatar name={row.name} personId={row.personId} staffReference={row.reference} size={44} />
               <div className="min-w-0 leading-tight">
                 <b className="block truncate text-[16px]">{row.name}</b>
                 <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{row.reference} · {row.label} · Version {current.version}</span>

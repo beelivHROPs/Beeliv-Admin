@@ -31,6 +31,7 @@ import { HistoryList, range, staffHref, stamp } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
 import { ShiftSheet } from "./ShiftSheet";
 import { isPastShiftDate } from "@/lib/admin/workforce/lagos";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { PhoneScheduling } from "./PhoneScheduling";
 
 /** Quiet marker: a small dot plus the word (the chip was heavy once a day holds several shifts). */
@@ -136,6 +137,8 @@ export function SchedulingView() {
   }
 
   const showPublish = roster.canPublishSchedule && roster.unpublishedCount > 0;
+  // Live: unpublishing is not connected yet (lib/admin/workforce/live.ts), so the button is hidden rather than always failing.
+  const canUnpublish = teamAccessMode() !== "live" && roster.canPublishSchedule && roster.published;
   const days = Array.from({ length: 7 }, (_, i) => addDays(roster.weekStart, i));
   const today = todayISO();
 
@@ -160,7 +163,7 @@ export function SchedulingView() {
         onEdit={(s) => setSheet({ shift: s, date: s.date })}
         onRemove={(s) => void onRemove(s)}
         onPublish={() => void onPublish()}
-        onUnpublish={() => void onUnpublish()}
+        onUnpublish={canUnpublish ? () => void onUnpublish() : undefined}
         onCopy={() => void onCopy()}
       />
       <div className="max-[767px]:hidden">
@@ -182,7 +185,7 @@ export function SchedulingView() {
               disabled={busy}
               items={[
                 ...(roster.canCreateSchedule && roster.canCopyLastWeek ? [{ label: "Copy last week", icon: Repeat, onSelect: () => void onCopy() }] : []),
-                ...(roster.canPublishSchedule && roster.published ? [{ label: "Unpublish this week", icon: Calendar, onSelect: () => void onUnpublish() }] : []),
+                ...(canUnpublish ? [{ label: "Unpublish this week", icon: Calendar, onSelect: () => void onUnpublish() }] : []),
               ]}
             >
               <p className="text-[13px] leading-relaxed text-(--ap-muted)">
