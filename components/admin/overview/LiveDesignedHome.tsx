@@ -7,6 +7,7 @@ import { listInvitations } from "@/lib/auth/service";
 import type { InvitationListItem } from "@/lib/auth/invitation-management-wire";
 import { useLiveAdminProfile } from "@/lib/admin/ops/identity";
 import { Flat, FlatEmpty, FLAT_BOX, rowLine } from "./Flat";
+import { BannerButton, HeroBanner, useHasBanner } from "./BannerControl";
 import { PipelineFlat, VacanciesFlat, TalentFlat, ActivityFlat } from "./HomeDesktop";
 import { AttendancePanel, DepartmentPanel, TasksPanel } from "./Interactive";
 // LIVE sources only (never the sample services, which fall back to fixtures): lead 2026-11-25 "remove the mock data".
@@ -152,11 +153,20 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
 }
 
 function Greeting({ firstName, className = "" }: { firstName: string; className?: string }) {
-  return <section className={`relative flex flex-col overflow-hidden rounded-[10px] border border-(--ap-line) bg-(--ap-tint) p-6 ${className}`}>
+  // Same banner as the approved localhost Home: Add / Change / Remove under the text, dark "cloud" so text stays readable.
+  const hasBanner = useHasBanner(null);
+  const onPhoto = hasBanner
+    ? ({ "--ap-ink": "#ffffff", "--ap-ink-2": "rgba(255,255,255,.9)", "--ap-muted": "rgba(255,255,255,.76)", "--ap-line": "rgba(255,255,255,.24)" } as React.CSSProperties)
+    : undefined;
+  return <section style={onPhoto} className={`relative flex flex-col overflow-hidden rounded-[10px] border border-(--ap-line) bg-(--ap-tint) p-6 ${className}`}>
+    <HeroBanner fallbackUrl={null} />
+    <div className="relative flex min-w-0 flex-1 flex-col">
     <p className="flex items-center gap-2 text-[11.5px] font-semibold tracking-[.14em] text-(--ap-muted) uppercase"><span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-(--ap-gold)" />Home</p>
     <h2 className="ap-serif mt-3 text-[32px] leading-[1.1] text-(--ap-ink)">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h2>
     <p className="mt-2 text-[15px] leading-[1.5] text-(--ap-ink-2)">Your current records and the work that needs your attention.</p>
+    <div className="mt-5 flex flex-wrap items-center gap-2"><BannerButton /></div>
     <div className="mt-5 border-t border-(--ap-line) pt-3.5"><h2 className="text-[14px] font-semibold text-(--ap-ink)">Today</h2><FlatEmpty title="No interviews today" description="Interviews you schedule will show here." /></div>
+    </div>
   </section>;
 }
 function StatStrip({ summary }: { summary: HomeSummary | null }) {
