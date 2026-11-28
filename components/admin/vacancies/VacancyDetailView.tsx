@@ -405,11 +405,12 @@ function ScreeningPanel({ v }: { v: VacancyDetail }) {
 
 function ApplicantsPanel({ v }: { v: VacancyDetail }) {
   const counts = v.countsReady === false ? null : v.counts;
-  const stats: [string, number | null][] = [
-    ["Applications", counts?.applications ?? null],
-    ["Shortlisted", counts?.shortlisted ?? null],
-    ["Interviewed", counts?.interviewed ?? null],
-    ["Placed", counts?.placed ?? null],
+  // Each figure opens the applicants list for this job, already on that stage.
+  const stats: [string, number | null, string][] = [
+    ["Applications", counts?.applications ?? null, ""],
+    ["Shortlisted", counts?.shortlisted ?? null, "shortlisted"],
+    ["Interviewed", counts?.interviewed ?? null, "interview"],
+    ["Placed", counts?.placed ?? null, "approved-placed"],
   ];
   return (
     <Section
@@ -420,15 +421,24 @@ function ApplicantsPanel({ v }: { v: VacancyDetail }) {
         </Link>
       }
     >
-      <dl className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
-        {stats.map(([label, n]) => (
-          <div key={label} className="rounded-xl bg-(--ap-tint-soft) p-4">
-            <dd className="ap-serif text-[18px] tabular-nums">{n ?? "Unavailable"}</dd>
-            <dt className="text-[13px] text-(--ap-muted)">{label}</dt>
-          </div>
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 min-[768px]:grid-cols-4">
+        {stats.map(([label, n, stage]) => (
+          <li key={label}>
+            <Link
+              href={`${vacancyApplicantsHref(v.id)}${stage ? `&stage=${stage}` : ""}`}
+              aria-label={`${label}: ${n ?? "unavailable"}. Open the list`}
+              className="group flex h-full flex-col gap-1 rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-4 shadow-[0_1px_2px_rgba(17,17,27,.06),0_6px_16px_-8px_rgba(17,17,27,.18)] transition hover:-translate-y-0.5 hover:border-(--ap-violet) hover:shadow-[0_10px_24px_-10px_rgba(17,17,27,.3)] focus-visible:outline-2 focus-visible:outline-(--ap-violet)"
+            >
+              <span className="text-[28px] leading-none font-bold tracking-tight text-(--ap-ink) tabular-nums">{n ?? "—"}</span>
+              <span className="flex items-center justify-between gap-2 text-[14px] font-semibold text-(--ap-ink-2)">
+                {label}
+                <span aria-hidden="true" className="text-(--ap-violet) opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100">&rarr;</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </dl>
-      <p className="mt-3 text-[13px] text-(--ap-muted)">{counts ? "Counts only. Open the applicants list to review people." : "Applicant counts will appear when reporting is available."}</p>
+      </ul>
+      <p className="mt-3 text-[13px] text-(--ap-muted)">{counts ? "Select a figure to open those applicants." : "Applicant counts will appear when reporting is available."}</p>
     </Section>
   );
 }
