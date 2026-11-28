@@ -7,10 +7,11 @@ import type { AdapterEvent } from "../adapter";
 import { RestrictedError } from "../adapter";
 import type { WorkforceAdapter } from "./adapter";
 import type {
-  AttendanceDetail, AttendancePage, AttendanceRow, AttendanceStatus, AttendanceTab, LeavePage, LeaveRow, LeaveStatus, LeaveTab, ScopeFacets, ShiftConflict, ShiftRow, ShiftState,
+  AnnualLeaveBalance, AttendanceDetail, AttendancePage, AttendanceRow, AttendanceStatus, AttendanceTab, LeavePage, LeaveRow, LeaveStatus, LeaveTab, ScopeFacets, ShiftConflict, ShiftRow, ShiftState,
   StaffLeaveHistory, TimeOffResult, WarningDetail, WarningRow, WarningsPage, WarningStatus, WarningTab, WeekRoster,
 } from "./types";
 import { addDays, startOfWeek, todayISO } from "@/lib/client/format";
+import { errorFromReply, ExplainedError } from "@/lib/shared/error-messages";
 
 /** Standard hospitality sections (lead 2026-11-24: Section was empty when a placement had no department). Recorded departments come first. */
 const STANDARD_SECTIONS = ["Kitchen", "Bar", "Floor service", "Front desk", "Housekeeping", "Security", "Support", "Admin"];
@@ -106,7 +107,20 @@ function attendanceRow(raw: unknown): AttendanceRow | null {
   };
 }
 
-/* ---------- leave (workforce-leave.sql) ---------- */
+/* ---------- leave (workforce-leave.sql; balance: leave-balance.sql) ---------- */
+const ANNUAL = "Annual leave";
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+type BalanceCore = Omit<AnnualLeaveBalance, "defaultDays" | "canEdit">;
+/** The server's {year, allowance, taken, pending, left, custom}; null when missing or malformed (older replies have none). */
+function balanceOf(raw: unknown): BalanceCore | null {
+  const b = rec(raw);
+  if (!b) return null;
+  const allowance = num(b.allowance), taken = num(b.taken), left = num(b.left);
+  if (allowance === null || taken === null || left === null) return null;
+  return { year: num(b.year) ?? Number(todayISO().slice(0, 4)), allowance, taken, pending: num(b.pending) ?? 0, left, custom: b.custom === true };
+}
+const unitOf = (n: number) => (n === 1 ? "day" : "days");
+
 let leaveCache: { rows: LeaveRow[]; canApprove: boolean; types: string[] } | null = null;
 const leaveRevisions = new Map<string, number>();
 function leaveRow(raw: unknown): LeaveRow | null {
@@ -117,12 +131,36 @@ function leaveRow(raw: unknown): LeaveRow | null {
   return {
     id: str(l.id), staff: { id: str(staff.id), name: str(staff.name) }, clientId: str(l.clientId), client: str(l.client) || "Not placed",
     outletId: str(l.outletId), outlet: str(l.outlet), type: str(l.type), startDate: str(l.startDate), endDate: str(l.endDate),
-    days: Number(l.days) || 0, balance: null, status: (["pending", "approved", "declined", "cancelled"].includes(str(l.status)) ? str(l.status) : "pending") as LeaveStatus,
+    days: Number(l.days) || 0, balance: rowBalance(str(l.type), l.balance), status: (["pending", "approved", "declined", "cancelled"].includes(str(l.status)) ? str(l.status) : "pending") as LeaveStatus,
     submittedAt: str(l.submittedAt), decidedBy: str(l.decidedBy) || null, decidedAt: str(l.decidedAt) || null, reason: str(l.reason) || null,
     decisionNote: str(l.decisionNote) || null, attachmentName: null,
     history: arr(l.history).map(rec).filter((h): h is Rec => !!h).map((h) => ({ id: str(h.id), action: str(h.action), actor: str(h.actor), at: str(h.at), previous: null, next: null, note: str(h.note) || null })),
   };
 }
+/** Annual leave only: sick and emergency leave never count against (or show) the balance. */
+function rowBalance(type: string, raw: unknown): LeaveRow["balance"] {
+  const b = type === ANNUAL ? balanceOf(raw) : null;
+  return b ? { remaining: b.left, used: b.taken, unit: unitOf(b.left), allowance: b.allowance } : null;
+}
+/** Reads and changes go through the shared plain-English messages (lib/shared/error-messages.ts). */
+const ALLOWANCE_REASON = { invalid_request: "Choose a whole number of days from 0 to 60.", not_found: "This person isn't available any more. Reload to see the latest." };
+async function explainedCall(action: string, body: Rec): Promise<Rec> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/admin/workforce/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new ExplainedError("network");
+  }
+  const j = rec(await res.json().catch(() => null));
+  if (j?.ok === true) return j;
+  throw errorFromReply(j, undefined, ALLOWANCE_REASON);
+}
+async function annualBalance(staffId: string): Promise<AnnualLeaveBalance | null> {
+  const r = await explainedCall("leave-balance", { personId: staffId });
+  const b = balanceOf(r.balance);
+  return b ? { ...b, defaultDays: num(r.defaultDays) ?? b.allowance, canEdit: r.canEdit === true } : null;
+}
+
 async function leaves(force = false) {
   if (leaveCache && !force) return leaveCache;
   const r = await call("leave", {});
@@ -301,14 +339,24 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
     return { days, entries: approved.map((row) => ({ id: row.id, staff: row.staff, type: row.type, startDate: row.startDate, endDate: row.endDate, days: row.days, outlet: row.outlet, client: row.client, decidedBy: row.decidedBy, decidedAt: row.decidedAt })), workspaceEmpty: l.rows.length === 0 };
   },
   async getStaffLeaveHistory(staffId): Promise<StaffLeaveHistory | null> {
-    const l = await leaves();
+    // The balance is optional: if it can't be read (older database, or no access) the history still shows.
+    const [l, annual] = await Promise.all([leaves(), annualBalance(staffId).catch(() => null)]);
     const mine = l.rows.filter((row) => row.staff.id === staffId);
     const year = todayISO().slice(0, 4);
-    return { takenThisYear: mine.filter((row) => row.status === "approved" && row.startDate.startsWith(year)).reduce((n, row) => n + row.days, 0), balance: null,
+    return { takenThisYear: mine.filter((row) => row.status === "approved" && row.startDate.startsWith(year)).reduce((n, row) => n + row.days, 0),
+      balance: annual ? { remaining: annual.left, unit: unitOf(annual.left) } : null, annual,
       requests: mine.map((row) => ({ id: row.id, type: row.type, startDate: row.startDate, endDate: row.endDate, days: row.days, status: row.status })) };
   },
   async approveLeave(id) { return decide(id, "approve", ""); },
   async declineLeave(id, input) { return decide(id, "decline", input.reason); },
+  async setLeaveAllowance(staffId, days) {
+    await explainedCall("leave-allowance", { personId: staffId, days });
+    leaveCache = null; // list rows carry the balance too
+    const fresh = await annualBalance(staffId);
+    if (!fresh) throw new ExplainedError("outcome_unknown");
+    return fresh; // the caller updates its own view; the Leave list reloads its rows (and balances) on its next load
+
+  },
   async listWarnings(q): Promise<WarningsPage> {
     const d = await warningsData(true);
     const term = q.search.trim().toLowerCase();

@@ -16,7 +16,7 @@ type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-async function actor(app: "admin" | "talent") {
+async function actor(app: "admin" | "talent", write = false) {
   const client = await sessionClient(app);
   const { data: identity, error: identityError } = await client.auth.getUser();
   const { data: proof, error: proofError } = await client.auth.getClaims();
@@ -25,12 +25,12 @@ async function actor(app: "admin" | "talent") {
   if (app === "admin" && claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
   // Own bucket (lead 2026-11-24 bug: sharing the setup/invite buckets meant normal browsing used them up and the schedule
   // "couldn't load"). Per-action limits are enforced again in the workforce_* database functions.
-  await limitAuth(app, app === "admin" ? "org_read" : "staff_enroll_read", `workforce:${user.id}`);
+  await limitAuth(app, app === "admin" ? (write ? "org_write" : "org_read") : "staff_enroll_read", `workforce:${user.id}`);
   return { uid: user.id, sessionId: claims.session_id as string };
 }
 
-async function call(app: "admin" | "talent", fn: string, args: Rec) {
-  const who = await actor(app);
+async function call(app: "admin" | "talent", fn: string, args: Rec, write = false) {
+  const who = await actor(app, write);
   const { data, error } = await adminClient(app).rpc(fn, { p_actor_uid: who.uid, p_session_id: who.sessionId, ...args });
   if (error) throw new AuthFailure("unavailable", 503);
   const d = rec(data);
@@ -67,6 +67,10 @@ export async function workforceAdmin(action: string, input: Rec) {
     case "leave": return call("admin", "workforce_leave_list", {});
     case "leave-decide": return call("admin", "workforce_leave_decide", { p_leave_id: uuidOf(input.leaveId), p_expected_revision: intOf(input.expectedRevision, 1, 1_000_000),
       p_decision: input.decision === "approve" || input.decision === "decline" ? input.decision : bad(), p_note: str(input.note).slice(0, 1000) });
+    // Leave balance (leave-balance.sql): read one person's Annual leave balance; set (0-60) or reset (null) their allowance.
+    case "leave-balance": return call("admin", "workforce_leave_balance_admin", { p_person: uuidOf(input.personId) });
+    case "leave-allowance": return call("admin", "workforce_leave_allowance_set", {
+      p_person: uuidOf(input.personId), p_days: input.days === null ? null : intOf(input.days, 0, 60) }, true);
     // Staff warnings (day2-warnings-requests.sql, part A). Strict shapes; the database re-checks permission, scope and state.
     case "warning-list": return validNoInput(input) ? call("admin", "staff_warning_admin_list", {}) : bad();
     case "warning-issue": return call("admin", "staff_warning_admin_issue", parseWarningIssue(input) ?? bad());

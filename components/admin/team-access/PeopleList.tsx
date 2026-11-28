@@ -12,6 +12,7 @@
  */
 import { useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { ANY, BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, ListCard, ListToolbar, NoResults, TABLE_CARD, TH, useBatch, type FilterDef } from "@/components/admin/listKit";
 import { ReasonSheet } from "@/components/admin/offers/Sheet";
 import { RowMenu, type RowMenuItem } from "@/components/admin/overview/RowMenu";
@@ -138,6 +139,8 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
 
   /** The row's actions. The three-dot menu and the Person details panel show the SAME list with the SAME handlers. */
   const itemsFor = (r: AccessRow) => {
+    // Live: history, access changes and suspend / deactivate have no backend yet, so they are not offered (never a button that always fails).
+    if (teamAccessMode() === "live") return r.status === "invited" ? [{ label: "View invitation", href: `${INVITATIONS_HREF}` }] as RowMenuItem[] : [];
     const items: RowMenuItem[] = [{ label: "View history", onSelect: () => setHistoryFor(r) }];
     if (r.status === "invited") items.push({ label: "View invitation", href: `${INVITATIONS_HREF}` });
     if (caps.canChangeAccess && r.status !== "invited" && r.status !== "deactivated" && r.kind !== "internal") items.push({ label: r.kind === "client" ? "Change outlets and access" : "Change entitlements", onSelect: () => { setSheetError(null); setAccessFor(r); } });
@@ -152,11 +155,14 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
     }
     return items;
   };
-  const menuFor = (r: AccessRow) => (
-    <div data-no-row onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <RowMenu label={`Actions for ${r.name}`} items={itemsFor(r)} />
-    </div>
-  );
+  const menuFor = (r: AccessRow) => {
+    const items = itemsFor(r);
+    return items.length ? (
+      <div data-no-row onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <RowMenu label={`Actions for ${r.name}`} items={items} />
+      </div>
+    ) : null;
+  };
   // Looked up by id so the panel follows the live list (status changes after an action show at once).
   const detailsRow = detailsFor ? (page.rows.find((x) => x.id === detailsFor) ?? null) : null;
 
@@ -267,7 +273,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
 function Who({ r, onOpen }: { r: AccessRow; onOpen: () => void }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AdminAvatar name={r.name} photoUrl={r.photoUrl} size={40} />
+      <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.id} staffReference={r.reference} size={40} />
       <div className="min-w-0 leading-tight">
         <button type="button" onClick={onOpen} aria-label={`Open details for ${r.name}`} className="block max-w-full truncate rounded text-left text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
           {r.name}

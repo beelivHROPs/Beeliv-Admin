@@ -664,6 +664,11 @@ export const mockWorkforceAdapter: WorkforceAdapter = {
     return { ...l };
   },
 
+  /** The prototype never offers this (no `annual` balance is supplied), so it is never reached. */
+  async setLeaveAllowance() {
+    throw new Error("This isn't connected yet.");
+  },
+
   /* ---- scheduling ---- */
   async getSchedule(q): Promise<SchedulePage> {
     const mode = await previewGate();

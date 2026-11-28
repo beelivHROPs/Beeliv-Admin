@@ -156,7 +156,7 @@ export interface LeaveRow {
   /** Backend-computed; the UI never counts days. */
   days: number;
   /** Only when the backend supplies it (same shape the Staff app shows); the UI never computes entitlement. */
-  balance: { remaining: number; used: number; unit: string } | null;
+  balance: { remaining: number; used: number; unit: string; allowance?: number } | null;
   status: LeaveStatus;
   submittedAt: ISODateTime;
   /** Who decided it (approved / declined / cancelled), if anyone. */
@@ -237,6 +237,23 @@ export interface StaffLeaveHistory {
   /** Only when the backend supplies it; never computed in the UI. */
   balance: { remaining: number; unit: string } | null;
   requests: { id: string; type: string; startDate: ISODate; endDate: ISODate; days: number; status: LeaveStatus }[];
+  /** Live only (leave-balance.sql): this year's Annual leave balance and whether this user may change the allowance. Absent in the prototype. */
+  annual?: AnnualLeaveBalance | null;
+}
+
+/** One person's Annual leave balance for the current calendar year (backend-computed; sick and emergency leave never count). */
+export interface AnnualLeaveBalance {
+  year: number;
+  allowance: number;
+  taken: number;
+  /** Days in Annual leave requests still waiting for a decision. */
+  pending: number;
+  left: number;
+  /** True when this person has their own allowance instead of the default. */
+  custom: boolean;
+  defaultDays: number;
+  /** HR Manager / Head of Operations only. */
+  canEdit: boolean;
 }
 
 /* ------------------------------------------------------------------ */

@@ -18,6 +18,7 @@ import type {
   SchedulePage,
   ScheduleQuery,
   StaffLeaveHistory,
+  AnnualLeaveBalance,
   TimeOffQuery,
   TimeOffResult,
   ShiftConflict,
@@ -44,6 +45,8 @@ export interface WorkforceAdapter {
   getStaffLeaveHistory(staffId: string): Promise<StaffLeaveHistory | null>;
   approveLeave(id: string): Promise<LeaveRow>;
   declineLeave(id: string, input: { reason: string }): Promise<LeaveRow>;
+  /** Set one person's yearly Annual leave allowance (0-60 days), or null to use the default again. Live only. */
+  setLeaveAllowance(staffId: string, days: number | null): Promise<AnnualLeaveBalance>;
 
   getSchedule(query: ScheduleQuery): Promise<SchedulePage>;
   checkShiftConflicts(outletId: string, shiftId: string | null, input: ShiftInput): Promise<ShiftConflict[]>;
