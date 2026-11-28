@@ -22,6 +22,7 @@ export const listTimeOff: WorkforceAdapter["listTimeOff"] = (q) => adapter.listT
 export const getStaffLeaveHistory: WorkforceAdapter["getStaffLeaveHistory"] = (id) => adapter.getStaffLeaveHistory(id);
 export const approveLeave: WorkforceAdapter["approveLeave"] = (id) => adapter.approveLeave(id);
 export const declineLeave: WorkforceAdapter["declineLeave"] = (id, i) => adapter.declineLeave(id, i);
+export const setLeaveAllowance: WorkforceAdapter["setLeaveAllowance"] = (id, d) => adapter.setLeaveAllowance(id, d);
 
 export const getSchedule: WorkforceAdapter["getSchedule"] = (q) => adapter.getSchedule(q);
 export const checkShiftConflicts: WorkforceAdapter["checkShiftConflicts"] = (o, s, i) => adapter.checkShiftConflicts(o, s, i);

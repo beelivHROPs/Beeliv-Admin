@@ -6,7 +6,7 @@
  * with sample rows. Every list shows 5 rows, then Show more. Restricted values stay masked exactly as the data
  * layer returns them.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { SensitiveNote, SensitiveValue } from "@/components/admin/SensitiveValue";
 import { ArrowRight, Check, Clock3, Files, LockKeyhole, Plus } from "@/components/applicant/icons";
@@ -16,11 +16,12 @@ import { StatusChip } from "@/components/client/StatusChip";
 import { applicantHref } from "@/lib/admin/links";
 import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import type { StaffDetail } from "@/lib/admin/staff/types";
-import type { StaffLeaveHistory } from "@/lib/admin/workforce/types";
+import type { AnnualLeaveBalance, StaffLeaveHistory } from "@/lib/admin/workforce/types";
 import { textInScope } from "@/lib/admin/scope";
 import { dayMonth } from "@/lib/client/format";
-import { LeaveStatusChip } from "@/components/admin/workforce/parts";
-import type { Live } from "@/lib/admin/workforce/hooks";
+import { FieldError, LABEL, LeaveStatusChip, SHEET_BTN, Sheet } from "@/components/admin/workforce/parts";
+import { setLeaveAllowance, type Live } from "@/lib/admin/workforce/hooks";
+import { toast } from "@/components/ui/toast";
 import { DataTable } from "./DataTable";
 import { LiveStaffDocumentRows } from "./LiveStaffDocumentsView";
 import { orgRecordsMode } from "@/lib/admin/org-records/mode";
@@ -206,10 +207,131 @@ export function SchedulePanel({ s }: { s: StaffDetail }) {
 
 /* ---------- Leave ---------- */
 
-export function LeavePanel({ live }: { live: Live<StaffLeaveHistory> }) {
+const dayWord = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+/** Live only: this year's Annual leave balance. HR Manager / Head of Operations may change the person's allowance. */
+function AnnualBalanceCard({ b, staffId, onSaved }: { b: AnnualLeaveBalance; staffId: string; onSaved: (b: AnnualLeaveBalance) => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <DCard
+      title="Annual leave"
+      right={
+        <div className="flex items-center gap-3">
+          {b.custom ? <Pill tone="info">Custom allowance</Pill> : null}
+          {b.canEdit ? (
+            <button type="button" onClick={() => setEditing(true)} className={LINK_BTN}>
+              Change allowance
+            </button>
+          ) : null}
+        </div>
+      }
+    >
+      <p className="text-[14px] text-(--ap-muted) tabular-nums">
+        <b className="text-[17px] text-(--ap-ink)">{dayWord(b.left)} left</b> · {b.taken} taken · {dayWord(b.allowance)} a year
+      </p>
+      {b.pending > 0 ? <p className="mt-1 text-[14px] text-(--ap-muted) tabular-nums">{dayWord(b.pending)} waiting for a decision</p> : null}
+      <p className="mt-2 text-[12px] text-(--ap-muted)">For {b.year}. Sick and emergency leave don&apos;t count.</p>
+      {editing ? (
+        <AllowanceSheet
+          b={b}
+          staffId={staffId}
+          onClose={() => setEditing(false)}
+          onSaved={(fresh) => {
+            setEditing(false);
+            onSaved(fresh);
+          }}
+        />
+      ) : null}
+    </DCard>
+  );
+}
+
+function AllowanceSheet({ b, staffId, onClose, onSaved }: { b: AnnualLeaveBalance; staffId: string; onClose: () => void; onSaved: (b: AnnualLeaveBalance) => void }) {
+  const [text, setText] = useState(String(b.allowance));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const fieldId = useId();
+
+  async function save(days: number | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      const fresh = await setLeaveAllowance(staffId, days);
+      toast.add({ title: days === null ? `Allowance reset to the default (${dayWord(fresh.allowance)})` : `Allowance set to ${dayWord(fresh.allowance)} a year`, type: "success" });
+      onSaved(fresh);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "The allowance wasn't changed. Please try again.");
+      setBusy(false);
+    }
+  }
+  function submit() {
+    const n = Number(text);
+    if (text.trim() === "" || !Number.isInteger(n) || n < 0 || n > 60) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    void save(n);
+  }
+
+  return (
+    <Sheet
+      title="Change allowance"
+      description={`Annual leave days a year for this person. The default is ${dayWord(b.defaultDays)}.`}
+      busy={busy}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" disabled={busy} onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={submit} className={`ap-btn ap-btn-p text-white! ${SHEET_BTN}`}>
+            {busy ? "Saving..." : "Save"}
+          </button>
+        </>
+      }
+    >
+      <label htmlFor={fieldId} className={LABEL}>
+        Days a year
+      </label>
+      <input
+        id={fieldId}
+        autoFocus
+        className="ap-input"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={60}
+        step={1}
+        value={text}
+        disabled={busy}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") submit();
+        }}
+      />
+      <FieldError>{invalid ? "Enter a whole number of days from 0 to 60." : null}</FieldError>
+      {b.custom ? (
+        <button type="button" disabled={busy} onClick={() => void save(null)} className={`${LINK_BTN} mt-3`}>
+          Use the default ({dayWord(b.defaultDays)})
+        </button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-[13px] font-semibold text-[#C8102E]">
+          {error}
+        </p>
+      ) : null}
+    </Sheet>
+  );
+}
+
+export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; staffId: string }) {
   const h = live.data;
   const { rows, more } = useFive(h?.requests ?? []);
-  return (
+  const annual = h?.annual ?? null;
+  const card = (
     <DCard title="Leave" hideTitleOnPhone>
       {live.status === "loading" ? (
         <p className="text-[14px] text-(--ap-muted)">Loading leave...</p>
@@ -224,6 +346,8 @@ export function LeavePanel({ live }: { live: Live<StaffLeaveHistory> }) {
         <EmptyState icon={Files} title="No leave on record" description="Leave requests for this person show here once they exist." />
       ) : (
         <>
+          {/* Live: the Annual leave card above replaces these figures (its "taken" counts Annual leave only). */}
+          {annual ? null : (
           <dl className="mb-3 flex flex-wrap gap-x-10 gap-y-2">
             <div>
               <dt className="text-[12px] font-bold tracking-wide text-(--ap-muted) uppercase">Taken this year</dt>
@@ -236,6 +360,7 @@ export function LeavePanel({ live }: { live: Live<StaffLeaveHistory> }) {
               </div>
             ) : null}
           </dl>
+          )}
           <ul className="m-0 flex list-none flex-col p-0">
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--ap-line-2) py-2.5 first:border-t-0">
@@ -250,10 +375,17 @@ export function LeavePanel({ live }: { live: Live<StaffLeaveHistory> }) {
             ))}
           </ul>
           {more}
-          <p className="mt-3 text-[12px] text-(--ap-muted)">Sample data. Leave approval rules need Beeliv confirmation; decisions are made on the Leave page.</p>
+          {h.annual === undefined ? <p className="mt-3 text-[12px] text-(--ap-muted)">Sample data. Leave approval rules need Beeliv confirmation; decisions are made on the Leave page.</p> : null}
         </>
       )}
     </DCard>
+  );
+  if (!h || !annual) return card;
+  return (
+    <div className="flex flex-col gap-4">
+      <AnnualBalanceCard b={annual} staffId={staffId} onSaved={(fresh) => live.setData({ ...h, annual: fresh, balance: { remaining: fresh.left, unit: fresh.left === 1 ? "day" : "days" } })} />
+      {card}
+    </div>
   );
 }
 

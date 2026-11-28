@@ -214,7 +214,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
     attendance: <AttendancePanel s={sLive} />,
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
-    leave: <LeavePanel live={leave} />,
+    leave: <LeavePanel live={leave} staffId={s.id} />,
     training: <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: <AgreementsPanel s={s} />,

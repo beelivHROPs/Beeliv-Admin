@@ -22,6 +22,7 @@ import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
 import { rowOpenClick, rowOpenKey } from "@/components/admin/RowClick";
 import { approveLeave, declineLeave, useLeave } from "@/lib/admin/workforce/hooks";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { LeavePage, LeaveQuery, LeaveRow, LeaveTab } from "@/lib/admin/workforce/types";
 import { ANY, Fact, HistoryList, LeaveStatusChip, NoteSheet, scopeFilterDefs, SHEET_BTN, Sheet, StaffCell, TH, DT, leaveRange, stamp, useSearchCommit, withAny } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
@@ -245,8 +246,18 @@ const rowOpen = (r: LeaveRow, onReview: (id: string) => void) => ({
 });
 const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_92px]";
 
+/** Live: only Annual leave has a balance (sick and emergency leave never count), so other types say nothing about it. */
+const balanceApplies = (r: LeaveRow) => teamAccessMode() !== "live" || r.type === "Annual leave";
+
 function Balance({ r }: { r: LeaveRow }) {
+  if (!balanceApplies(r)) return null;
   return r.balance ? <>{r.balance.remaining} {r.balance.unit} left</> : <span className="text-(--ap-faint)">Balance not shown</span>;
+}
+
+/** Review drawer: "N days left of A · this request T days" when the allowance is known (live), otherwise the list wording. */
+function BalanceDetail({ r }: { r: LeaveRow }) {
+  if (!r.balance || r.balance.allowance === undefined) return <Balance r={r} />;
+  return <>{r.balance.remaining} {r.balance.unit} left of {r.balance.allowance} · this request {daysText(r.days)}</>;
 }
 
 const daysText = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
@@ -351,7 +362,7 @@ function ReviewSheet({ r, canApprove, busy, onClose, onApprove, onDecline }: { r
         </div>
         <dl className="grid grid-cols-2 gap-3 text-[14px]">
           <Fact label="Submitted" value={stamp(r.submittedAt)} />
-          <Fact label="Balance" value={<Balance r={r} />} />
+          {balanceApplies(r) ? <Fact label="Balance" value={<BalanceDetail r={r} />} /> : null}
           <Fact label="Decided by" value={r.decidedBy ?? "Not decided"} />
           <Fact label="Attachment" value={r.attachmentName ?? "None"} />
         </dl>

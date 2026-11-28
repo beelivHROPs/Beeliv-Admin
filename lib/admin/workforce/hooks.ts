@@ -60,6 +60,7 @@ export const useStaffWarnings = (staffId: string): Live<WarningDetail[]> => useL
 export const requestCorrection = service.requestCorrection;
 export const approveLeave = service.approveLeave;
 export const declineLeave = service.declineLeave;
+export const setLeaveAllowance = service.setLeaveAllowance;
 export const checkShiftConflicts = service.checkShiftConflicts;
 export const saveShift = service.saveShift;
 export const removeShift = service.removeShift;
