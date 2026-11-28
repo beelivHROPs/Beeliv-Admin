@@ -55,6 +55,7 @@ import { Restricted } from "./ops/parts";
 import { IDENTITY_OPTIONS, useLiveAdminProfile, opsSessionFrom, setAdminIdentity, useAdminIdentity, useAdminRole, type AdminIdentityId } from "@/lib/admin/ops/identity";
 import "./ops/ops-identity.css";
 import { InterviewSoonSound } from "./InterviewSoonSound";
+import { LiveEventSounds } from "./LiveEventSounds";
 import { ApprovalWaitingSound } from "./ops/ApprovalWaitingSound";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
 import { topbarCircle, TopbarLink } from "@/components/shared/mobile/TopbarButton";
@@ -164,7 +165,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   }, [notes, unread]);
   // Acknowledge: opening Client requests silences the ringtone (Escape also does, see lib/admin/sound.ts).
   useEffect(() => {
-    if (pathname.startsWith(CLIENT_REQUESTS_HREF)) stopRingtone();
+    if (pathname.startsWith(CLIENT_REQUESTS_HREF) || pathname.startsWith("/admin/inbox")) stopRingtone();
   }, [pathname]);
   const inboxCount = navCounts?.inbox ?? 0;
   useEffect(() => {
@@ -191,6 +192,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} />
       <InterviewSoonSound />
       {role === "ops" ? <ApprovalWaitingSound /> : null}
+      <LiveEventSounds ops={role === "ops"} />
       <div
         className={`mx-auto grid min-h-[calc(100vh/var(--ps-zoom,1))] w-full grid-cols-1 min-[768px]:grid-cols-[84px_minmax(0,1fr)] ${
           collapsed ? "" : "min-[1101px]:grid-cols-[248px_minmax(0,1fr)] min-[1361px]:grid-cols-[264px_minmax(0,1fr)]"
