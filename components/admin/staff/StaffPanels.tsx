@@ -28,7 +28,8 @@ import { orgRecordsMode } from "@/lib/admin/org-records/mode";
 import { DocStateChip, documentViewerHref, NeedsConfirmation, reassignHref } from "./parts";
 import { DCard, LINK_BTN, Pill, PillRow, Rows, isAwaiting, useFive, type PillTone } from "./detail-kit";
 
-export type TabKey = "overview" | "attendance" | "schedule" | "leave" | "training" | "documents" | "agreements" | "warnings" | "history";
+/** "payroll" is live only (StaffDetailView hides it in the preview). */
+export type TabKey = "overview" | "attendance" | "schedule" | "leave" | "payroll" | "training" | "documents" | "agreements" | "warnings" | "history";
 
 const dash = <span className="text-(--ap-muted)">-</span>;
 const ATT_TONE = { Present: "ok", Late: "warn", Absent: "bad", "On leave": "info" } as const;

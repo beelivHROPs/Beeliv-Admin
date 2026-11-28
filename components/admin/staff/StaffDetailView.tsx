@@ -24,6 +24,7 @@ import type { AttendanceSample, ScheduleSample, StaffDetail } from "@/lib/admin/
 import { useStaffLeaveHistory, useStaffWarnings } from "@/lib/admin/workforce/hooks";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { LiveSchedulePanel } from "./LiveSchedulePanel";
+import { StaffPayrollPanel } from "@/components/admin/payroll/StaffPayrollPanel";
 import { getSchedule, listAttendance } from "@/lib/admin/workforce/service";
 import { lagosDay } from "@/lib/admin/workforce/lagos";
 import { addDays, startOfWeek } from "@/lib/client/format";
@@ -37,6 +38,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "attendance", label: "Attendance" },
   { key: "schedule", label: "Schedule" },
   { key: "leave", label: "Leave" },
+  { key: "payroll", label: "Payroll" },
   { key: "training", label: "Training and SOPs" },
   { key: "documents", label: "Documents" },
   { key: "agreements", label: "Agreements" },
@@ -74,7 +76,11 @@ function Back() {
   );
 }
 
-function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
+function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
+  // Payroll is live only: the preview has no Payroll tab (a ?tab=payroll link lands on Overview).
+  const payrollLive = teamAccessMode() === "live";
+  const tabs = payrollLive ? TABS : TABS.filter((t) => t.key !== "payroll");
+  const tab: TabKey = askedTab === "payroll" && !payrollLive ? "overview" : askedTab;
   const phone = useIsPhone();
   const leave = useStaffLeaveHistory(record.id);
   // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones left out. Preview (null): the record's own list.
@@ -215,6 +221,8 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} staffId={s.id} />,
+    // Live only: this person's pay across pay periods (payroll.sql). The preview never shows payroll figures.
+    payroll: payrollLive ? <StaffPayrollPanel staffId={s.id} /> : null,
     training: <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: <AgreementsPanel s={s} />,
@@ -228,6 +236,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
     attendance: m.att.pct !== null ? `${m.att.pct}% on time` : "No attendance yet",
     schedule: next ? `Next: ${formatDateShort(next.date)}, ${next.shift}` : "No upcoming shifts",
     leave: lv ? `${lv.value} ${lv.unit ?? ""} ${lv.caption}`.replace(/\s+/g, " ") : "No leave on record",
+    payroll: "Pay across pay periods",
     training: m.training.total ? `${m.training.done} of ${m.training.total} completed` : "None assigned",
     documents: m.docs.total ? `${m.docs.valid} of ${m.docs.total} valid` : "No documents yet",
     agreements: s.agreements.length ? `${s.agreements.filter((a) => a.state === "Accepted").length} of ${s.agreements.length} accepted` : "None yet",
@@ -311,7 +320,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
       <div ref={sectionsRef} className="scroll-mt-20">
         {phone ? (
           <div className="ap-card overflow-hidden rounded-[24px]">
-            {TABS.map((t) => {
+            {tabs.map((t) => {
               const on = openKey === t.key;
               return (
                 <section key={t.key} aria-label={t.label} className="border-t border-(--ap-line-2) first:border-t-0">
@@ -337,7 +346,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
         ) : (
           <>
             <div role="tablist" aria-label="Staff sections" className="mb-6 flex flex-wrap gap-2">
-              {TABS.map((t) => {
+              {tabs.map((t) => {
                 const on = t.key === tab;
                 const count = t.key === "warnings" && s.warnings.length > 0 ? s.warnings.length : null;
                 return (

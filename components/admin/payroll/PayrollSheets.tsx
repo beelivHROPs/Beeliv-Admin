@@ -1,0 +1,491 @@
+"use client";
+
+/**
+ * Admin Payroll sheets (approved preview board "payroll-preview.html", section 2):
+ *  - PayrollEditSheet: new / edit pay period. Client, outlet (optional), month, due date, a breakdown pre-filled from the
+ *    client's current placements (payroll_admin_staff), the typed Beeliv service fee, a live total and an optional note.
+ *  - PayrollDetailsSheet: amount hero, breakdown, status select (Due / Paid), Send reminder, history, Edit.
+ * Both use the right-side drawer pattern of Assignment details. The database re-checks every rule.
+ */
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
+import { DatePicker } from "@/components/applicant/form-fields";
+import { Pencil, Plus, X } from "@/components/applicant/icons";
+import { SelectMenu } from "@/components/applicant/SelectMenu";
+import { ClientAvatar } from "@/components/client/ClientAvatar";
+import { toast } from "@/components/ui/toast";
+import { loadPlacementChoices, type PlacementChoice } from "@/lib/admin/org-records/live";
+import { payrollStaff, remindPayroll, savePayroll, setPayrollStatus } from "@/lib/admin/payroll/live";
+import { bucketOf, formatNaira, sumKobo, type PayrollPeriod, type PayrollStaffOption } from "@/lib/admin/payroll/types";
+import { explainCaught } from "@/lib/shared/error-messages";
+import { Drawer, dueLine, FIELD_LABEL, HISTORY_LABEL, PayrollChip, SECTION_LABEL, stampAt } from "./parts";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ALL = "__all";
+const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
+const FEE = /^\d{1,9}(\.\d{1,2})?$/;
+
+/** "YYYY-MM" -> label "December 2026", first and last day. */
+function monthParts(ym: string) {
+  const m = /^(\d{4})-(\d{2})/.exec(ym);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]);
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return { label: `${MONTHS[mo - 1]} ${y}`, start: `${m[1]}-${m[2]}-01`, end: `${m[1]}-${m[2]}-${String(last).padStart(2, "0")}` };
+}
+/** "1,450,000" / "1450000.5" -> number, or null when not a valid amount. Empty counts as missing. */
+function parseMoney(v: string, pattern: RegExp): number | null {
+  const t = v.replace(/[,\s₦]/g, "");
+  return pattern.test(t) ? Number(t) : null;
+}
+
+type LineDraft = { key: string; personId: string; name: string; role: string; days: string; amount: string };
+const draftFrom = (o: { personId: string; name: string; role: string }, days = "", amount = ""): LineDraft => ({ key: o.personId, personId: o.personId, name: o.name, role: o.role, days, amount });
+
+/* ======================================================================
+ * New / edit pay period
+ * ====================================================================== */
+
+export function PayrollEditSheet({ period, onClose, onSaved }: { period: PayrollPeriod | null; onClose: () => void; onSaved: (p: PayrollPeriod) => void }) {
+  const uid = useId();
+  const editing = !!period;
+  const [clients, setClients] = useState<PlacementChoice[] | null>(null);
+  const [clientsFailed, setClientsFailed] = useState(false);
+  const [clientId, setClientId] = useState(period?.clientId ?? "");
+  const [outletId, setOutletId] = useState(period?.outletId ?? ALL);
+  const [month, setMonth] = useState(period ? period.periodStart.slice(0, 7) : "");
+  const [due, setDue] = useState(period?.dueDate ?? "");
+  const [fee, setFee] = useState(period ? String(period.fee) : "");
+  const [note, setNote] = useState(period?.note ?? "");
+  const [lines, setLines] = useState<LineDraft[]>(() => (period?.lines ?? []).map((l) => draftFrom(l, l.days === null ? "" : String(l.days), String(l.amount))));
+  const [staffResult, setStaffResult] = useState<{ key: string; items: PayrollStaffOption[]; failed: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  // Editing keeps the saved lines; picking another client or outlet refills them from that client's placements.
+  const refill = useRef(!editing);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPlacementChoices().then(
+      (c) => !cancelled && setClients(c),
+      () => !cancelled && setClientsFailed(true),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+    const key = `${clientId}|${outletId}`;
+    payrollStaff(clientId, outletId === ALL ? null : outletId).then(
+      (items) => {
+        if (cancelled) return;
+        setStaffResult({ key, items, failed: false });
+        if (refill.current) setLines(items.map((o) => draftFrom(o)));
+        refill.current = true;
+      },
+      () => !cancelled && setStaffResult({ key, items: [], failed: true }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId, outletId]);
+
+  // The saved client stays choosable even if it is no longer active.
+  const clientOptions = useMemo(() => {
+    const list = clients ?? [];
+    if (period && !list.some((c) => c.id === period.clientId)) return [{ id: period.clientId, name: period.clientName, outlets: period.outletId ? [{ id: period.outletId, name: period.outletName ?? "Outlet" }] : [] }, ...list];
+    return list;
+  }, [clients, period]);
+  const client = clientOptions.find((c) => c.id === clientId);
+  const outletOptions = [{ value: ALL, label: "All outlets" }, ...(client?.outlets ?? []).map((o) => ({ value: o.id, label: o.name }))];
+  const current = staffResult?.key === `${clientId}|${outletId}` ? staffResult : null;
+  const staffState: "idle" | "loading" | "error" = !clientId ? "idle" : !current ? "loading" : current.failed ? "error" : "idle";
+  const options = current?.items ?? [];
+  const addable = options.filter((o) => !lines.some((l) => l.personId === o.personId));
+
+  const amounts = lines.map((l) => parseMoney(l.amount, MONEY));
+  const feeValue = fee.trim() === "" ? 0 : parseMoney(fee, FEE);
+  const staffPay = sumKobo(amounts.map((a) => a ?? 0));
+  const total = sumKobo([staffPay, feeValue ?? 0]);
+  const daysOk = lines.every((l) => l.days.trim() === "" || (/^\d{1,2}$/.test(l.days.trim()) && Number(l.days) <= 62));
+  const mp = monthParts(month);
+  const problems = [
+    !clientId && "Choose a client.",
+    !mp && "Choose the pay period month.",
+    !due && "Choose a due date.",
+    amounts.some((a) => a === null) && "Enter the pay for every staff member (numbers only, up to 2 decimals).",
+    !daysOk && "Days worked must be a whole number from 0 to 62.",
+    feeValue === null && "Enter the service fee as a number (up to 2 decimals), or leave it empty.",
+    note.length > 500 && "Keep the note to 500 characters.",
+  ].filter((x): x is string => !!x);
+
+  const patchLine = (key: string, p: Partial<LineDraft>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
+  const canSend = !period || period.status === "draft";
+
+  async function save(send: boolean) {
+    setTried(true);
+    setError(null);
+    if (problems.length || !mp) return;
+    if (send && lines.length === 0 && (feeValue ?? 0) === 0) {
+      setError("Add at least one staff line or a service fee before sending this to the client.");
+      return;
+    }
+    if (send) {
+      const ok = await confirmAction({
+        tone: "neutral",
+        title: `Send ${formatNaira(total)} to ${client?.name ?? "the client"}?`,
+        description: `${mp.label} payroll, due ${due ? dueText(due) : ""}.`,
+        points: ["The client sees the amount, the due date and the full breakdown.", "Reminders go out automatically before and after the due date."],
+        confirmLabel: "Send to client",
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      const item = await savePayroll({
+        id: period?.id ?? null,
+        expectedRevision: period?.revision ?? null,
+        clientId,
+        outletId: outletId === ALL ? null : outletId,
+        label: mp.label,
+        start: mp.start,
+        end: mp.end,
+        due,
+        fee: feeValue ?? 0,
+        note: note.trim() || null,
+        lines: lines.map((l, i) => ({ personId: l.personId, days: l.days.trim() === "" ? null : Number(l.days), amount: amounts[i] ?? 0 })),
+        send,
+      });
+      toast.add({ title: send ? "Sent to the client" : editing ? "Pay period saved" : "Saved as a draft", description: `${item.clientName} · ${item.label} · ${formatNaira(item.total)}`, type: "success" });
+      onSaved(item);
+    } catch (e) {
+      setError(explainCaught(e, "That could not be saved. Nothing was changed."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const footer = canSend ? (
+    <>
+      <button type="button" disabled={busy} onClick={() => save(false)} className="ap-btn ap-btn-s h-12 flex-1 text-[15px] font-semibold">
+        Save as draft
+      </button>
+      <button type="button" disabled={busy} onClick={() => save(true)} className="ap-btn ap-btn-p h-12 flex-1 text-[15px] font-semibold text-white!">
+        {busy ? "Working..." : "Send to client"}
+      </button>
+    </>
+  ) : (
+    <>
+      <button type="button" disabled={busy} onClick={onClose} className="ap-btn ap-btn-s h-12 flex-1 text-[15px] font-semibold">
+        Cancel
+      </button>
+      <button type="button" disabled={busy} onClick={() => save(false)} className="ap-btn ap-btn-p h-12 flex-1 text-[15px] font-semibold text-white!">
+        {busy ? "Working..." : "Save changes"}
+      </button>
+    </>
+  );
+
+  return (
+    <Drawer title={editing ? "Edit pay period" : "New pay period"} onClose={onClose} busy={busy} wide footer={footer}>
+      <span className={`${FIELD_LABEL} mt-0!`}>Client</span>
+      {clientsFailed ? (
+        <p className="text-[14px] text-(--ap-rose)">We could not load your clients. Close this and try again.</p>
+      ) : (
+        <SelectMenu
+          label="Client"
+          value={clientId}
+          placeholder={clients ? "Choose a client" : "Loading clients..."}
+          onChange={(v) => {
+            refill.current = true;
+            setClientId(v);
+            setOutletId(ALL);
+          }}
+          options={clientOptions.map((c) => ({ value: c.id, label: c.name }))}
+        />
+      )}
+      <span className={FIELD_LABEL}>Outlet</span>
+      <SelectMenu
+        label="Outlet"
+        value={outletId}
+        onChange={(v) => {
+          refill.current = true;
+          setOutletId(v);
+        }}
+        options={outletOptions}
+      />
+      <label htmlFor={`${uid}-m`} className={FIELD_LABEL}>
+        Pay period
+      </label>
+      <DatePicker id={`${uid}-m`} mode="month" title="Pay period" value={month} onChange={setMonth} placeholder="Choose a month" />
+      {mp ? <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">{mp.label}: {dueText(mp.start)} to {dueText(mp.end)}</p> : null}
+
+      <div className={`${FIELD_LABEL} flex flex-wrap items-baseline gap-x-1.5`}>
+        Breakdown <span className="font-semibold text-(--ap-muted)">(staff filled in from the client&apos;s placements)</span>
+      </div>
+      {!clientId ? (
+        <p className="text-[14px] text-(--ap-muted)">Choose a client to fill in their staff.</p>
+      ) : staffState === "loading" ? (
+        <div className="ap-shimmer h-24 rounded-xl" role="status" aria-label="Loading staff" />
+      ) : (
+        <>
+          {staffState === "error" ? <p className="mb-2 text-[13px] text-(--ap-rose)">We could not load this client&apos;s staff. You can still edit the lines below.</p> : null}
+          {lines.length === 0 ? (
+            <p className="text-[14px] text-(--ap-muted)">No staff lines. {addable.length ? "Add staff below." : "This client has no staff placed right now."}</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col p-0">
+              {lines.map((l, i) => {
+                const badAmount = tried && amounts[i] === null;
+                return (
+                  <li key={l.key} className="border-t border-(--ap-line-2) py-2.5 first:border-t-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 leading-tight">
+                        <b className="block truncate text-[14px]">{l.name}</b>
+                        <span className="block truncate text-[12.5px] text-(--ap-muted)">{l.role || "Role not set"}</span>
+                      </div>
+                      <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} aria-label={`Remove ${l.name}`} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-(--ap-muted) hover:bg-(--ap-line-2)">
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="mt-2 grid grid-cols-[96px_minmax(0,1fr)] gap-2">
+                      <label className="block">
+                        <span className="sr-only">Days worked by {l.name}</span>
+                        <input inputMode="numeric" className="ap-input h-10! text-[14px]" placeholder="Days" value={l.days} onChange={(e) => patchLine(l.key, { days: e.target.value })} />
+                      </label>
+                      <label className="block">
+                        <span className="sr-only">Pay for {l.name} in Naira</span>
+                        <input inputMode="decimal" aria-invalid={badAmount || undefined} className={`ap-input h-10! text-right text-[14px] font-bold tabular-nums ${badAmount ? "border-(--ap-rose)!" : ""}`} placeholder="Pay (₦)" value={l.amount} onChange={(e) => patchLine(l.key, { amount: e.target.value })} />
+                      </label>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {addable.length ? (
+            <div className="mt-2">
+              <SelectMenu label="Add staff" value="" placeholder="Add staff" icon={<Plus className="size-4 text-(--ap-violet)" aria-hidden="true" />} onChange={(v) => { const o = addable.find((x) => x.personId === v); if (o) setLines((ls) => [...ls, draftFrom(o)]); }} options={addable.map((o) => ({ value: o.personId, label: o.role ? `${o.name} · ${o.role}` : o.name }))} />
+            </div>
+          ) : null}
+        </>
+      )}
+
+      <label htmlFor={`${uid}-f`} className={FIELD_LABEL}>
+        Beeliv service fee
+      </label>
+      <input id={`${uid}-f`} inputMode="decimal" aria-invalid={(tried && feeValue === null) || undefined} className="ap-input text-right font-bold tabular-nums" placeholder="₦0" value={fee} onChange={(e) => setFee(e.target.value)} />
+
+      <div className="mt-4 rounded-xl bg-(--ap-tint-soft) px-4 py-3">
+        <div className="flex justify-between text-[14px] text-(--ap-ink-2)">
+          <span>Staff pay</span>
+          <span className="tabular-nums">{formatNaira(staffPay)}</span>
+        </div>
+        <div className="mt-1 flex justify-between text-[14px] text-(--ap-ink-2)">
+          <span>Service fee</span>
+          <span className="tabular-nums">{formatNaira(feeValue ?? 0)}</span>
+        </div>
+        <div className="mt-2 flex justify-between border-t-2 border-(--ap-line) pt-2 text-[16px]">
+          <b>Total to pay</b>
+          <b className="tabular-nums" aria-live="polite">{formatNaira(total)}</b>
+        </div>
+      </div>
+      <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">Each amount is editable; the total adds itself up. The client sees this breakdown.</p>
+
+      <label htmlFor={`${uid}-d`} className={FIELD_LABEL}>
+        Due date
+      </label>
+      <DatePicker id={`${uid}-d`} title="Due date" value={due} onChange={setDue} placeholder="Choose a date" />
+
+      <label htmlFor={`${uid}-n`} className={FIELD_LABEL}>
+        Note for the client (optional)
+      </label>
+      <textarea id={`${uid}-n`} className="ap-input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+
+      {tried && problems.length ? (
+        <ul role="alert" className="mt-3 list-disc pl-5 text-[14px] font-semibold text-(--ap-rose)">
+          {problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-[14px] font-semibold text-(--ap-rose)">
+          {error}
+        </p>
+      ) : null}
+    </Drawer>
+  );
+}
+
+const dueText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+
+/* ======================================================================
+ * Details
+ * ====================================================================== */
+
+export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, onChanged }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; onClose: () => void; onEdit: () => void; onChanged: (p: PayrollPeriod) => void }) {
+  const [sel, setSel] = useState(p.status === "due" || p.status === "paid" ? p.status : "");
+  const [seenRevision, setSeenRevision] = useState(p.revision);
+  if (seenRevision !== p.revision) {
+    setSeenRevision(p.revision);
+    setSel(p.status === "due" || p.status === "paid" ? p.status : "");
+  }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const b = bucketOf(p);
+  const remindable = canRemind && (p.status === "due" || p.status === "reported");
+  const statusOptions = p.status === "draft" ? [{ value: "due", label: "Due (send to client)" }] : [{ value: "due", label: "Due" }, { value: "paid", label: "Paid" }];
+
+  async function saveStatus() {
+    if (sel !== "due" && sel !== "paid") return;
+    const ok = await confirmAction(
+      sel === "paid"
+        ? { tone: "neutral", title: `Confirm ${formatNaira(p.total)} as paid?`, description: `${p.clientName} · ${p.label}.`, points: ["The client sees it as paid.", "Your name and the time go in the history."], confirmLabel: "Confirm paid" }
+        : p.status === "draft"
+          ? { tone: "neutral", title: `Send ${formatNaira(p.total)} to ${p.clientName}?`, description: `${p.label}, due ${dueText(p.dueDate)}.`, points: ["The client sees the amount, the due date and the full breakdown."], confirmLabel: "Send to client" }
+          : { tone: "caution", title: "Move this back to due?", description: `${p.clientName} · ${p.label}.`, points: ["The client sees it as due again.", "Your name and the time go in the history."], confirmLabel: "Move to due" },
+    );
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const item = await setPayrollStatus(p, sel);
+      toast.add({ title: sel === "paid" ? "Payment confirmed" : p.status === "draft" ? "Sent to the client" : "Moved back to due", type: "success" });
+      onChanged(item);
+    } catch (e) {
+      setError(explainCaught(e, "The status could not be changed. Nothing was changed."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remind() {
+    setBusy(true);
+    setError(null);
+    try {
+      const item = await remindPayroll(p.id);
+      toast.add({ title: "Reminder sent", description: `${p.clientName} sees it in their app.`, type: "success" });
+      onChanged(item);
+    } catch (e) {
+      setError(explainCaught(e, "The reminder could not be sent. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const footer =
+    remindable || canManage ? (
+      <>
+        {remindable ? (
+          <button type="button" disabled={busy} onClick={remind} className="ap-btn ap-btn-s h-12 flex-1 text-[15px] font-semibold">
+            Send reminder
+          </button>
+        ) : null}
+        {canManage && p.status !== "paid" ? (
+          <button type="button" disabled={busy || !sel || sel === p.status} onClick={saveStatus} className="ap-btn ap-btn-p h-12 flex-1 text-[15px] font-semibold text-white!">
+            {busy ? "Working..." : "Save status"}
+          </button>
+        ) : canManage ? (
+          <button type="button" disabled={busy || sel === p.status} onClick={saveStatus} className="ap-btn ap-btn-s h-12 flex-1 text-[15px] font-semibold">
+            Save status
+          </button>
+        ) : null}
+      </>
+    ) : undefined;
+
+  return (
+    <Drawer title="Payroll details" onClose={onClose} busy={busy} footer={footer}>
+      <div className="flex items-center gap-3">
+        <ClientAvatar name={p.clientName} size={40} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <b className="block truncate text-[16px]">{p.clientName}</b>
+          <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">
+            {p.label} · {p.outletName ?? "All outlets"} · {p.staffCount} staff
+          </span>
+        </div>
+        {canManage && p.status !== "paid" ? (
+          <button type="button" disabled={busy} onClick={onEdit} className="ap-btn ap-btn-s ap-btn-sm shrink-0">
+            <Pencil className="size-4" aria-hidden="true" /> Edit
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-4 rounded-[18px] bg-(--ap-tint-soft) p-4">
+        <PayrollChip p={p} />
+        <div className="mt-1.5 text-[34px] leading-tight font-extrabold tracking-tight tabular-nums">{formatNaira(p.total)}</div>
+        <div className={`text-[13px] ${b === "overdue" ? "font-semibold text-(--ap-rose)" : "text-(--ap-muted)"}`}>{dueLine(p)}</div>
+        <div className="mt-1 text-[12px] text-(--ap-faint)">{p.reference}</div>
+      </div>
+
+      <div className="mt-5">
+        <div className={SECTION_LABEL}>Breakdown</div>
+        {p.lines.length === 0 ? <p className="m-0 text-[14px] text-(--ap-muted)">No staff lines.</p> : null}
+        <ul className="m-0 flex list-none flex-col p-0">
+          {p.lines.map((l) => (
+            <li key={l.id || l.personId} className="flex items-start justify-between gap-3 border-t border-(--ap-line-2) py-2 text-[14px] first:border-t-0">
+              <div className="min-w-0 leading-tight">
+                <span className="block truncate">{l.name}</span>
+                <span className="block truncate text-[12.5px] text-(--ap-muted)">
+                  {[l.role, l.days !== null ? `${l.days} ${l.days === 1 ? "day" : "days"} worked` : ""].filter(Boolean).join(" · ") || "Role not set"}
+                </span>
+              </div>
+              <b className="shrink-0 tabular-nums">{formatNaira(l.amount)}</b>
+            </li>
+          ))}
+          <li className="flex justify-between border-t border-(--ap-line-2) py-2 text-[14px]">
+            <span>Staff pay</span>
+            <span className="tabular-nums">{formatNaira(p.staffPay)}</span>
+          </li>
+          <li className="flex justify-between py-2 text-[14px]">
+            <span>Beeliv service fee</span>
+            <span className="tabular-nums">{formatNaira(p.fee)}</span>
+          </li>
+          <li className="flex justify-between border-t-2 border-(--ap-line) py-2 text-[16px]">
+            <b>Total to pay</b>
+            <b className="tabular-nums">{formatNaira(p.total)}</b>
+          </li>
+        </ul>
+        {p.note ? <p className="mt-2 rounded-xl bg-(--ap-line-2) px-3 py-2 text-[13.5px] text-(--ap-ink-2)">{p.note}</p> : null}
+      </div>
+
+      {canManage ? (
+        <div className="mt-5">
+          <div className={SECTION_LABEL}>Change status</div>
+          <SelectMenu label="Change status" value={sel} placeholder={p.status === "reported" ? "Choose: confirm paid or move back to due" : "Choose a status"} onChange={setSel} options={statusOptions} />
+          <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">Due · Paid. &quot;Payment reported&quot; is set by the client; overdue is set automatically.</p>
+        </div>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="mt-3 text-[14px] font-semibold text-(--ap-rose)">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-5">
+        <div className={SECTION_LABEL}>History</div>
+        {p.history.length === 0 ? (
+          <p className="m-0 text-[14px] text-(--ap-muted)">Nothing yet.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {p.history.map((h, i) => (
+              <li key={`${h.at}-${i}`} className="flex gap-2.5 border-t border-(--ap-line-2) py-2.5 text-[13.5px] first:border-t-0">
+                <span className={`mt-1 size-2.5 shrink-0 rounded-full ${h.action === "paid" ? "bg-(--ap-ok)" : h.action === "reported" ? "bg-(--ap-warn)" : "bg-(--ap-violet)"}`} aria-hidden="true" />
+                <div className="min-w-0">
+                  <b>{HISTORY_LABEL[h.action] ?? "Updated"}</b>
+                  {h.note ? <div className="text-(--ap-ink-2)">{h.note}</div> : null}
+                  <div className="text-(--ap-muted)">
+                    {h.by || "Beeliv team"} · {stampAt(h.at)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Drawer>
+  );
+}

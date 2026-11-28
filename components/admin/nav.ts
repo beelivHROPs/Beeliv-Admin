@@ -93,7 +93,20 @@ export const HR_NAV: AdminNavGroup[] = [
       },
     ],
   },
-  { items: [{ href: "/admin/clients", label: "Clients", icon: Store }] },
+  {
+    items: [
+      {
+        href: "/admin/clients",
+        label: "Clients",
+        icon: Store,
+        // Lead 2026-11-28 (payroll preview board): Payroll is a page under Clients. Live only (docs/contracts/payroll.sql).
+        children: [
+          { href: "/admin/clients", label: "Clients & outlets" },
+          { href: "/admin/clients/payroll", label: "Payroll" },
+        ],
+      },
+    ],
+  },
   { items: [{ href: "/admin/calendar", label: "Calendar", icon: Calendar }] },
   {
     label: "Administration",
