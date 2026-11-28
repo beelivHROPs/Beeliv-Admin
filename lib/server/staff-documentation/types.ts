@@ -14,7 +14,7 @@ export type DocFailure = { ok: false; code: DocErrorCode; fields?: Record<string
 export type DocResult<T> = ({ ok: true } & T) | DocFailure;
 
 /** Mirror of staff_doc_slot_defs seeds. A static test compares this table to the SQL so they cannot drift. */
-export type SlotKey = "passport-photo" | "nin-copy" | "medical-fitness";
+export type SlotKey = "passport-photo" | "profile-photo" | "nin-copy" | "medical-fitness";
 export type Sensitivity = "ordinary" | "sensitive";
 export type SlotDef = {
   slot: SlotKey; label: string; sensitivity: Sensitivity; enabled: boolean; counts: boolean; canExpire: boolean;
@@ -24,6 +24,8 @@ const IMG = [{ extension: ".jpg", mime: "image/jpeg" }, { extension: ".jpeg", mi
 const ANY = [{ extension: ".pdf", mime: "application/pdf" }, ...IMG] as const;
 export const STAFF_DOC_SLOTS: readonly SlotDef[] = Object.freeze([
   { slot: "passport-photo", label: "Passport photograph", sensitivity: "ordinary", enabled: true, counts: true, canExpire: false, types: IMG },
+  // Lead 2026-11-28: the staff member's own profile picture (set from Profile; HR approves before clients see it). Not a compliance document.
+  { slot: "profile-photo", label: "Profile photo", sensitivity: "ordinary", enabled: true, counts: false, canExpire: false, types: IMG },
   { slot: "nin-copy", label: "Copy of NIN", sensitivity: "sensitive", enabled: false, counts: true, canExpire: false, types: ANY },
   { slot: "medical-fitness", label: "Medical fitness document", sensitivity: "sensitive", enabled: false, counts: false, canExpire: true, types: ANY },
 ]);
