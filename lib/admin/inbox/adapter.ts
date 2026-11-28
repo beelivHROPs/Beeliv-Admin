@@ -34,6 +34,11 @@ export interface InboxAdapter {
    * Rejects with a plain sentence when the server refuses (changed since it was opened, closed, no permission).
    */
   updateWorkforceRequest(caseId: string, status: WorkforceRequestStatus, message: string): Promise<void>;
+  /**
+   * Client Support message (case.supportMessage): reply (the client sees it in their app) and/or close it ("Mark done",
+   * empty body). Rejects with a plain sentence when the server refuses (changed since it was opened, closed, no permission).
+   */
+  replySupportMessage(caseId: string, body: string, close: boolean): Promise<void>;
 }
 
 export class NotFoundError extends Error {

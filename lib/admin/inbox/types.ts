@@ -205,11 +205,31 @@ export interface WorkforceRequestInfo {
   canManage: boolean;
 }
 
+/** A client Support message's own status (docs/contracts/client-support-messages.sql). */
+export type SupportMessageStatus = "open" | "answered" | "closed";
+
+/**
+ * Present only on a live "client-support" case: the client's Support message. Replies and "Mark done" go through
+ * `replySupportMessage` with the revision it was read at; the database decides who may and what is allowed.
+ */
+export interface SupportMessageInfo {
+  messageId: string;
+  revision: number;
+  status: SupportMessageStatus;
+  topic: string;
+  sender: string;
+  clientName: string;
+  outletName: string;
+  canManage: boolean;
+}
+
 export interface InboxCaseDetail extends InboxCaseSummary {
   /** Only on "cant-attend" cases. */
   interviewRequest?: InterviewRequestInfo;
   /** Only on live "workforce-request" cases. */
   workforceRequest?: WorkforceRequestInfo;
+  /** Only on live "client-support" cases. */
+  supportMessage?: SupportMessageInfo;
   createdAt: ISODateTime;
   related: RelatedRecord | null;
   messages: InboxMessage[];

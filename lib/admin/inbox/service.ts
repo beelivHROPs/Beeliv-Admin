@@ -24,3 +24,4 @@ export const searchCasesForPicker = (q: string) => adapter.searchCasesForPicker(
 export const assignNeedsHome = (itemId: string, caseId: string) => adapter.assignNeedsHome(itemId, caseId);
 export const dismissNeedsHome = (itemId: string) => adapter.dismissNeedsHome(itemId);
 export const updateWorkforceRequest: InboxAdapter["updateWorkforceRequest"] = (id, s, m) => adapter.updateWorkforceRequest(id, s, m);
+export const replySupportMessage: InboxAdapter["replySupportMessage"] = (id, b, c) => adapter.replySupportMessage(id, b, c);

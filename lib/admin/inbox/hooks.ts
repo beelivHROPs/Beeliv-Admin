@@ -82,4 +82,5 @@ export const inboxActions = {
   escalate: service.escalate,
   markRead: service.markRead,
   updateWorkforceRequest: service.updateWorkforceRequest,
+  replySupportMessage: service.replySupportMessage,
 };

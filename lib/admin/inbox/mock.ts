@@ -601,6 +601,10 @@ export const mockInboxAdapter: InboxAdapter = {
   async updateWorkforceRequest() {
     throw new Error("This isn't connected in the preview.");
   },
+  // Sample cases carry no supportMessage, so the case view never offers this in the preview.
+  async replySupportMessage() {
+    throw new Error("This isn't connected in the preview.");
+  },
   async markRead(id) {
     const role = await gate();
     const c = find(role, id);
