@@ -93,7 +93,8 @@ export interface ListTab<K extends string> {
 
 export function ListTabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: ListTab<K>[]; value: K; onChange: (k: K) => void }) {
   return (
-    <div role="group" aria-label={label} className="ap-scrollbar-none mb-3 flex flex-wrap gap-2 min-[768px]:mb-4 min-[768px]:gap-x-2 min-[768px]:gap-y-2 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+    <div role="group" aria-label={label} className="ad-quick ap-scrollbar-none mb-3 flex flex-wrap gap-2 min-[768px]:mb-4 min-[768px]:gap-x-2 min-[768px]:gap-y-2 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+      <small className="ad-quick-label">Quick:</small>
       {tabs.map((t) => {
         const on = t.key === value;
         return (
@@ -414,6 +415,7 @@ export function SearchFilterBar({
         search={search}
         settleKey={settleKey}
         className=""
+        pill
         filterSlot={
           hasPanel ? (
             <button
@@ -424,9 +426,11 @@ export function SearchFilterBar({
               aria-label={active > 0 ? `Filters, ${active} applied` : "Filters"}
               title="Filters"
               onClick={() => setOpen((o) => !o)}
-              className={`ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+              data-open={open ? "" : undefined}
+              className={phone ? `ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}` : "ad-sbar-fbtn relative"}
             >
               <Funnel className="size-[18px] max-[767px]:size-5" strokeWidth={1.7} aria-hidden="true" />
+              {phone ? null : <span>Filter</span>}
               {active > 0 ? <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-(--ap-violet) px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums max-[767px]:absolute max-[767px]:-top-1 max-[767px]:-right-1 max-[767px]:h-[18px] max-[767px]:min-w-[18px] max-[767px]:px-1 max-[767px]:text-[12px] max-[767px]:leading-none">{active}</span> : null}
             </button>
           ) : undefined

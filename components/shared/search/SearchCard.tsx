@@ -152,7 +152,10 @@ export function SearchBar({
   pills,
   hideAfter = false,
   className = "mb-3",
+  pill = false,
 }: {
+  /** Desktop: the approved Jobs search bar (one rounded bar: search | Filter | Find). Phones are unchanged. */
+  pill?: boolean;
   search: { value: string; onChange: (v: string) => void; label: string; placeholder: string };
   /** Changes whenever a filter, sort or tab changes, so that change settles behind the same wait. */
   settleKey?: string;
@@ -177,7 +180,7 @@ export function SearchBar({
             e.preventDefault();
             s.submit();
           }}
-          className="flex items-center gap-2"
+          className={pill ? "ad-sbar" : "flex items-center gap-2"}
         >
           <div className="min-w-0 flex-1">
             <SearchField value={s.draft} onChange={s.setDraft} onClear={s.clear} label={search.label} placeholder={search.placeholder} />
@@ -185,6 +188,11 @@ export function SearchBar({
           {/* Desktop (lead 2026-11-25): the visible "Searching" spinner sits in the middle of the list area (search-card.css); this is the screen-reader announcement. */}
           {s.busy ? <span role="status" aria-live="polite" className="sr-only">Searching</span> : null}
           {filter ? <FunnelButton count={filter.count} onClick={filter.onClick} /> : filterSlot}
+          {pill ? (
+            <button type="submit" className="ad-sbar-find">
+              Find
+            </button>
+          ) : null}
         </form>
       )}
       {phone && s.busy ? <SearchingStatus /> : null}
