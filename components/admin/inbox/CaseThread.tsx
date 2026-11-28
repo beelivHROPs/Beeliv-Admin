@@ -263,6 +263,72 @@ function Composer({ detail, permissions }: { detail: InboxCaseDetail; permission
   );
 }
 
+/**
+ * Client Support message: a reply the client sees in their app (not emailed), and "Mark done" which closes it.
+ * Both go through replySupportMessage with the revision the case was read at (stale refusals reload the case).
+ */
+function SupportComposer({ detail }: { detail: InboxCaseDetail }) {
+  const info = detail.supportMessage!;
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState<"reply" | "done" | null>(null);
+  const first = detail.sender.name.split(" ")[0] || "the client";
+
+  async function send(close: boolean) {
+    const body = close ? "" : text.trim();
+    if (busy || (!close && !body)) return;
+    setBusy(close ? "done" : "reply");
+    try {
+      await inboxActions.replySupportMessage(detail.id, body, close);
+      if (!close) setText("");
+      toast.add({ title: close ? "Marked done" : "Reply sent", description: close ? undefined : "The client sees it in their app.", type: "success" });
+    } catch (e) {
+      toast.add({ title: close ? "Could not mark this done" : "Could not send the reply", description: `${errorMessage(e, "Please try again.")}${close ? "" : " Your text is still here."}`, type: "error" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const shell = "shrink-0 border-t border-(--ap-line) bg-(--ap-line-2)/50 px-2.5 pt-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] @min-[720px]:px-3 @min-[720px]:pt-2.5 @min-[720px]:pb-3 @min-[900px]:px-4";
+  if (info.status === "closed") return <div className={shell}><p className="m-0 text-sm text-(--ap-muted)">This message is done. The client can send a new one from Support.</p></div>;
+  if (!info.canManage) return <div className={shell}><p className="m-0 text-sm text-(--ap-muted)">Your role cannot reply to this message.</p></div>;
+  return (
+    <div className={shell}>
+      <div className="flex items-end gap-2">
+        <textarea
+          value={text}
+          rows={1}
+          maxLength={1000}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              void send(false);
+            }
+          }}
+          aria-label={`Reply to ${detail.sender.name}, shown in their app`}
+          placeholder={`Reply to ${first}`}
+          className="ap-input !min-h-11 min-w-0 flex-1 !resize-none !rounded-3xl !py-[10px] [field-sizing:content] max-h-36"
+        />
+        <button
+          type="button"
+          onClick={() => void send(false)}
+          disabled={!text.trim() || busy !== null}
+          aria-label="Send reply"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-violet) text-white disabled:opacity-45"
+        >
+          <Send className="size-5" />
+        </button>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 text-[12px] text-(--ap-muted)">Shown in the client&apos;s app, not emailed. Ctrl + Enter to send.</p>
+        <button type="button" onClick={() => void send(true)} disabled={busy !== null} className="ap-btn ap-btn-s ap-btn-sm disabled:opacity-50">
+          <Check className="size-4" aria-hidden="true" /> {busy === "done" ? "Saving..." : "Mark done"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 const ICON_BTN = "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-ink-2) hover:bg-(--ap-line-2) disabled:opacity-40";
 
 /** Assign / reassign: a small list of HR users (Managers only). */
@@ -403,7 +469,11 @@ export function CaseThread({
       </div>
 
       {/* Client staff requests are answered through the status change in Case details (no email reply or note backend). */}
-      {detail.workforceRequest ? null : <Composer key={detail.id} detail={detail} permissions={permissions} />}
+      {detail.workforceRequest ? null : detail.supportMessage ? (
+        <SupportComposer key={`${detail.id}:${detail.supportMessage.revision}`} detail={detail} />
+      ) : (
+        <Composer key={detail.id} detail={detail} permissions={permissions} />
+      )}
     </div>
   );
 }

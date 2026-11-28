@@ -9,8 +9,8 @@ import { RelativeTime } from "@/components/applicant/RelativeTime";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { toast } from "@/components/ui/toast";
 import { inboxActions } from "@/lib/admin/inbox/hooks";
-import type { ActivityKind, InboxAssignee, InboxCaseDetail, InboxPermissions, InboxStatus, WorkforceRequestInfo, WorkforceRequestStatus } from "@/lib/admin/inbox/types";
-import { REQUEST_STATUS_LABEL } from "@/lib/admin/inbox/live";
+import type { ActivityKind, InboxAssignee, InboxCaseDetail, InboxPermissions, InboxStatus, SupportMessageInfo, SupportMessageStatus, WorkforceRequestInfo, WorkforceRequestStatus } from "@/lib/admin/inbox/types";
+import { REQUEST_STATUS_LABEL, SUPPORT_STATUS_LABEL } from "@/lib/admin/inbox/live";
 import { CATEGORY_LABEL, ESCALATION_TARGET, RELATED_LABEL, SENDER_KIND_LABEL, STATUS_CHIP, STATUS_LABEL, STATUS_ORDER } from "./meta";
 import { errorMessage } from "@/lib/shared/error-messages";
 
@@ -182,6 +182,53 @@ function RequestDetails({ detail, info }: { detail: InboxCaseDetail; info: Workf
   );
 }
 
+const SUPPORT_CHIP: Record<SupportMessageStatus, "warn" | "ok" | "info" | "violet" | "mute"> = { open: "violet", answered: "warn", closed: "ok" };
+
+/** A client Support message: who sent it, about what, and where it stands. Replies and "Mark done" sit under the thread. */
+function SupportDetails({ detail, info }: { detail: InboxCaseDetail; info: SupportMessageInfo }) {
+  return (
+    <div className="flex flex-col gap-5 p-4">
+      <Field label="Reference">
+        <span className="font-mono text-sm font-semibold">{detail.reference}</span>
+      </Field>
+      <Field label="From">
+        <b className="block">{info.sender || "Client user"}</b>
+        <span className="block text-(--ap-muted)">
+          {info.clientName}
+          {info.outletName ? ` · ${info.outletName}` : ""}
+        </span>
+      </Field>
+      <Field label="Topic">{info.topic}</Field>
+      <Field label="Status">
+        <Chip tone={SUPPORT_CHIP[info.status]}>{SUPPORT_STATUS_LABEL[info.status]}</Chip>
+      </Field>
+      <section aria-labelledby="case-activity">
+        <h3 id="case-activity" className="mb-2 text-[13px] font-bold tracking-wide text-(--ap-muted) uppercase">
+          Activity history
+        </h3>
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+          {[...detail.activity].reverse().map((a) => {
+            const Icon = ACTIVITY_ICON[a.kind];
+            return (
+              <li key={a.id} className="flex gap-2.5">
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-(--ap-line-2) text-(--ap-muted)">
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 text-sm wrap-anywhere">
+                  {a.text}
+                  <span className="block text-[13px] text-(--ap-muted)">
+                    {a.actorName} - <RelativeTime iso={a.createdAt} />
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
 export function CaseDetails({
   detail,
   permissions,
@@ -193,6 +240,7 @@ export function CaseDetails({
 }) {
   const { sender, related } = detail;
   if (detail.workforceRequest) return <RequestDetails detail={detail} info={detail.workforceRequest} />;
+  if (detail.supportMessage) return <SupportDetails detail={detail} info={detail.supportMessage} />;
   const canEscalate = permissions.canEscalate && detail.status !== "escalated" && detail.status !== "resolved";
   return (
     <div className="flex flex-col gap-5 p-4">

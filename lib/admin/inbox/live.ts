@@ -1,17 +1,18 @@
 /**
- * LIVE Inbox adapter. The only Inbox source with a Beeliv backend today is CLIENT STAFF REQUESTS
- * (POST /api/admin/requests/*, docs/contracts/day2-warnings-requests.sql part B), so a live Inbox lists exactly those,
- * each as a "workforce-request" case. Every other source (enquiries, support, unmatched email...) has no backend yet and is
- * EMPTY here: never sample data. Replies, internal notes, assignment and escalation are not served for requests, so those
- * permissions are off and the calls reject plainly. The status change happens through `updateWorkforceRequest`.
+ * LIVE Inbox adapter. The Inbox sources with a Beeliv backend today are CLIENT STAFF REQUESTS
+ * (POST /api/admin/requests/*, docs/contracts/day2-warnings-requests.sql part B), each a "workforce-request" case, and
+ * CLIENT SUPPORT MESSAGES (POST /api/admin/support/*, docs/contracts/client-support-messages.sql), each a "client-support"
+ * case. Every other source (enquiries, staff support, unmatched email...) has no backend yet and is EMPTY here: never
+ * sample data. Email replies, internal notes, assignment and escalation are not served, so those permissions are off and
+ * the calls reject plainly. Requests change through `updateWorkforceRequest`; Support messages through `replySupportMessage`.
  * Only relative imports so the mapping is unit-tested offline (tests/day2-staff-requests.test.cjs).
  */
 import { RestrictedError } from "../adapter";
 import { errorFromReply, networkError } from "../../shared/error-messages";
 import { NotFoundError, type InboxAdapter } from "./adapter";
 import type {
-  InboxActivity, InboxCaseDetail, InboxCaseSummary, InboxList, InboxMessage, InboxPermissions, InboxStatus, WorkforceRequestHistoryEntry,
-  WorkforceRequestInfo, WorkforceRequestStatus,
+  InboxActivity, InboxCaseDetail, InboxCaseSummary, InboxList, InboxMessage, InboxPermissions, InboxStatus, SupportMessageInfo, SupportMessageStatus,
+  WorkforceRequestHistoryEntry, WorkforceRequestInfo, WorkforceRequestStatus,
 } from "./types";
 
 type Rec = Record<string, unknown>;
@@ -102,20 +103,85 @@ export function toInboxCase(raw: unknown, canManage: boolean): InboxCaseDetail |
   };
 }
 
+/* ------------------------------------------------ client Support messages ------------------------------------------------ */
+
+const SUPPORT_STATUSES: readonly SupportMessageStatus[] = ["open", "answered", "closed"];
+/** HR-facing names for a Support message's status. */
+export const SUPPORT_STATUS_LABEL: Record<SupportMessageStatus, string> = { open: "Open", answered: "Answered", closed: "Closed" };
+/** New until someone replies, waiting on the client once answered, resolved once closed. */
+const SUPPORT_INBOX_STATUS: Record<SupportMessageStatus, InboxStatus> = { open: "new", answered: "waiting-on-sender", closed: "resolved" };
+
+/** One server Support item -> an Inbox case (summary + detail). The case id IS the message id. */
+export function toSupportCase(raw: unknown, canManage: boolean): InboxCaseDetail | null {
+  const r = rec(raw);
+  const status = r ? SUPPORT_STATUSES.find((s) => s === r.status) : undefined;
+  if (!r || !status || !str(r.id)) return null;
+  const info: SupportMessageInfo = {
+    messageId: str(r.id), revision: Number.isSafeInteger(r.revision) ? (r.revision as number) : 1, status, topic: str(r.topic) || "Support message",
+    sender: str(r.sender), clientName: str(r.clientName), outletName: str(r.outletName), canManage,
+  };
+  const sentAt = str(r.sentAt), updatedAt = str(r.updatedAt) || sentAt;
+  const who = info.sender || info.clientName || "Client user";
+  const replies = arr(r.replies).flatMap((x): { body: string; at: string; by: string }[] => {
+    const p = rec(x);
+    return p && str(p.body) && str(p.at) ? [{ body: str(p.body), at: str(p.at), by: str(p.by) || "Beeliv team" }] : [];
+  });
+  // The thread: the client's message, then every reply Beeliv sent (shown to them in their app, not emailed).
+  const messages: InboxMessage[] = [
+    { id: `${info.messageId}:message`, direction: "inbound", authorName: who, body: str(r.message), createdAt: sentAt, attachments: [] },
+    ...replies.map((p, i): InboxMessage => ({ id: `${info.messageId}:r${i}`, direction: "outbound", authorName: p.by, body: p.body, createdAt: p.at, attachments: [] })),
+  ];
+  const activity: InboxActivity[] = [
+    { id: `${info.messageId}:a`, kind: "created", text: "Message sent", actorName: who, createdAt: sentAt },
+    ...replies.map((p, i): InboxActivity => ({ id: `${info.messageId}:a${i}`, kind: "reply", text: "Reply sent to the client", actorName: p.by, createdAt: p.at })),
+    ...(status === "closed" ? [{ id: `${info.messageId}:closed`, kind: "status" as const, text: "Marked done", actorName: "Beeliv team", createdAt: updatedAt }] : []),
+  ];
+  const last = messages[messages.length - 1];
+  return {
+    id: info.messageId,
+    reference: str(r.reference),
+    subject: `${info.topic}${info.outletName ? ` - ${info.outletName}` : ""}`,
+    // The list row shows the sender and this line, so it leads with the topic and the reference.
+    preview: `${info.topic}${str(r.reference) ? ` · ${str(r.reference)}` : ""} - ${str(r.message).split("\n")[0].slice(0, 200)}`,
+    category: "client-support",
+    status: SUPPORT_INBOX_STATUS[status],
+    sender: { name: who, kind: "client", organisation: info.clientName || undefined },
+    assignedTo: null,
+    lastActivityAt: updatedAt,
+    attachmentCount: 0,
+    unread: false,
+    unreadCount: 0,
+    lastFromUs: last.direction === "outbound",
+    needsAction: status === "open",
+    createdAt: sentAt,
+    related: null,
+    messages,
+    notes: [],
+    activity,
+    replyRoute: { mode: "none", reason: "in-app-only" },
+    supportMessage: info,
+  };
+}
+
 const REASON: Record<string, string> = {
   stale: "Someone changed this request. It has been reloaded; check it and try again.",
   invalid_transition: "A closed request can't be reopened.",
   invalid_request: "Choose a different status or add a message.",
 };
+const SUPPORT_REASON: Record<string, string> = {
+  stale: "This changed since you opened it. Reload and try again.",
+  invalid_transition: "This message is closed, so it can't be answered here.",
+  invalid_request: "Write a reply of up to 1,000 characters.",
+};
 
-async function call(action: string, body: Rec): Promise<Rec> {
-  const res = await fetch(`/api/admin/requests/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => { throw networkError(); });
+async function call(action: string, body: Rec, source: "requests" | "support" = "requests"): Promise<Rec> {
+  const res = await fetch(`/api/admin/${source}/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => { throw networkError(); });
   const j = rec(await res.json().catch(() => null));
   if (j?.ok === true) return j;
   const reason = str(j?.reason);
   if (reason === "no_access" || reason === "unauthenticated" || reason === "forbidden" || reason === "mfa_required") throw new RestrictedError();
   // Inbox-specific wording first, then the shared explanation (lib/shared/error-messages.ts).
-  throw errorFromReply(j, undefined, { ...REASON, unavailable: "This could not be completed. Please try again." });
+  throw errorFromReply(j, undefined, { ...(source === "support" ? SUPPORT_REASON : REASON), unavailable: "This could not be completed. Please try again." });
 }
 
 const listeners = new Set<() => void>();
@@ -127,9 +193,14 @@ const TTL_MS = 5_000;
 
 function load(force = false) {
   if (!force && cache && Date.now() - cache.at < TTL_MS) return cache.p;
-  const p = call("list", {}).then((j) => {
+  // Staff requests drive the Inbox. Support messages are added when they load; a support hiccup never hides requests.
+  const p = Promise.all([call("list", {}), call("list", {}, "support").catch((): Rec => ({ items: [], canManage: false }))]).then(([j, sj]) => {
     const canManage = j.canManage === true;
-    const cases = arr(j.items).map((x) => toInboxCase(x, canManage)).filter((x): x is InboxCaseDetail => !!x);
+    const supportManage = sj.canManage === true;
+    const cases = [
+      ...arr(j.items).map((x) => toInboxCase(x, canManage)),
+      ...arr(sj.items).map((x) => toSupportCase(x, supportManage)),
+    ].filter((x): x is InboxCaseDetail => !!x);
     cases.sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
     return { cases, canManage };
   });
@@ -187,6 +258,18 @@ export const liveInboxAdapter: InboxAdapter = {
       await call("update", { requestId: info.requestId, expectedRevision: info.revision, status, message: message.trim() || null });
     } finally {
       // Success or refusal (e.g. stale): reload so the drawer shows what the server now holds.
+      cache = null;
+      changed();
+    }
+  },
+  async replySupportMessage(caseId, body, close) {
+    const { cases } = await load();
+    const info = cases.find((c) => c.id === caseId)?.supportMessage;
+    if (!info) throw new NotFoundError();
+    try {
+      await call("reply", { messageId: info.messageId, expectedRevision: info.revision, body: body.trim(), close }, "support");
+    } finally {
+      // Success or refusal (e.g. stale): reload so the case shows what the server now holds.
       cache = null;
       changed();
     }
