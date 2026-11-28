@@ -153,8 +153,8 @@ export function LeaveQueue() {
       <ListToolbar
         tabsLabel="Filter leave requests by status"
         tabs={[
-          { key: "pending", label: "Pending", count: page.tabCounts.pending },
           { key: "approved", label: "Approved", count: page.tabCounts.approved },
+          { key: "pending", label: "Pending", count: page.tabCounts.pending },
           { key: "declined", label: "Declined", count: page.tabCounts.declined },
           { key: "cancelled", label: "Cancelled", count: page.tabCounts.cancelled },
         ]}
