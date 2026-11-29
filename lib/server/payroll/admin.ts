@@ -1,0 +1,150 @@
+import "server-only";
+import { adminClient, sessionClient } from "../auth/session";
+import { AuthFailure } from "../auth/service";
+import { limitAuth } from "../auth/rate";
+import { projectPeriod, projectPeriods, projectPersonRows, projectStaffOptions } from "../../admin/payroll/types";
+
+/**
+ * Admin Payroll (docs/contracts/payroll.sql): list, staff pre-fill, save, status, reminder, one person's pay.
+ * Admin session with AAL2 (same proof as Support). The database re-checks the permission (payroll.read / remind /
+ * manage), the HR officer's client scope, the revision and the transition. Inputs are validated strictly here first.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+type Rec = Record<string, unknown>;
+const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
+const bad = (): never => { throw new AuthFailure("invalid_request", 400); };
+
+async function actor(write: boolean) {
+  const client = await sessionClient("admin");
+  const { data: identity, error: identityError } = await client.auth.getUser();
+  const { data: proof, error: proofError } = await client.auth.getClaims();
+  const user = identity.user, claims = proof?.claims;
+  if (identityError || proofError || !user?.email_confirmed_at || claims?.sub !== user.id || typeof claims.session_id !== "string" || !UUID.test(claims.session_id)) throw new AuthFailure("unauthenticated", 401);
+  if (claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
+  await limitAuth("admin", write ? "org_write" : "org_read", `payroll:${user.id}`);
+  return { uid: user.id, sessionId: claims.session_id as string };
+}
+
+const PLAIN = ["stale", "invalid_transition", "invalid_request", "not_found"];
+
+async function call(fn: string, args: Rec, write: boolean, cooldown = false) {
+  const who = await actor(write);
+  const { data, error } = await adminClient("admin").rpc(fn, { p_actor_uid: who.uid, p_session_id: who.sessionId, ...args });
+  if (error) throw new AuthFailure("unavailable", 503);
+  const d = rec(data);
+  if (d?.ok === false) {
+    const reason = typeof d.reason === "string" ? d.reason : "";
+    if (reason === "no_access") throw new AuthFailure("no_access", 403);
+    // The reminder's own "one per hour" rule is a plain refusal the sheet explains, not a request flood.
+    if (reason === "rate_limited" && cooldown) return { ok: false as const, reason: "reminder_cooldown" };
+    if (reason === "rate_limited") throw new AuthFailure("rate_limited", 429);
+    return { ok: false as const, reason: PLAIN.includes(reason) ? reason : "unavailable", ...(Number.isSafeInteger(d.revision) ? { revision: d.revision } : {}) };
+  }
+  if (d?.ok !== true) throw new AuthFailure("unavailable", 503);
+  return d;
+}
+
+/* ---------- strict input checks ---------- */
+
+function only(input: Rec, keys: string[]) {
+  if (Object.keys(input).some((k) => !keys.includes(k))) bad();
+}
+const uuid = (v: unknown): string => (typeof v === "string" && UUID.test(v) ? v.toLowerCase() : bad());
+const uuidOrNull = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : uuid(v));
+const revision = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) >= 1 && (v as number) <= 1_000_000 ? (v as number) : bad());
+function isoDate(v: unknown): string {
+  if (typeof v !== "string" || !DATE.test(v)) return bad();
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : bad();
+}
+const dayNumber = (iso: string) => Math.round(new Date(`${iso}T00:00:00Z`).getTime() / 86_400_000);
+/** Naira with at most 2 decimals, 0 <= v < max. Returned in kobo-safe form. */
+function money(v: unknown, max: number): number {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v >= max) return bad();
+  const kobo = Math.round(v * 100);
+  if (Math.abs(kobo - v * 100) > 1e-6) return bad();
+  return kobo / 100;
+}
+
+function parseSave(input: Rec) {
+  only(input, ["id", "expectedRevision", "clientId", "outletId", "label", "start", "end", "due", "fee", "note", "lines", "send"]);
+  const id = uuidOrNull(input.id);
+  const expectedRevision = id ? revision(input.expectedRevision) : input.expectedRevision === null || input.expectedRevision === undefined ? null : bad();
+  const clientId = uuid(input.clientId);
+  const outletId = uuidOrNull(input.outletId);
+  const label = typeof input.label === "string" ? input.label.trim() : bad();
+  if (label.length < 2 || label.length > 60) bad();
+  const start = isoDate(input.start), end = isoDate(input.end), due = isoDate(input.due);
+  if (dayNumber(end) < dayNumber(start) || dayNumber(end) - dayNumber(start) > 62) bad();
+  const fee = money(input.fee, 1_000_000_000);
+  const noteRaw = input.note === null || input.note === undefined ? "" : typeof input.note === "string" ? input.note.trim() : bad();
+  if (noteRaw.length > 500) bad();
+  if (!Array.isArray(input.lines) || input.lines.length > 300) bad();
+  const seen = new Set<string>();
+  const lines = (input.lines as unknown[]).map((raw) => {
+    const l = rec(raw) ?? bad();
+    only(l, ["personId", "days", "amount"]);
+    const personId = uuid(l.personId);
+    if (seen.has(personId)) bad();
+    seen.add(personId);
+    const days = l.days === null || l.days === undefined ? null : Number.isSafeInteger(l.days) && (l.days as number) >= 0 && (l.days as number) <= 62 ? (l.days as number) : bad();
+    // Sent as a fixed 2-decimal string: matches the database's amount pattern exactly.
+    const amount = money(l.amount, 100_000_000).toFixed(2);
+    return days === null ? { personId, amount } : { personId, days, amount };
+  });
+  if (typeof input.send !== "boolean") bad();
+  return { id, expectedRevision, clientId, outletId, label, start, end, due, fee, note: noteRaw || null, lines, send: input.send as boolean };
+}
+
+export async function payrollAdmin(action: string, input: Rec) {
+  switch (action) {
+    case "list": {
+      only(input, []);
+      const d = await call("payroll_admin_list", {}, false);
+      if (d.ok !== true) return d;
+      return { ok: true, canManage: d.canManage === true, canRemind: d.canRemind === true, items: projectPeriods(d.items) };
+    }
+    case "staff": {
+      only(input, ["clientId", "outletId"]);
+      const d = await call("payroll_admin_staff", { p_client: uuid(input.clientId), p_outlet: uuidOrNull(input.outletId) }, false);
+      if (d.ok !== true) return d;
+      return { ok: true, items: projectStaffOptions(d.items) };
+    }
+    case "save": {
+      const s = parseSave(input);
+      const d = await call("payroll_admin_save", {
+        p_id: s.id, p_expected_revision: s.expectedRevision, p_client: s.clientId, p_outlet: s.outletId, p_label: s.label,
+        p_start: s.start, p_end: s.end, p_due: s.due, p_fee: s.fee, p_note: s.note, p_lines: s.lines, p_send: s.send,
+      }, true);
+      if (d.ok !== true) return d;
+      const item = projectPeriod(d.item);
+      if (!item) throw new AuthFailure("unavailable", 503);
+      return { ok: true, item };
+    }
+    case "status": {
+      only(input, ["id", "expectedRevision", "status"]);
+      const status = input.status === "due" || input.status === "paid" ? input.status : bad();
+      const d = await call("payroll_admin_set_status", { p_id: uuid(input.id), p_expected_revision: revision(input.expectedRevision), p_status: status }, true);
+      if (d.ok !== true) return d;
+      const item = projectPeriod(d.item);
+      if (!item) throw new AuthFailure("unavailable", 503);
+      return { ok: true, item };
+    }
+    case "remind": {
+      only(input, ["id"]);
+      const d = await call("payroll_admin_remind", { p_id: uuid(input.id) }, true, true);
+      if (d.ok !== true) return d;
+      const item = projectPeriod(d.item);
+      if (!item) throw new AuthFailure("unavailable", 503);
+      return { ok: true, item };
+    }
+    case "person": {
+      only(input, ["personId"]);
+      const d = await call("payroll_admin_person", { p_person: uuid(input.personId) }, false);
+      if (d.ok !== true) return d;
+      return { ok: true, items: projectPersonRows(d.items) };
+    }
+    default: throw new AuthFailure("invalid_request", 404);
+  }
+}

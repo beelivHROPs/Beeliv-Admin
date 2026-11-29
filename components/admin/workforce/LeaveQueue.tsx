@@ -36,13 +36,19 @@ const EMPTY_BY_TAB: Record<LeaveTab, { title: string; description: string }> = {
 };
 
 export function LeaveQueue() {
-  const [query, setQuery] = useState<LeaveQuery>({ search: "", tab: "pending", clientId: "", outletId: "", type: "", pageSize: SHOW_MORE_STEP });
+  // ?open=<id>&tab=<status> (from a staff record's Leave tab): land on that request's tab with its review open.
+  const [linked] = useState(() => {
+    if (typeof window === "undefined") return { open: null as string | null, tab: null as string | null };
+    const u = new URLSearchParams(window.location.search);
+    return { open: u.get("open"), tab: u.get("tab") };
+  });
+  const [query, setQuery] = useState<LeaveQuery>(() => ({ search: "", tab: (["pending", "approved", "declined", "cancelled"].includes(linked.tab ?? "") ? linked.tab : "pending") as LeaveQuery["tab"], clientId: "", outletId: "", type: "", pageSize: SHOW_MORE_STEP }));
   const live = useLeave(query);
   const [shown, setShown] = useState<LeavePage | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
   const page = live.data ?? shown;
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [review, setReview] = useState<string | null>(null);
+  const [review, setReview] = useState<string | null>(linked.open);
   const [declining, setDeclining] = useState<LeaveRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"requests" | "off">("requests");

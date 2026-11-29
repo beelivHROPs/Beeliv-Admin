@@ -24,6 +24,7 @@ import type { AttendanceSample, ScheduleSample, StaffDetail } from "@/lib/admin/
 import { useStaffLeaveHistory, useStaffWarnings } from "@/lib/admin/workforce/hooks";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { LiveSchedulePanel } from "./LiveSchedulePanel";
+import { StaffPayrollPanel } from "@/components/admin/payroll/StaffPayrollPanel";
 import { getSchedule, listAttendance } from "@/lib/admin/workforce/service";
 import { lagosDay } from "@/lib/admin/workforce/lagos";
 import { addDays, startOfWeek } from "@/lib/client/format";
@@ -37,6 +38,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "attendance", label: "Attendance" },
   { key: "schedule", label: "Schedule" },
   { key: "leave", label: "Leave" },
+  { key: "payroll", label: "Payroll" },
   { key: "training", label: "Training and SOPs" },
   { key: "documents", label: "Documents" },
   { key: "agreements", label: "Agreements" },
@@ -74,7 +76,11 @@ function Back() {
   );
 }
 
-function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
+function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
+  // Payroll is live only: the preview has no Payroll tab (a ?tab=payroll link lands on Overview).
+  const payrollLive = teamAccessMode() === "live";
+  const tabs = payrollLive ? TABS : TABS.filter((t) => t.key !== "payroll");
+  const tab: TabKey = askedTab === "payroll" && !payrollLive ? "overview" : askedTab;
   const phone = useIsPhone();
   const leave = useStaffLeaveHistory(record.id);
   // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones left out. Preview (null): the record's own list.
@@ -211,10 +217,12 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
 
   const panels: Record<TabKey, ReactNode> = {
     overview: <OverviewPanel s={sLive} goTab={open} />,
-    attendance: <AttendancePanel s={sLive} />,
+    attendance: <AttendancePanel s={sLive} live={!!liveGlance} />,
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} staffId={s.id} />,
+    // Live only: this person's pay across pay periods (payroll.sql). The preview never shows payroll figures.
+    payroll: payrollLive ? <StaffPayrollPanel staffId={s.id} /> : null,
     training: <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: <AgreementsPanel s={s} />,
@@ -228,6 +236,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
     attendance: m.att.pct !== null ? `${m.att.pct}% on time` : "No attendance yet",
     schedule: next ? `Next: ${formatDateShort(next.date)}, ${next.shift}` : "No upcoming shifts",
     leave: lv ? `${lv.value} ${lv.unit ?? ""} ${lv.caption}`.replace(/\s+/g, " ") : "No leave on record",
+    payroll: "Pay across pay periods",
     training: m.training.total ? `${m.training.done} of ${m.training.total} completed` : "None assigned",
     documents: m.docs.total ? `${m.docs.valid} of ${m.docs.total} valid` : "No documents yet",
     agreements: s.agreements.length ? `${s.agreements.filter((a) => a.state === "Accepted").length} of ${s.agreements.length} accepted` : "None yet",
@@ -311,7 +320,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
       <div ref={sectionsRef} className="scroll-mt-20">
         {phone ? (
           <div className="ap-card overflow-hidden rounded-[24px]">
-            {TABS.map((t) => {
+            {tabs.map((t) => {
               const on = openKey === t.key;
               return (
                 <section key={t.key} aria-label={t.label} className="border-t border-(--ap-line-2) first:border-t-0">
@@ -337,7 +346,7 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
         ) : (
           <>
             <div role="tablist" aria-label="Staff sections" className="mb-6 flex flex-wrap gap-2">
-              {TABS.map((t) => {
+              {tabs.map((t) => {
                 const on = t.key === tab;
                 const count = t.key === "warnings" && s.warnings.length > 0 ? s.warnings.length : null;
                 return (
@@ -372,6 +381,24 @@ function Body({ s: record, tab, setTab, tabId }: { s: StaffDetail; tab: TabKey; 
  * (present / late / absent; shifts still to come are not counted) and documents from the real staff-document queue.
  * Preview mode returns null, so the record's own sample numbers keep driving the cards there.
  */
+/** "2026-11-25T07:44:38Z" -> "8:44 AM" (Lagos). Empty when there is no time. */
+function clockOf(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+}
+/** "08:00", "16:00" -> "8:00 AM – 4:00 PM". */
+function hhmm(t: string): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t ?? "");
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+function shiftRange(a: string, b: string): string {
+  const x = hhmm(a), y = hhmm(b);
+  return x && y ? `${x} – ${y}` : "";
+}
+
 function useLiveGlance(staffId: string, reference: string, outletId: string) {
   const live = teamAccessMode() === "live";
   const [data, setData] = useState<{ att: { pct: number; counted: number; absent: number } | null; docs: { total: number; valid: number; missing: number; review: number } | null; attendance: AttendanceSample[]; schedule: ScheduleSample[] } | null>(null);
@@ -388,8 +415,8 @@ function useLiveGlance(staffId: string, reference: string, outletId: string) {
         const mine = rows.filter((row) => row.status === "present" || row.status === "late" || row.status === "absent");
         const onTime = mine.filter((row) => row.status === "present").length;
         const list: AttendanceSample[] = rows.map((row) => ({
-          id: row.id, date: row.date, shift: row.shiftLabel || `${row.shiftStart} - ${row.shiftEnd}`,
-          checkIn: row.checkIn, checkOut: row.checkOut, state: STATE[row.status as keyof typeof STATE],
+          id: row.id, date: row.date, shift: shiftRange(row.shiftStart, row.shiftEnd) || row.shiftLabel,
+          checkIn: clockOf(row.checkIn), checkOut: clockOf(row.checkOut), state: STATE[row.status as keyof typeof STATE],
         }));
         return { glance: mine.length ? { pct: Math.round((onTime / mine.length) * 100), counted: mine.length, absent: mine.filter((row) => row.status === "absent").length } : null, list };
       })
@@ -398,7 +425,7 @@ function useLiveGlance(staffId: string, reference: string, outletId: string) {
     const week0 = startOfWeek(lagosDay());
     const shifts: Promise<ScheduleSample[]> = outletId
       ? Promise.all([0, 1, 2, 3].map((n) => getSchedule({ outletId, weekStart: addDays(week0, n * 7) }).catch(() => null)))
-          .then((pages) => pages.flatMap((p) => (p?.roster && p.roster.outletId === outletId ? p.roster.shifts.filter((x) => x.staff.id === staffId && x.state !== "removing").map((x) => ({ id: x.id, date: x.date, shift: `${x.start} - ${x.end}`, outlet: p.roster!.outlet })) : [])))
+          .then((pages) => pages.flatMap((p) => (p?.roster && p.roster.outletId === outletId ? p.roster.shifts.filter((x) => x.staff.id === staffId && x.state !== "removing").map((x) => ({ id: x.id, date: x.date, shift: shiftRange(x.start, x.end), outlet: p.roster!.outlet })) : [])))
       : Promise.resolve([]);
     const docs = reference
       ? fetch("/api/admin/staff-documentation/hr-queue", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ page: 1, pageSize: 50, state: "", search: reference.slice(0, 80) }) })

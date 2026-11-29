@@ -709,6 +709,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/recruitment/tests", "Tests"],
   ["/admin/recruitment/client-review", "Client review"],
   ["/admin/clients/requests", "Client requests"],
+  ["/admin/clients/payroll", "Payroll"],
   ["/admin/clients", "Clients"],
   ["/admin/ops/approvals", "Approvals"],
   ["/admin/ops/staff", "Staff"],
