@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Files, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { StatusChip } from "@/components/client/StatusChip";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { ListCard, ListToolbar } from "@/components/admin/listKit";
@@ -198,6 +199,9 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  // A verified document is closed: the decision only shows again after "Reopen review" (confirm + reason).
+  const [reopened, setReopened] = useState(false);
+  const locked = current.review === "verified" && !reopened;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -231,6 +235,17 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
     } catch (e) {
       if (alive.current) { setBusy(false); setProblem(explainCaught(e, "We couldn't confirm the review. Close this panel to see the latest status before trying again.", "documents")); }
     }
+  }
+  async function reopen() {
+    const ok = await confirmAction({
+      tone: "caution",
+      title: `Reopen ${row.label}?`,
+      description: `It is verified. Reopen it only if something is wrong; ${row.name.split(" ")[0] || "the staff member"} keeps it as verified until you save a new decision.`,
+      confirmLabel: "Reopen review",
+      cancelLabel: "Keep it verified",
+      input: { label: "Why are you reopening it?", placeholder: "For example: the photo is not clear enough", min: 3, max: 300, onChange: () => undefined },
+    });
+    if (ok && alive.current) { setReopened(true); setDecision("update_required"); }
   }
   const isPdf = grant?.mediaType === "application/pdf" || /\.pdf$/.test(grant ? new URL(grant.url).pathname : "");
 
@@ -274,7 +289,16 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
             ) : null}
             <p className="m-0 text-[13px] text-(--ap-muted)">The file passed a safety check. Check that it is the right document and that the details are correct.</p>
 
-            {row.canDecide ? (
+            {locked ? (
+              <div className="flex items-start gap-3 rounded-2xl border border-(--ap-line) bg-(--ap-tint-soft) p-4">
+                <StatusChip tone="ok">Verified</StatusChip>
+                <div className="min-w-0 flex-1 text-[14px] leading-snug">
+                  <b className="block text-(--ap-ink)">This document is verified.</b>
+                  <span className="text-(--ap-muted)">{current.reviewedAt ? `Verified on ${new Date(current.reviewedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` : "No changes are needed."}</span>
+                </div>
+              </div>
+            ) : null}
+            {row.canDecide && !locked ? (
               <div className="flex flex-col gap-3">
                 <div>
                   <span id="doc-decision-label" className="mb-1.5 block text-[14px] font-semibold">Decision</span>
@@ -297,7 +321,12 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
             ) : null}
           </div>
         </div>
-        {row.canDecide ? (
+        {row.canDecide && locked ? (
+          <div className="flex gap-2.5 border-t border-(--ap-line) px-4 py-3">
+            <button type="button" className="ap-btn ap-btn-s flex-1" onClick={onClose}>Close</button>
+            <button type="button" className="ap-btn ap-btn-s flex-1" onClick={() => void reopen()}>Reopen review</button>
+          </div>
+        ) : row.canDecide ? (
           <div className="flex gap-2.5 border-t border-(--ap-line) px-4 py-3">
             <button type="button" className="ap-btn ap-btn-s flex-1" disabled={busy} onClick={onClose}>Cancel</button>
             <button type="button" className="ap-btn ap-btn-p flex-1" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Saving…" : "Save decision"}</button>
