@@ -28,6 +28,10 @@ import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendancePage, AttendanceQuery, AttendanceRow, AttendanceStatus, AttendanceTab } from "@/lib/admin/workforce/types";
 import { ATTENDANCE_LABEL, FlagChips, StaffCell, TH, attendanceHref, clockOf, dayLabelOf, range as clockRange, scopeFilterDefs, staffHref, useSearchCommit } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
+import { rowOpenClick, rowOpenKey } from "@/components/admin/RowClick";
+import { AttendanceDetailsSheet } from "./AttendanceDetailsSheet";
+
+const TONE: Record<AttendanceStatus, ChipTone> = { present: "ok", late: "warn", absent: "bad", "on-leave": "info", "not-yet": "mute" };
 import { PhoneAttendanceTop } from "./PhoneAttendanceTop";
 
 const ANY_VALUE = "__any";
@@ -102,6 +106,7 @@ export function AttendanceList() {
     return { search: "", tab: "all", from: r.from, to: r.to, clientId: "", outletId: "", pageSize: stepNow() };
   });
   const phone = useIsPhone();
+  const [openRow, setOpenRow] = useState<AttendanceRow | null>(null);
   const live = useAttendance(query);
   // Keep showing the previous results while a new filter loads (no skeleton flash).
   const [shown, setShown] = useState<AttendancePage | null>(null);
@@ -272,9 +277,20 @@ export function AttendanceList() {
           )
         ) : (
           <>
-            <Table rows={page.rows} />
+            <Table rows={page.rows} onOpen={setOpenRow} />
             <h2 className="mb-2 px-1 text-[17px] font-bold text-(--ap-ink) min-[768px]:hidden">Attendance ({page.total})</h2>
-            <Cards rows={page.rows} />
+            <Cards rows={page.rows} onOpen={setOpenRow} />
+            {openRow ? (
+              <AttendanceDetailsSheet
+                a={{
+                  personId: openRow.staff.id, name: openRow.staff.name, role: openRow.role, dateLabel: fullDay(openRow.date),
+                  shift: clockRange(openRow.shiftStart, openRow.shiftEnd), checkIn: clockOf(openRow.checkIn), checkOut: clockOf(openRow.checkOut),
+                  statusLabel: ATTENDANCE_LABEL[openRow.status], tone: TONE[openRow.status], client: openRow.client, outlet: openRow.outlet,
+                  fullHref: attendanceHref(openRow.id), staffHref: staffHref(openRow.staff.id),
+                }}
+                onClose={() => setOpenRow(null)}
+              />
+            ) : null}
           </>
         )}
       </div>
@@ -287,7 +303,7 @@ export function AttendanceList() {
 
 const COLS = "grid-cols-[minmax(0,1.7fr)_minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.9fr)]";
 
-function Table({ rows }: { rows: AttendanceRow[] }) {
+function Table({ rows, onOpen }: { rows: AttendanceRow[]; onOpen: (r: AttendanceRow) => void }) {
   return (
     <div role="table" aria-label="Attendance records" className={`${TABLE_CARD} hidden @min-[860px]:block`}>
       <div role="row" className={`sticky top-[72px] z-10 grid ${COLS} items-end gap-x-4 border-b border-(--ap-line-2) bg-(--ap-surface) px-3 py-2.5 ${TH}`}>
@@ -298,7 +314,7 @@ function Table({ rows }: { rows: AttendanceRow[] }) {
         <span role="columnheader">Status</span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`ad-clickrow grid ${COLS} min-h-[56px] items-center gap-x-4 border-t border-(--ap-line-2) px-3 py-2 first:border-t-0 hover:bg-(--ap-tint-soft)`}>
+        <div key={r.id} role="row" tabIndex={0} aria-label={`Open attendance for ${r.staff.name}, ${dayLabelOf(r.date)}`} onClick={rowOpenClick(() => onOpen(r))} onKeyDown={rowOpenKey(() => onOpen(r))} className={`cursor-pointer grid ${COLS} min-h-[56px] items-center gap-x-4 border-t border-(--ap-line-2) px-3 py-2 first:border-t-0 hover:bg-(--ap-tint-soft)`}>
           <div role="cell" className="min-w-0">
             <span className="flex min-w-0 items-center gap-3">
               <AdminAvatar name={r.staff.name} photoUrl={r.staff.photoUrl} personId={r.staff.id} size={36} />
@@ -315,12 +331,8 @@ function Table({ rows }: { rows: AttendanceRow[] }) {
             <span className="mt-0.5 block text-[12px] break-words text-(--ap-muted)">{r.client}</span>
           </div>
           <div role="cell" className="min-w-0 leading-tight">
-            <Link href={attendanceHref(r.id)} className="block text-[14px] font-semibold text-(--ap-ink) hover:text-(--ap-violet)">
-              {dayLabelOf(r.date)}
-            </Link>
-            <span className="mt-0.5 block text-[12px] text-(--ap-muted) tabular-nums">
-              {r.shiftLabel} · {clockRange(r.shiftStart, r.shiftEnd)}
-            </span>
+            <span className="block text-[14px] font-semibold text-(--ap-ink)">{dayLabelOf(r.date)}</span>
+            <span className="mt-0.5 block text-[12px] text-(--ap-muted) tabular-nums">{clockRange(r.shiftStart, r.shiftEnd)}</span>
           </div>
           <div role="cell" className="min-w-0 leading-tight tabular-nums">
             <span className="block text-[14px] text-(--ap-ink-2)">{clockOf(r.checkIn) ?? <span className="text-(--ap-faint)">No check-in</span>}</span>
@@ -340,16 +352,13 @@ function Table({ rows }: { rows: AttendanceRow[] }) {
   );
 }
 
-function Cards({ rows }: { rows: AttendanceRow[] }) {
+function Cards({ rows, onOpen }: { rows: AttendanceRow[]; onOpen: (r: AttendanceRow) => void }) {
   return (
     <ul className={`${CARD_LIST} @min-[860px]:hidden`}>
       {rows.map((r) => (
-        <li key={r.id} className={CARD_ITEM}>
+        <li key={r.id} className={`${CARD_ITEM} cursor-pointer`} tabIndex={0} onClick={rowOpenClick(() => onOpen(r))} onKeyDown={rowOpenKey(() => onOpen(r))}>
           <div className="flex items-center gap-2.5">
             <div className="relative min-w-0 flex-1">
-              <Link href={attendanceHref(r.id)} className="sr-only">
-                Open record
-              </Link>
               <StaffCell staff={r.staff} size={42} sub={`${dayLabelOf(r.date)} · ${clockOf(r.checkIn) ?? "no check-in"} · ${r.client}`} />
             </div>
             <span className="shrink-0"><AttendanceMark status={r.status} /></span>

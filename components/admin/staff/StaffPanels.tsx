@@ -6,10 +6,10 @@
  * with sample rows. Every list shows 5 rows, then Show more. Restricted values stay masked exactly as the data
  * layer returns them.
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { SensitiveNote, SensitiveValue } from "@/components/admin/SensitiveValue";
-import { ArrowRight, Check, Clock3, Files, LockKeyhole, Plus } from "@/components/applicant/icons";
+import { ArrowRight, Check, Clock3, Files, LockKeyhole, Plus, X } from "@/components/applicant/icons";
 import { ShieldAlert } from "@/components/client/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { StatusChip } from "@/components/client/StatusChip";
@@ -23,6 +23,7 @@ import { FieldError, LABEL, LeaveStatusChip, SHEET_BTN, Sheet } from "@/componen
 import { setLeaveAllowance, type Live } from "@/lib/admin/workforce/hooks";
 import { toast } from "@/components/ui/toast";
 import { DataTable } from "./DataTable";
+import { AttendanceDetailsSheet } from "@/components/admin/workforce/AttendanceDetailsSheet";
 import { LiveStaffDocumentRows } from "./LiveStaffDocumentsView";
 import { orgRecordsMode } from "@/lib/admin/org-records/mode";
 import { DocStateChip, documentViewerHref, NeedsConfirmation, reassignHref } from "./parts";
@@ -163,23 +164,32 @@ function Timeline({ items }: { items: StaffDetail["activity"] }) {
 
 /* ---------- Attendance / Schedule ---------- */
 
-export function AttendancePanel({ s }: { s: StaffDetail }) {
+export function AttendancePanel({ s, live = false }: { s: StaffDetail; live?: boolean }) {
   const { rows, more } = useFive(s.attendance);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openRow = s.attendance.find((r) => r.id === openId) ?? null;
   return (
     <DCard title="Attendance" hideTitleOnPhone>
       {s.attendance.length === 0 ? (
         <EmptyState icon={Clock3} title="No attendance yet" description="Check-ins show here once this person has worked a shift." />
       ) : (
         <>
-          <NeedsConfirmation>Read-only sample rows. Late / absent and approval rules need Beeliv confirmation, so nothing here is calculated.</NeedsConfirmation>
+          {live ? null : <NeedsConfirmation>Read-only sample rows. Late / absent and approval rules need Beeliv confirmation, so nothing here is calculated.</NeedsConfirmation>}
           <div className="mt-3">
             <DataTable
-              label="Attendance (sample)"
+              label="Attendance"
               heads={["Date", "Shift", "In", "Out", "State"]}
-              cols="@min-[560px]:grid-cols-[1fr_1.4fr_80px_80px_100px]"
-              rows={rows.map((r) => ({ key: r.id, cells: [formatDateShort(r.date), r.shift, r.checkIn ?? dash, r.checkOut ?? dash, <StatusChip key="s" tone={ATT_TONE[r.state]}>{r.state}</StatusChip>] }))}
+              cols="@min-[560px]:grid-cols-[1fr_1.6fr_90px_90px_100px]"
+              rows={rows.map((r) => ({ key: r.id, onOpen: () => setOpenId(r.id), openLabel: `Open attendance on ${formatDateShort(r.date)}`, cells: [formatDateShort(r.date), r.shift, r.checkIn ?? dash, r.checkOut ?? dash, <StatusChip key="s" tone={ATT_TONE[r.state]}>{r.state}</StatusChip>] }))}
             />
           </div>
+          {openRow ? (
+            <AttendanceDetailsSheet
+              a={{ personId: s.id, name: s.name, role: s.role, dateLabel: formatDate(openRow.date), shift: openRow.shift, checkIn: openRow.checkIn, checkOut: openRow.checkOut,
+                statusLabel: openRow.state, tone: ATT_TONE[openRow.state], client: s.client, outlet: s.outlet, fullHref: live ? "/admin/workforce/attendance" : undefined }}
+              onClose={() => setOpenId(null)}
+            />
+          ) : null}
           {more}
         </>
       )}
@@ -330,6 +340,7 @@ function AllowanceSheet({ b, staffId, onClose, onSaved }: { b: AnnualLeaveBalanc
 
 export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; staffId: string }) {
   const h = live.data;
+  const [openLeave, setOpenLeave] = useState<StaffLeaveHistory["requests"][number] | null>(null);
   const { rows, more } = useFive(h?.requests ?? []);
   const annual = h?.annual ?? null;
   const card = (
@@ -364,7 +375,7 @@ export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; s
           )}
           <ul className="m-0 flex list-none flex-col p-0">
             {rows.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-(--ap-line-2) py-2.5 first:border-t-0">
+              <li key={r.id} tabIndex={0} role="button" aria-label={`Open ${r.type}, ${dayMonth(r.startDate)}`} onClick={() => setOpenLeave(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenLeave(r); } }} className="-mx-2 flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border-t border-(--ap-line-2) px-2 py-2.5 first:border-t-0 hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
                 <span className="min-w-0 flex-1 text-[14px]">
                   <b className="text-(--ap-ink)">{r.type}</b>
                   <span className="ml-2 text-(--ap-muted) tabular-nums">
@@ -376,6 +387,7 @@ export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; s
             ))}
           </ul>
           {more}
+          {openLeave ? <LeaveSummarySheet r={openLeave} annual={annual} onClose={() => setOpenLeave(null)} /> : null}
           {h.annual === undefined ? <p className="mt-3 text-[12px] text-(--ap-muted)">Sample data. Leave approval rules need Beeliv confirmation; decisions are made on the Leave page.</p> : null}
         </>
       )}
@@ -636,6 +648,48 @@ export function HistoryPanel({ s }: { s: StaffDetail }) {
           </>
         )}
       </DCard>
+    </div>
+  );
+}
+
+/** One leave request from the staff record: a short summary, and the full review on the Leave page. */
+function LeaveSummarySheet({ r, annual, onClose }: { r: StaffLeaveHistory["requests"][number]; annual: StaffLeaveHistory["annual"] | null; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const tab = r.status === "approved" ? "approved" : r.status === "declined" ? "declined" : r.status === "cancelled" ? "cancelled" : "pending";
+  const dates = `${formatDate(r.startDate)}${r.endDate !== r.startDate ? ` – ${formatDate(r.endDate)}` : ""}`;
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Leave details">
+      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-y-0 right-0 flex w-[min(400px,100vw)] flex-col bg-(--ap-surface) text-(--ap-ink) shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl">
+        <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
+          <h2 className="m-0 text-[17px] font-extrabold">Leave details</h2>
+          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="rounded-2xl bg-(--ap-tint-soft) p-4">
+            <LeaveStatusChip status={r.status} />
+            <b className="mt-2 block text-[18px]">{r.type}</b>
+            <span className="text-[14px] text-(--ap-ink-2)">{dates} &middot; {r.days} {r.days === 1 ? "day" : "days"}</span>
+          </div>
+          {r.type === "Annual leave" && annual ? (
+            <p className="mt-3 text-[14px] text-(--ap-ink-2)"><b className="text-(--ap-ink)">{annual.left} days left</b> of {annual.allowance} this year.</p>
+          ) : r.type !== "Annual leave" ? (
+            <p className="mt-3 text-[14px] text-(--ap-muted)">{r.type} does not count against the yearly allowance.</p>
+          ) : null}
+          <p className="mt-3 text-[14px] text-(--ap-muted)">The full request shows the reason, who decided it and the note, plus who else is off on those days.</p>
+        </div>
+        <div className="border-t border-(--ap-line) px-4 py-3">
+          <Link href={`/admin/workforce/leave?open=${encodeURIComponent(r.id)}&tab=${tab}`} className="ap-btn ap-btn-p w-full justify-center">
+            View full details
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

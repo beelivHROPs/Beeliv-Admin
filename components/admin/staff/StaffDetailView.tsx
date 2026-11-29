@@ -217,7 +217,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
 
   const panels: Record<TabKey, ReactNode> = {
     overview: <OverviewPanel s={sLive} goTab={open} />,
-    attendance: <AttendancePanel s={sLive} />,
+    attendance: <AttendancePanel s={sLive} live={!!liveGlance} />,
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} staffId={s.id} />,
@@ -381,6 +381,24 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
  * (present / late / absent; shifts still to come are not counted) and documents from the real staff-document queue.
  * Preview mode returns null, so the record's own sample numbers keep driving the cards there.
  */
+/** "2026-11-25T07:44:38Z" -> "8:44 AM" (Lagos). Empty when there is no time. */
+function clockOf(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+}
+/** "08:00", "16:00" -> "8:00 AM – 4:00 PM". */
+function hhmm(t: string): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t ?? "");
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+function shiftRange(a: string, b: string): string {
+  const x = hhmm(a), y = hhmm(b);
+  return x && y ? `${x} – ${y}` : "";
+}
+
 function useLiveGlance(staffId: string, reference: string, outletId: string) {
   const live = teamAccessMode() === "live";
   const [data, setData] = useState<{ att: { pct: number; counted: number; absent: number } | null; docs: { total: number; valid: number; missing: number; review: number } | null; attendance: AttendanceSample[]; schedule: ScheduleSample[] } | null>(null);
@@ -397,8 +415,8 @@ function useLiveGlance(staffId: string, reference: string, outletId: string) {
         const mine = rows.filter((row) => row.status === "present" || row.status === "late" || row.status === "absent");
         const onTime = mine.filter((row) => row.status === "present").length;
         const list: AttendanceSample[] = rows.map((row) => ({
-          id: row.id, date: row.date, shift: row.shiftLabel || `${row.shiftStart} - ${row.shiftEnd}`,
-          checkIn: row.checkIn, checkOut: row.checkOut, state: STATE[row.status as keyof typeof STATE],
+          id: row.id, date: row.date, shift: shiftRange(row.shiftStart, row.shiftEnd) || row.shiftLabel,
+          checkIn: clockOf(row.checkIn), checkOut: clockOf(row.checkOut), state: STATE[row.status as keyof typeof STATE],
         }));
         return { glance: mine.length ? { pct: Math.round((onTime / mine.length) * 100), counted: mine.length, absent: mine.filter((row) => row.status === "absent").length } : null, list };
       })
@@ -407,7 +425,7 @@ function useLiveGlance(staffId: string, reference: string, outletId: string) {
     const week0 = startOfWeek(lagosDay());
     const shifts: Promise<ScheduleSample[]> = outletId
       ? Promise.all([0, 1, 2, 3].map((n) => getSchedule({ outletId, weekStart: addDays(week0, n * 7) }).catch(() => null)))
-          .then((pages) => pages.flatMap((p) => (p?.roster && p.roster.outletId === outletId ? p.roster.shifts.filter((x) => x.staff.id === staffId && x.state !== "removing").map((x) => ({ id: x.id, date: x.date, shift: `${x.start} - ${x.end}`, outlet: p.roster!.outlet })) : [])))
+          .then((pages) => pages.flatMap((p) => (p?.roster && p.roster.outletId === outletId ? p.roster.shifts.filter((x) => x.staff.id === staffId && x.state !== "removing").map((x) => ({ id: x.id, date: x.date, shift: shiftRange(x.start, x.end), outlet: p.roster!.outlet })) : [])))
       : Promise.resolve([]);
     const docs = reference
       ? fetch("/api/admin/staff-documentation/hr-queue", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ page: 1, pageSize: 50, state: "", search: reference.slice(0, 80) }) })
