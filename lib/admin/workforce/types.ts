@@ -57,7 +57,7 @@ export interface HistoryEntry {
  */
 export type AttendanceStatus = "present" | "late" | "absent" | "on-leave" | "not-yet";
 
-export type AttendanceFlag = "correction-requested" | "corrected" | "no-check-out";
+export type AttendanceFlag = "correction-requested" | "corrected" | "no-check-out" | "left-early";
 
 export interface AttendanceRow {
   id: string;
@@ -75,6 +75,8 @@ export interface AttendanceRow {
   checkOut: ISODateTime | null;
   status: AttendanceStatus;
   flags: AttendanceFlag[];
+  /** Live: the reason given when checking out before the shift ended (shift-checkout-early.sql). */
+  earlyReason?: string | null;
 }
 
 export type AttendanceTab = "all" | "present" | "late" | "absent" | "on-leave" | "corrections";

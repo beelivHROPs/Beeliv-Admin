@@ -103,7 +103,8 @@ function attendanceRow(raw: unknown): AttendanceRow | null {
     id: str(a.id), date: str(a.date), staff: { id: str(staff.id), name: str(staff.name) }, clientId: str(a.clientId), client: str(a.client),
     outletId: str(a.outletId), outlet: str(a.outlet), role: str(a.role), shiftLabel: `${str(a.shiftStart)}-${str(a.shiftEnd)}`,
     shiftStart: str(a.shiftStart), shiftEnd: str(a.shiftEnd), checkIn: str(a.checkIn) || null, checkOut: str(a.checkOut) || null,
-    status, flags: a.noCheckOut === true ? ["no-check-out"] : [],
+    status, flags: [...(a.noCheckOut === true ? ["no-check-out" as const] : []), ...(a.leftEarly === true ? ["left-early" as const] : [])],
+    earlyReason: str(a.earlyReason) || null,
   };
 }
 

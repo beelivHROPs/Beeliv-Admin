@@ -99,6 +99,7 @@ const MESSAGES: Record<string, string> = {
   phone_in_use: "This phone number can't be used. Check it, or use a different number.",
   mfa_invalid: "That verification code wasn't accepted. Check it and try again.",
   invalid_code: "That code is wrong or has expired. Check your email, or send a new code.",
+  early_reason_required: "Your shift is still running. Add a short reason for leaving early, then check out again.",
   weak_password: "Use at least 8 characters, including a number.",
 
   // Documents and uploads
