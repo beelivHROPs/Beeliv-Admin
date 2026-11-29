@@ -62,7 +62,9 @@ export function AttendanceStatusChip({ status }: { status: AttendanceStatus }) {
 const FLAG: Record<AttendanceFlag, { tone: ChipTone; label: string }> = {
   "correction-requested": { tone: "warn", label: "Correction requested" },
   corrected: { tone: "info", label: "Corrected" },
-  "no-check-out": { tone: "warn", label: "No check-out" },
+  // No check-out 2 hours after the shift ended.
+  "no-check-out": { tone: "warn", label: "Incomplete" },
+  "left-early": { tone: "info", label: "Left early" },
 };
 export function FlagChips({ flags }: { flags: AttendanceFlag[] }) {
   if (!flags.length) return <span className="text-(--ap-faint)">None</span>;

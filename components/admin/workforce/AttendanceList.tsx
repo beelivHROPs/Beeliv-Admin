@@ -287,6 +287,7 @@ export function AttendanceList() {
                   shift: clockRange(openRow.shiftStart, openRow.shiftEnd), checkIn: clockOf(openRow.checkIn), checkOut: clockOf(openRow.checkOut),
                   statusLabel: ATTENDANCE_LABEL[openRow.status], tone: TONE[openRow.status], client: openRow.client, outlet: openRow.outlet,
                   fullHref: attendanceHref(openRow.id), staffHref: staffHref(openRow.staff.id),
+                  note: openRow.flags.includes("no-check-out") ? "Incomplete: no check-out was recorded. Correct the time if you know it." : openRow.earlyReason ? `Left early: ${openRow.earlyReason}` : undefined,
                 }}
                 onClose={() => setOpenRow(null)}
               />
