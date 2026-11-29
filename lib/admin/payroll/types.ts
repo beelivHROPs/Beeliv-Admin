@@ -2,10 +2,10 @@
  * Admin Payroll (docs/contracts/payroll.sql): types, the strict projection of the server's period json, and money
  * formatting. Pure (no React, no fetch, relative imports only) so the server route and the browser share it.
  */
-export type PayrollStatus = "draft" | "due" | "reported" | "paid";
+export type PayrollStatus = "draft" | "due" | "reported" | "paid" | "cancelled";
 export type PayrollShownStatus = PayrollStatus | "overdue";
 /** The one bucket a period belongs to for the Quick chips and stat cards (disjoint). */
-export type PayrollBucket = "draft" | "due" | "overdue" | "reported" | "paid";
+export type PayrollBucket = "draft" | "due" | "overdue" | "reported" | "paid" | "cancelled";
 
 export interface PayrollLine {
   id: string;
@@ -22,6 +22,32 @@ export interface PayrollEvent {
   note: string | null;
   by: string;
 }
+/** The Beeliv account clients pay into (payroll_settings), shown on every sent period. */
+export interface PayrollPayTo {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  note: string | null;
+}
+/** The payment account as Admin sees it; `canEdit` only for the Head of Operations (payroll.settings). */
+export interface PayrollSettings {
+  bankName: string | null;
+  accountName: string | null;
+  accountNumber: string | null;
+  note: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  canEdit: boolean;
+}
+export interface PayrollSettingsInput {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  note: string | null;
+}
+/** Result of payroll_admin_remove: a draft is deleted outright; a sent period comes back cancelled. */
+export type PayrollRemoveResult = { deleted: true } | { deleted: false; item: PayrollPeriod };
+
 export interface PayrollPeriod {
   id: string;
   reference: string;
@@ -46,6 +72,9 @@ export interface PayrollPeriod {
   reportedAt: string | null;
   paidAt: string | null;
   lastReminderAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  payTo: PayrollPayTo | null;
   lines: PayrollLine[];
   history: PayrollEvent[];
 }
@@ -97,7 +126,7 @@ const num = (v: unknown): number => {
 };
 const intOrNull = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const STATUSES: readonly PayrollStatus[] = ["draft", "due", "reported", "paid"];
+const STATUSES: readonly PayrollStatus[] = ["draft", "due", "reported", "paid", "cancelled"];
 const statusOf = (v: unknown): PayrollStatus | null => STATUSES.find((s) => s === v) ?? null;
 const shownOf = (v: unknown, fallback: PayrollStatus): PayrollShownStatus => (v === "overdue" ? "overdue" : (statusOf(v) ?? fallback));
 
@@ -110,6 +139,21 @@ function event(raw: unknown): PayrollEvent | null {
   const e = rec(raw);
   if (!e || !str(e.action) || !str(e.at)) return null;
   return { action: str(e.action), at: str(e.at), note: strOrNull(e.note), by: str(e.by) };
+}
+
+function payTo(raw: unknown): PayrollPayTo | null {
+  const t = rec(raw);
+  if (!t || !str(t.accountNumber)) return null;
+  return { bankName: str(t.bankName), accountName: str(t.accountName), accountNumber: str(t.accountNumber), note: strOrNull(t.note) };
+}
+
+/** The payroll_admin_settings reply -> PayrollSettings (whitelisted). */
+export function projectSettings(raw: unknown): PayrollSettings {
+  const s = rec(raw) ?? {};
+  return {
+    bankName: strOrNull(s.bankName), accountName: strOrNull(s.accountName), accountNumber: strOrNull(s.accountNumber), note: strOrNull(s.note),
+    updatedAt: strOrNull(s.updatedAt), updatedBy: strOrNull(s.updatedBy), canEdit: s.canEdit === true,
+  };
 }
 
 /** One server period -> the whitelisted shape the screens use; null when malformed. */
@@ -125,6 +169,7 @@ export function projectPeriod(raw: unknown): PayrollPeriod | null {
     fee: num(p.fee), note: strOrNull(p.note), revision: Number.isSafeInteger(p.revision) ? (p.revision as number) : 1,
     staffPay: num(p.staffPay), total: num(p.total), staffCount: Math.max(0, Math.trunc(num(p.staffCount))),
     sentAt: strOrNull(p.sentAt), reportedAt: strOrNull(p.reportedAt), paidAt: strOrNull(p.paidAt), lastReminderAt: strOrNull(p.lastReminderAt),
+    cancelledAt: strOrNull(p.cancelledAt), cancelReason: strOrNull(p.cancelReason), payTo: payTo(p.payTo),
     lines: arr(p.lines).map(line).filter((x): x is PayrollLine => !!x),
     history: arr(p.history).map(event).filter((x): x is PayrollEvent => !!x),
   };

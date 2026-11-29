@@ -14,8 +14,7 @@ import { Pencil, Plus, X } from "@/components/applicant/icons";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ClientAvatar } from "@/components/client/ClientAvatar";
 import { toast } from "@/components/ui/toast";
-import { loadPlacementChoices, type PlacementChoice } from "@/lib/admin/org-records/live";
-import { payrollStaff, remindPayroll, savePayroll, setPayrollStatus } from "@/lib/admin/payroll/live";
+import { loadPlacementChoices, payrollStaff, remindPayroll, removePayroll, savePayroll, setPayrollStatus, type PlacementChoice } from "@/lib/admin/payroll/live";
 import { bucketOf, formatNaira, sumKobo, type PayrollPeriod, type PayrollStaffOption } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { Drawer, dueLine, FIELD_LABEL, HISTORY_LABEL, PayrollChip, SECTION_LABEL, stampAt } from "./parts";
@@ -37,6 +36,34 @@ function monthParts(ym: string) {
 function parseMoney(v: string, pattern: RegExp): number | null {
   const t = v.replace(/[,\s₦]/g, "");
   return pattern.test(t) ? Number(t) : null;
+}
+
+/** Keeps what was typed as a tidy amount: digits with thousands commas, an optional "." and up to 2 decimals. */
+function tidyMoney(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.]/g, "");
+  const [whole, ...rest] = cleaned.split(".");
+  const intPart = (whole.replace(/^0+(?=\d)/, "") || (cleaned.startsWith(".") ? "0" : "")).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return rest.length ? `${intPart}.${rest.join("").slice(0, 2)}` : intPart;
+}
+
+/** Amount box: a fixed ₦ at the front and commas added as you type (1,000,000). */
+function MoneyInput({ value, onChange, invalid, id, label, compact = false }: { value: string; onChange: (v: string) => void; invalid?: boolean; id?: string; label: string; compact?: boolean }) {
+  return (
+    <div className={`relative ${compact ? "" : "w-full"}`}>
+      <span aria-hidden="true" className={`pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-bold text-(--ap-muted) ${compact ? "text-[14px]" : "text-[15px]"}`}>&#8358;</span>
+      <input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        className={`ap-input pl-8! text-right font-bold tabular-nums ${compact ? "h-10! text-[14px]" : ""} ${invalid ? "border-(--ap-rose)!" : ""}`}
+        placeholder="0"
+        value={tidyMoney(value)}
+        onChange={(e) => onChange(tidyMoney(e.target.value))}
+      />
+    </div>
+  );
 }
 
 type LineDraft = { key: string; personId: string; name: string; role: string; days: string; amount: string };
@@ -257,7 +284,7 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
                       </label>
                       <label className="block">
                         <span className="sr-only">Pay for {l.name} in Naira</span>
-                        <input inputMode="decimal" aria-invalid={badAmount || undefined} className={`ap-input h-10! text-right text-[14px] font-bold tabular-nums ${badAmount ? "border-(--ap-rose)!" : ""}`} placeholder="Pay (₦)" value={l.amount} onChange={(e) => patchLine(l.key, { amount: e.target.value })} />
+                        <MoneyInput compact label={`Pay for ${l.name}`} invalid={badAmount} value={l.amount} onChange={(v) => patchLine(l.key, { amount: v })} />
                       </label>
                     </div>
                   </li>
@@ -276,7 +303,7 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
       <label htmlFor={`${uid}-f`} className={FIELD_LABEL}>
         Beeliv service fee
       </label>
-      <input id={`${uid}-f`} inputMode="decimal" aria-invalid={(tried && feeValue === null) || undefined} className="ap-input text-right font-bold tabular-nums" placeholder="₦0" value={fee} onChange={(e) => setFee(e.target.value)} />
+      <MoneyInput id={`${uid}-f`} label="Beeliv service fee" invalid={tried && feeValue === null} value={fee} onChange={setFee} />
 
       <div className="mt-4 rounded-xl bg-(--ap-tint-soft) px-4 py-3">
         <div className="flex justify-between text-[14px] text-(--ap-ink-2)">
@@ -326,7 +353,7 @@ const dueText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString
  * Details
  * ====================================================================== */
 
-export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, onChanged }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; onClose: () => void; onEdit: () => void; onChanged: (p: PayrollPeriod) => void }) {
+export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, onChanged, onRemoved }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; onClose: () => void; onEdit: () => void; onChanged: (p: PayrollPeriod) => void; onRemoved?: (id: string) => void }) {
   const [sel, setSel] = useState(p.status === "due" || p.status === "paid" ? p.status : "");
   const [seenRevision, setSeenRevision] = useState(p.revision);
   if (seenRevision !== p.revision) {
@@ -337,6 +364,9 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
   const [error, setError] = useState<string | null>(null);
   const b = bucketOf(p);
   const remindable = canRemind && (p.status === "due" || p.status === "reported");
+  // Cancelled periods are closed: no edit, no status change, no reminder (payroll-account-cancel.sql).
+  const closed = p.status === "cancelled";
+  const manageable = canManage && !closed;
   const statusOptions = p.status === "draft" ? [{ value: "due", label: "Due (send to client)" }] : [{ value: "due", label: "Due" }, { value: "paid", label: "Paid" }];
 
   async function saveStatus() {
@@ -376,7 +406,44 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
     }
   }
 
-  const footer =
+  /** Draft: delete outright. Due / reported: cancel with a required reason (it leaves the client's list). Paid: neither. */
+  async function remove() {
+    const draft = p.status === "draft";
+    let reason = "";
+    const ok = await confirmAction(
+      draft
+        ? { tone: "danger", title: "Delete this draft?", description: `${p.clientName} · ${p.label}.`, points: ["The client never saw it.", "It is removed for good."], confirmLabel: "Delete draft" }
+        : {
+            tone: "danger",
+            title: "Cancel this payroll?",
+            description: `${p.clientName} · ${p.label} · ${formatNaira(p.total)}.`,
+            points: ["It disappears from the client's payroll.", "It stays here as Cancelled, with your reason, your name and the time."],
+            confirmLabel: "Cancel payroll",
+            cancelLabel: "Keep it",
+            input: { label: "Reason", placeholder: "Why is this payroll being cancelled?", min: 3, max: 300, onChange: (v) => (reason = v) },
+          },
+    );
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await removePayroll(p, draft ? null : reason.trim());
+      if (r.deleted) {
+        toast.add({ title: "Draft deleted", description: `${p.clientName} · ${p.label}`, type: "success" });
+        onRemoved?.(p.id);
+      } else {
+        toast.add({ title: "Payroll cancelled", description: `${p.clientName} no longer sees it.`, type: "success" });
+        onChanged(r.item);
+      }
+    } catch (e) {
+      setError(explainCaught(e, draft ? "The draft could not be deleted. Nothing was changed." : "The payroll could not be cancelled. Nothing was changed."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const removable = manageable && (p.status === "draft" || p.status === "due" || p.status === "reported");
+
+  const footer = closed ? undefined :
     remindable || canManage ? (
       <>
         {remindable ? (
@@ -406,7 +473,7 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
             {p.label} · {p.outletName ?? "All outlets"} · {p.staffCount} staff
           </span>
         </div>
-        {canManage && p.status !== "paid" ? (
+        {manageable && p.status !== "paid" ? (
           <button type="button" disabled={busy} onClick={onEdit} className="ap-btn ap-btn-s ap-btn-sm shrink-0">
             <Pencil className="size-4" aria-hidden="true" /> Edit
           </button>
@@ -451,12 +518,25 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
         {p.note ? <p className="mt-2 rounded-xl bg-(--ap-line-2) px-3 py-2 text-[13.5px] text-(--ap-ink-2)">{p.note}</p> : null}
       </div>
 
-      {canManage ? (
+      {closed ? (
+        <div className="mt-5 rounded-xl bg-(--ap-line-2) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">
+          <b className="block text-(--ap-ink)">Cancelled{p.cancelledAt ? ` on ${stampAt(p.cancelledAt)}` : ""}</b>
+          {p.cancelReason ? <span className="block">{p.cancelReason}</span> : null}
+        </div>
+      ) : null}
+
+      {manageable ? (
         <div className="mt-5">
           <div className={SECTION_LABEL}>Change status</div>
           <SelectMenu label="Change status" value={sel} placeholder={p.status === "reported" ? "Choose: confirm paid or move back to due" : "Choose a status"} onChange={setSel} options={statusOptions} />
           <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">Due · Paid. &quot;Payment reported&quot; is set by the client; overdue is set automatically.</p>
         </div>
+      ) : null}
+
+      {removable ? (
+        <button type="button" disabled={busy} onClick={remove} className="mt-4 inline-flex min-h-10 items-center text-[14px] font-bold text-(--ap-rose) hover:underline disabled:opacity-60">
+          {p.status === "draft" ? "Delete draft" : "Cancel this payroll"}
+        </button>
       ) : null}
 
       {error ? (
@@ -473,7 +553,7 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
           <ul className="m-0 flex list-none flex-col p-0">
             {p.history.map((h, i) => (
               <li key={`${h.at}-${i}`} className="flex gap-2.5 border-t border-(--ap-line-2) py-2.5 text-[13.5px] first:border-t-0">
-                <span className={`mt-1 size-2.5 shrink-0 rounded-full ${h.action === "paid" ? "bg-(--ap-ok)" : h.action === "reported" ? "bg-(--ap-warn)" : "bg-(--ap-violet)"}`} aria-hidden="true" />
+                <span className={`mt-1 size-2.5 shrink-0 rounded-full ${h.action === "paid" ? "bg-(--ap-ok)" : h.action === "reported" ? "bg-(--ap-warn)" : h.action === "cancelled" ? "bg-(--ap-muted)" : "bg-(--ap-violet)"}`} aria-hidden="true" />
                 <div className="min-w-0">
                   <b>{HISTORY_LABEL[h.action] ?? "Updated"}</b>
                   {h.note ? <div className="text-(--ap-ink-2)">{h.note}</div> : null}

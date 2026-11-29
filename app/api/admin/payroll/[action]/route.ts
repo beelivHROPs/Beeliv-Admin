@@ -6,7 +6,7 @@ import { payrollAdmin } from "@/lib/server/payroll/admin";
 export const runtime = "nodejs";
 const HEADERS = { "Cache-Control": "private, no-store" };
 
-/** Admin Payroll: list, staff, save, status, remind, person. Same-origin JSON only; the database re-checks permission, scope and state. */
+/** Admin Payroll: list, staff, save, status, remind, person, settings, settings-save, remove. Same-origin JSON only; the database re-checks permission, scope and state. */
 export async function POST(request: Request, context: { params: Promise<{ action: string }> }) {
   try {
     const { action } = await context.params;
