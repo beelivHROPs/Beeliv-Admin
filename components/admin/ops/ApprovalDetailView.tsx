@@ -193,17 +193,33 @@ function Inner({ id }: { id: string }) {
           </Section>
 
           <Section title="Documents">
-            <ul className="m-0 flex list-none flex-col p-0">
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl py-1 text-[15px] [&::-webkit-details-marker]:hidden">
+                <span>
+                  <b>{a.documents.filter((d) => d.state === "verified").length} of {a.documents.length} verified</b>
+                  <span className="text-(--ap-muted)"> · {a.documents.map((d) => d.label).join(", ")}</span>
+                </span>
+                <span className="shrink-0 text-[13px] font-bold text-(--ap-violet)"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
+              </summary>
+            <ul className="mt-2 flex list-none flex-col p-0">
               {a.documents.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-(--ap-line-2) py-2.5 last:border-b-0">
                   <span className="min-w-0 text-[15px]">
                     <b>{d.label}</b>
                     {d.sensitive ? <span className={d.label.toLowerCase().includes("bank") ? "mt-2 block text-[14px]" : "ml-2 align-middle text-[14px]"}><SensitiveValue label={d.label.toLowerCase().includes("bank") ? "Bank account" : "NIN"} record={`${d.label}, ${a.applicant.name}`} subject={{ kind: "applicant", inScope: true }} /></span> : null}
                   </span>
-                  <DocChip state={d.state} />
+                  <span className="flex items-center gap-3">
+                    <DocChip state={d.state} />
+                    {d.sensitive ? null : (
+                      <Link href={`${applicantRecordHref(a.applicant.id)}?tab=documents`} className="ap-hit text-[13px] font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+                        View
+                      </Link>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
+            </details>
             <SensitiveNote className="mt-2.5 text-[13px] text-(--ap-muted)">NIN and bank details are hidden. Reveal asks for a reason and is recorded in Activity.</SensitiveNote>
           </Section>
 
