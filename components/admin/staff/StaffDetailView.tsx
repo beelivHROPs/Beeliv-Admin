@@ -77,10 +77,9 @@ function Back() {
 }
 
 function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
-  // Payroll is live only: the preview has no Payroll tab (a ?tab=payroll link lands on Overview).
-  const payrollLive = teamAccessMode() === "live";
-  const tabs = payrollLive ? TABS : TABS.filter((t) => t.key !== "payroll");
-  const tab: TabKey = askedTab === "payroll" && !payrollLive ? "overview" : askedTab;
+  // Payroll: real pay periods on live; the preview shows the same tab over sample periods (lib/admin/payroll/mock.ts).
+  const tabs = TABS;
+  const tab: TabKey = askedTab;
   const phone = useIsPhone();
   const leave = useStaffLeaveHistory(record.id);
   // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones left out. Preview (null): the record's own list.
@@ -221,8 +220,8 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} staffId={s.id} />,
-    // Live only: this person's pay across pay periods (payroll.sql). The preview never shows payroll figures.
-    payroll: payrollLive ? <StaffPayrollPanel staffId={s.id} /> : null,
+    // This person's pay across pay periods (payroll.sql on live; sample periods in the preview).
+    payroll: <StaffPayrollPanel staffId={s.id} />,
     training: <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: <AgreementsPanel s={s} />,
@@ -358,7 +357,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
                     aria-selected={on}
                     aria-controls={`${tabId}-panel`}
                     onClick={() => setTab(t.key)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] leading-none font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-[#8b2252] bg-[#8b2252] text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] leading-none font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
                   >
                     {t.label}
                     {count !== null ? <span className={on ? "text-white/80" : "text-(--ap-muted)"}>{count}</span> : null}

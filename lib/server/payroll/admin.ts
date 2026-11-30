@@ -2,10 +2,11 @@ import "server-only";
 import { adminClient, sessionClient } from "../auth/session";
 import { AuthFailure } from "../auth/service";
 import { limitAuth } from "../auth/rate";
-import { projectPeriod, projectPeriods, projectPersonRows, projectStaffOptions } from "../../admin/payroll/types";
+import { projectPeriod, projectPeriods, projectPersonRows, projectSettings, projectStaffOptions } from "../../admin/payroll/types";
 
 /**
- * Admin Payroll (docs/contracts/payroll.sql): list, staff pre-fill, save, status, reminder, one person's pay.
+ * Admin Payroll (docs/contracts/payroll.sql, payroll-account-cancel.sql): list, staff pre-fill, save, status, reminder,
+ * one person's pay, the payment account (read / Head of Operations save) and delete-draft / cancel-sent.
  * Admin session with AAL2 (same proof as Support). The database re-checks the permission (payroll.read / remind /
  * manage), the HR officer's client scope, the revision and the transition. Inputs are validated strictly here first.
  */
@@ -97,6 +98,17 @@ function parseSave(input: Rec) {
   return { id, expectedRevision, clientId, outletId, label, start, end, due, fee, note: noteRaw || null, lines, send: input.send as boolean };
 }
 
+/** Trimmed text of min..max characters, or a 400. */
+function text(v: unknown, min: number, max: number): string {
+  const t = typeof v === "string" ? v.trim() : bad();
+  return t.length >= min && t.length <= max ? t : bad();
+}
+const ACCOUNT_NUMBER = /^[0-9]{10}$/;
+
+function settingsReply(d: Rec) {
+  return { ok: true, ...projectSettings(d) };
+}
+
 export async function payrollAdmin(action: string, input: Rec) {
   switch (action) {
     case "list": {
@@ -144,6 +156,32 @@ export async function payrollAdmin(action: string, input: Rec) {
       const d = await call("payroll_admin_person", { p_person: uuid(input.personId) }, false);
       if (d.ok !== true) return d;
       return { ok: true, items: projectPersonRows(d.items) };
+    }
+    case "settings": {
+      only(input, []);
+      const d = await call("payroll_admin_settings", {}, false);
+      if (d.ok !== true) return d;
+      return settingsReply(d);
+    }
+    case "settings-save": {
+      only(input, ["bankName", "accountName", "accountNumber", "note"]);
+      const accountNumber = typeof input.accountNumber === "string" && ACCOUNT_NUMBER.test(input.accountNumber) ? input.accountNumber : bad();
+      const note = input.note === null || input.note === undefined ? "" : typeof input.note === "string" ? input.note.trim() : bad();
+      if (note.length > 300) bad();
+      const d = await call("payroll_admin_settings_set", { p_bank: text(input.bankName, 2, 80), p_account_name: text(input.accountName, 2, 120), p_account_number: accountNumber, p_note: note || null }, true);
+      if (d.ok !== true) return d;
+      return settingsReply(d);
+    }
+    case "remove": {
+      only(input, ["id", "expectedRevision", "reason"]);
+      // The reason is required by the database only for a sent period; when given it must be 3-300 characters.
+      const reason = input.reason === null || input.reason === undefined || input.reason === "" ? null : text(input.reason, 3, 300);
+      const d = await call("payroll_admin_remove", { p_id: uuid(input.id), p_expected_revision: revision(input.expectedRevision), p_reason: reason }, true);
+      if (d.ok !== true) return d;
+      if (d.deleted === true) return { ok: true, deleted: true };
+      const item = projectPeriod(d.item);
+      if (!item) throw new AuthFailure("unavailable", 503);
+      return { ok: true, deleted: false, item };
     }
     default: throw new AuthFailure("invalid_request", 404);
   }

@@ -1,16 +1,21 @@
 "use client";
 
 /**
- * Admin Payroll, browser side: POST /api/admin/payroll/<action> (lib/server/payroll/admin.ts). Live only: there is no
- * sample adapter, so the preview never shows payroll figures. Every failure becomes a plain-English ExplainedError
- * (lib/shared/error-messages.ts) with payroll-specific wording where the shared sentence would be vague.
+ * Admin Payroll, browser side: POST /api/admin/payroll/<action> (lib/server/payroll/admin.ts) on live. In the local
+ * prototype (teamAccessMode() !== "live", the same switch as lib/admin/workforce/service.ts) every call goes to the
+ * in-memory SAMPLE source in ./mock.ts instead; live never reads sample data. Every failure becomes a plain-English
+ * ExplainedError (lib/shared/error-messages.ts) with payroll-specific wording where the shared sentence would be vague.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExplainedError, errorFromReply, networkError } from "@/lib/shared/error-messages";
 import type { LoadStatus } from "@/lib/admin/types";
+import { loadPlacementChoices as liveClientChoices, type PlacementChoice } from "@/lib/admin/org-records/live";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
+import * as mock from "./mock";
 import {
-  projectPeriod, projectPeriods, projectPersonRows, projectStaffOptions,
-  type PayrollList, type PayrollPeriod, type PayrollSaveInput, type PayrollStaffOption, type PersonPayrollRow,
+  projectPeriod, projectPeriods, projectPersonRows, projectSettings, projectStaffOptions,
+  type PayrollList, type PayrollPeriod, type PayrollRemoveResult, type PayrollSaveInput, type PayrollSettings, type PayrollSettingsInput,
+  type PayrollStaffOption, type PersonPayrollRow,
 } from "./types";
 
 type Rec = Record<string, unknown>;
@@ -33,6 +38,14 @@ const BY_ACTION: Record<string, Record<string, string>> = {
   remind: {
     invalid_transition: "Reminders can only be sent for pay periods that are due.",
     reminder_cooldown: "A reminder was sent less than an hour ago. You can send another one later.",
+  },
+  "settings-save": {
+    invalid_request: "Check the details: bank and account name are needed, and the account number must be exactly 10 digits.",
+    no_access: "Only the Head of Operations can change the payment account.",
+  },
+  remove: {
+    invalid_request: "Give a reason of 3 to 300 characters for cancelling this payroll.",
+    invalid_transition: "This pay period has been paid, so it can't be deleted or cancelled.",
   },
 };
 
@@ -57,24 +70,61 @@ function item(j: Rec): PayrollPeriod {
   return p;
 }
 
+const sample = () => teamAccessMode() !== "live";
+/** Prototype only: run the sample call and give its error the same payroll wording as the server's. */
+async function viaMock<T>(action: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof ExplainedError) throw new ExplainedError(e.code, { ...COMMON, ...BY_ACTION[action] }[e.code] ?? e.message);
+    throw e;
+  }
+}
+
 export async function listPayroll(): Promise<PayrollList> {
+  if (sample()) return viaMock("list", mock.mockListPayroll);
   const j = await post("list", {});
   return { canManage: j.canManage === true, canRemind: j.canRemind === true, items: projectPeriods(j.items) };
 }
+/** The client picker for the New pay period sheet: org-records on live, the sample clients in the prototype. */
+export async function loadPlacementChoices(): Promise<PlacementChoice[]> {
+  return sample() ? mock.mockPayrollClientChoices() : liveClientChoices();
+}
+export type { PlacementChoice };
 export async function payrollStaff(clientId: string, outletId: string | null): Promise<PayrollStaffOption[]> {
+  if (sample()) return viaMock("staff", () => mock.mockPayrollStaff(clientId, outletId));
   return projectStaffOptions((await post("staff", { clientId, outletId })).items);
 }
 export async function savePayroll(input: PayrollSaveInput): Promise<PayrollPeriod> {
+  if (sample()) return viaMock("save", () => mock.mockSavePayroll(input));
   return item(await post("save", { ...input }));
 }
 export async function setPayrollStatus(p: PayrollPeriod, status: "due" | "paid"): Promise<PayrollPeriod> {
+  if (sample()) return viaMock("status", () => mock.mockSetPayrollStatus(p, status));
   return item(await post("status", { id: p.id, expectedRevision: p.revision, status }));
 }
 export async function remindPayroll(id: string): Promise<PayrollPeriod> {
+  if (sample()) return viaMock("remind", () => mock.mockRemindPayroll(id));
   return item(await post("remind", { id }));
 }
 export async function personPayroll(personId: string): Promise<PersonPayrollRow[]> {
+  if (sample()) return viaMock("person", () => mock.mockPersonPayroll(personId));
   return projectPersonRows((await post("person", { personId })).items);
+}
+/** The Beeliv payment account clients pay into (everyone with payroll.read sees it; canEdit = Head of Operations). */
+export async function payrollSettings(): Promise<PayrollSettings> {
+  if (sample()) return viaMock("settings", mock.mockPayrollSettings);
+  return projectSettings(await post("settings", {}));
+}
+export async function savePayrollSettings(input: PayrollSettingsInput): Promise<PayrollSettings> {
+  if (sample()) return viaMock("settings-save", () => mock.mockSavePayrollSettings(input));
+  return projectSettings(await post("settings-save", { ...input }));
+}
+/** Delete a draft (gone for good) or cancel a sent period with a reason (kept, shown as Cancelled). */
+export async function removePayroll(p: PayrollPeriod, reason: string | null): Promise<PayrollRemoveResult> {
+  if (sample()) return viaMock("remove", () => mock.mockRemovePayroll(p, reason));
+  const j = await post("remove", { id: p.id, expectedRevision: p.revision, reason });
+  return j.deleted === true ? { deleted: true } : { deleted: false, item: item(j) };
 }
 
 /** `{ data, status, retry }` loader (same shape as the other Admin hooks). `enabled: false` never fetches. */

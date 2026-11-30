@@ -2,7 +2,7 @@
 
 /**
  * Staff record -> Payroll tab (approved preview board section 5, Admin view): one person's pay across pay periods,
- * with the client each period belongs to. Rows open the period on the Payroll page. Live only (payroll_admin_person).
+ * with the client each period belongs to. Rows open the period on the Payroll page. Live: payroll_admin_person; the prototype reads the sample periods (lib/admin/payroll/mock.ts).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";

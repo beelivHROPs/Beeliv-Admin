@@ -4,8 +4,8 @@
  * Admin Payroll (/admin/clients/payroll), the approved preview board "payroll-preview.html" section 1:
  * title + "New pay period", the Jobs-style search bar (client | search | Find), "Quick:" status chips with counts, four
  * stat cards, then the table. Every row opens Payroll details; each row has ONE quick action for its status.
- * LIVE ONLY (docs/contracts/payroll.sql via /api/admin/payroll/*). The local preview shows the approved Coming soon
- * screen: payroll figures are never sampled.
+ * Live: docs/contracts/payroll.sql via /api/admin/payroll/*. The local prototype shows the same screen over the
+ * in-memory sample periods in lib/admin/payroll/mock.ts (chosen inside lib/admin/payroll/live.ts; never on live).
  */
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -15,29 +15,27 @@ import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ClientAvatar } from "@/components/client/ClientAvatar";
 import { Store, Wallet } from "@/components/client/icons";
-import { ComingSoonScreen } from "@/components/shared/ComingSoonScreen";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { RestrictedPanel } from "@/components/admin/interviews/ui";
 import { ActiveChips, EMPTY_CARD, TH, NoResults, useBatch, type ActiveChip } from "@/components/admin/listKit";
 import { rowOpenClick } from "@/components/admin/RowClick";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { toast } from "@/components/ui/toast";
-import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { listPayroll, remindPayroll, setPayrollStatus, usePayrollLoad } from "@/lib/admin/payroll/live";
 import { bucketOf, formatNaira, sumKobo, type PayrollBucket, type PayrollList as PayrollListData, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { BUCKET_LABEL, lagosToday, PayrollChip, shortDay, subLine } from "./parts";
+import { PaymentAccountCard } from "./PaymentAccount";
 import { PayrollDetailsSheet, PayrollEditSheet } from "./PayrollSheets";
 
 type Quick = "all" | PayrollBucket;
-const QUICK: Quick[] = ["all", "due", "overdue", "reported", "paid", "draft"];
+const QUICK: Quick[] = ["all", "due", "overdue", "reported", "paid", "draft", "cancelled"];
 const QUICK_LABEL: Record<Quick, string> = { all: "All", ...BUCKET_LABEL };
 const ANY = "__any";
 /** The Lagos month ("YYYY-MM") a period was confirmed paid in. */
 const paidMonth = (p: PayrollPeriod) => (p.paidAt ? new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit" }).format(new Date(p.paidAt)).slice(0, 7) : "");
 
 export function PayrollList() {
-  if (teamAccessMode() !== "live") return <ComingSoonScreen title="Payroll" description="Payroll shows real pay periods only. It appears here once Beeliv's live records are connected." />;
   return <LivePayroll />;
 }
 
@@ -58,6 +56,8 @@ function LivePayroll() {
   if (live.data && live.data !== shown) setShown(live.data);
   // Results of this session's writes, kept until a fresh list carries the same or a newer revision.
   const [patched, setPatched] = useState<Record<string, PayrollPeriod>>({});
+  // Drafts deleted in this session (gone from the server; hidden until the next list no longer has them).
+  const [removed, setRemoved] = useState<string[]>([]);
   const base = live.data ?? shown;
 
   const params = useSearchParams();
@@ -103,7 +103,7 @@ function LivePayroll() {
     const q = patched[p.id];
     return q && q.revision >= p.revision ? q : p;
   });
-  const items = [...merged, ...Object.values(patched).filter((q) => !base.items.some((p) => p.id === q.id))].sort((a, b) => b.dueDate.localeCompare(a.dueDate));
+  const items = [...merged, ...Object.values(patched).filter((q) => !base.items.some((p) => p.id === q.id))].filter((p) => !removed.includes(p.id)).sort((a, b) => b.dueDate.localeCompare(a.dueDate));
   const remember = (p: PayrollPeriod) => setPatched((m) => ({ ...m, [p.id]: p }));
   const { canManage, canRemind } = base;
   const open = items.find((p) => p.id === openId) ?? null;
@@ -181,9 +181,12 @@ function LivePayroll() {
       <PageHeading title="Payroll" right={newButton} />
 
       {items.length === 0 ? (
-        <div className={EMPTY_CARD}>
+        <>
+        <PaymentAccountCard />
+        <div className={`${EMPTY_CARD} mt-5`}>
           <EmptyState icon={Wallet} title="No pay periods yet" description={canManage ? "Create a pay period for a client: their staff fill in from the placements, you add the pay and the Beeliv fee, then send it." : "Pay periods for the clients you look after show here once Beeliv creates them."} action={newButton} />
         </div>
+        </>
       ) : (
         <section aria-label="Payroll" data-search-scope className="min-w-0">
           <form role="search" aria-label="Find pay periods" onSubmit={onFind} className="ad-jobs-sbar">
@@ -220,6 +223,8 @@ function LivePayroll() {
             ))}
           </div>
           <ActiveChips chips={chips} onClearAll={clearAll} className="mt-3" />
+
+          <PaymentAccountCard />
 
           <div className="mt-5 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
             {stats.map((s) => (
@@ -264,6 +269,10 @@ function LivePayroll() {
           onClose={() => setOpenId(null)}
           onEdit={() => setEditing(open)}
           onChanged={remember}
+          onRemoved={(id) => {
+            setRemoved((r) => [...r, id]);
+            setOpenId(null);
+          }}
         />
       ) : null}
       {editing ? (

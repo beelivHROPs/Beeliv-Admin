@@ -6,8 +6,8 @@ import { X } from "@/components/applicant/icons";
 import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 import { bucketOf, type PayrollBucket, type PayrollPeriod, type PayrollShownStatus, type PayrollStatus } from "@/lib/admin/payroll/types";
 
-export const BUCKET_LABEL: Record<PayrollBucket, string> = { draft: "Draft", due: "Due", overdue: "Overdue", reported: "Payment reported", paid: "Paid" };
-const BUCKET_TONE: Record<PayrollBucket, ChipTone> = { draft: "mute", due: "info", overdue: "bad", reported: "warn", paid: "ok" };
+export const BUCKET_LABEL: Record<PayrollBucket, string> = { draft: "Draft", due: "Due", overdue: "Overdue", reported: "Payment reported", paid: "Paid", cancelled: "Cancelled" };
+const BUCKET_TONE: Record<PayrollBucket, ChipTone> = { draft: "mute", due: "info", overdue: "bad", reported: "warn", paid: "ok", cancelled: "mute" };
 
 export function PayrollChip({ p }: { p: { status: PayrollStatus; shownStatus: PayrollShownStatus } }) {
   const b = bucketOf(p);
@@ -35,6 +35,8 @@ export function subLine(p: PayrollPeriod): string {
   switch (bucketOf(p)) {
     case "draft":
       return "Not sent yet";
+    case "cancelled":
+      return p.cancelledAt ? `Cancelled ${shortAt(p.cancelledAt)}` : "Cancelled";
     case "paid":
       return p.paidAt ? `Confirmed ${shortAt(p.paidAt)}` : "Confirmed";
     case "reported":
@@ -49,6 +51,7 @@ export function subLine(p: PayrollPeriod): string {
 /** The line under the amount in the details hero. */
 export function dueLine(p: PayrollPeriod): string {
   const b = bucketOf(p);
+  if (b === "cancelled") return `Was due ${longDay(p.dueDate)}${p.cancelledAt ? ` · cancelled ${shortAt(p.cancelledAt)}` : ""}`;
   if (b === "paid") return `Was due ${longDay(p.dueDate)}${p.paidAt ? ` · confirmed ${shortAt(p.paidAt)}` : ""}`;
   if (p.daysLate > 0 && b !== "draft") return `Was due ${longDay(p.dueDate)} · ${late(p.daysLate)}`;
   return `Due ${longDay(p.dueDate)}`;
@@ -63,6 +66,7 @@ export const HISTORY_LABEL: Record<string, string> = {
   reopened: "Moved back to due",
   reminder: "Reminder sent",
   auto_reminder: "Reminder sent",
+  cancelled: "Cancelled",
 };
 
 export const FIELD_LABEL = "mb-1.5 mt-4 block text-[13px] font-bold text-(--ap-ink-2)";
