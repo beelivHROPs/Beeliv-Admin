@@ -1,6 +1,6 @@
 /* Shared DayTimeline (agenda timeline). Phone design from docs/design-references/admin-home-options-2026-10-26.html (option D).
    Colours come from the --ap-* tokens of whichever app wraps it, so dark mode follows automatically. */
-.dt { --dt-plum: #8b2252; --dt-plum-2: #c24a86; --dt-card: var(--ap-surface, #fff); --dt-rail: #e8dff0; --dt-halo: #f6dde9; --dt-shadow: 0 6px 18px rgba(60, 30, 80, 0.07); }
+.dt { --dt-plum: var(--admin-primary, #8b2252); --dt-plum-2: var(--admin-accent, #c24a86); --dt-card: var(--ap-surface, #fff); --dt-rail: #e8dff0; --dt-halo: #f6dde9; --dt-shadow: 0 6px 18px rgba(60, 30, 80, 0.07); }
 :is(.dark, [data-admin-theme="dark"]) .dt { --dt-rail: var(--ap-line, #3a2a33); --dt-halo: rgba(194, 74, 134, 0.28); --dt-shadow: none; }
 
 .dt-strip { display: flex; gap: 8px; touch-action: pan-y; }
@@ -9,7 +9,7 @@
 .dt-day b { display: block; font-size: 18px; color: var(--ap-ink); margin-top: 2px; }
 .dt-day i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--dt-plum); margin: 5px auto 0; }
 :is(.dark, [data-admin-theme="dark"]) .dt-day i { background: var(--dt-plum-2); }
-.dt-day.on { background: linear-gradient(160deg, var(--dt-plum), var(--dt-plum-2)); color: #fff; box-shadow: 0 10px 20px rgba(139, 34, 82, 0.3); }
+.dt-day.on { background: linear-gradient(160deg, var(--dt-plum), var(--dt-plum-2)); color: #fff; box-shadow: 0 10px 20px color-mix(in srgb, var(--dt-plum) 30%, transparent); }
 .dt-day.on b { color: #fff; }
 .dt-day.on i { background: #fff; }
 

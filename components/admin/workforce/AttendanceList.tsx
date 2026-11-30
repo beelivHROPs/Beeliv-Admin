@@ -244,7 +244,7 @@ export function AttendanceList() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => patch({ tab: k })}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[14px] leading-none font-semibold transition-colors min-[1100px]:px-3.5 focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-[#8b2252] bg-[#8b2252] text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[14px] leading-none font-semibold transition-colors min-[1100px]:px-3.5 focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
               >
                 {ATTENDANCE_TAB_LABEL[k]}
                 <span className={`tabular-nums ${on ? "text-white/90" : "text-(--ap-muted)"}`}>{tabCounts[k]}</span>
@@ -287,7 +287,7 @@ export function AttendanceList() {
                   shift: clockRange(openRow.shiftStart, openRow.shiftEnd), checkIn: clockOf(openRow.checkIn), checkOut: clockOf(openRow.checkOut),
                   statusLabel: ATTENDANCE_LABEL[openRow.status], tone: TONE[openRow.status], client: openRow.client, outlet: openRow.outlet,
                   fullHref: attendanceHref(openRow.id), staffHref: staffHref(openRow.staff.id),
-                  note: openRow.flags.includes("no-check-out") ? "Incomplete: no check-out was recorded. Correct the time if you know it." : openRow.earlyReason ? `Left early: ${openRow.earlyReason}` : undefined,
+                  note: openRow.lastCorrection ? `Corrected by ${openRow.lastCorrection.by}: ${openRow.lastCorrection.reason}` : openRow.flags.includes("no-check-out") ? "Incomplete: no check-out was recorded. Correct the time if you know it." : openRow.earlyReason ? `Left early: ${openRow.earlyReason}` : undefined,
                 }}
                 onClose={() => setOpenRow(null)}
               />

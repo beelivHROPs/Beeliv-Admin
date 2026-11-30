@@ -9,8 +9,12 @@
  */
 import type { LucideIcon } from "@/components/applicant/icons";
 import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, Settings, ShieldCheck, UsersRound } from "@/components/applicant/icons";
-import { Activity, BarChart3, ShieldAlert, Store } from "@/components/client/icons";
+import { Activity, BarChart3, ShieldAlert, Store, Wallet } from "@/components/client/icons";
 import { BookOpen, Megaphone } from "@/components/staff/icons";
+
+/** Sidebar badge sources. approvals / hrCoverage only appear on the Operations menu. */
+export type NavCountKey = "inbox" | "documentation" | "approvals" | "hrCoverage";
+export type ShellNavCounts = Record<NavCountKey, number>;
 
 /** One page inside a dropdown nav item (e.g. People > Staff directory). */
 export type AdminNavChild = {
@@ -21,7 +25,7 @@ export type AdminNavChild = {
   /** Hidden on a live deployment (useAuthLive()): the page has no real data yet. */
   liveHidden?: boolean;
   /** Key into NavCounts for a badge on this child (the closed dropdown row shows the sum). */
-  countKey?: "inbox" | "documentation";
+  countKey?: NavCountKey;
 };
 
 export type AdminNavItem = {
@@ -32,7 +36,7 @@ export type AdminNavItem = {
   short?: string;
   icon: LucideIcon;
   /** Key into NavCounts for the sidebar badge. */
-  countKey?: "inbox" | "documentation";
+  countKey?: NavCountKey;
   /** Other route prefixes that belong to this item (it stays highlighted on them). */
   also?: string[];
   /** Plain sub-heading shown above this item inside the Administration group (starts a new section). */
@@ -145,54 +149,34 @@ export const administrationItemsFor = (role: AdminNavRole): AdminNavItem[] =>
   (role === "hr_officer" ? HR_OFFICER_NAV : role === "hr_manager" ? HR_MANAGER_NAV : HR_NAV).filter((g) => g.label === "Administration").flatMap((g) => g.items);
 
 /**
- * Operations navigation (prototype: only the screens built so far). Operations decides
- * selections and offers; HR never does (rbac.md section 5). More Operations screens are
- * added here as they are built. Which identity is shown is the dev switch in lib/admin/ops/identity.ts.
+ * Operations navigation: ONE sidebar that never swaps (project lead 2026-11-29, ops-preview / ops-home-v2 boards).
+ * "Command" (the Ops-only screens) on top, then the very same HR items (same objects, so the same pages, all clients),
+ * then Setup. The old separate Ops "Clients & Outlets", "Staff Assignments" and "Reports" were merged into the HR ones;
+ * their routes redirect (app/admin/(business)/ops/...). Which identity is shown is the dev switch in lib/admin/ops/identity.ts.
  */
+const hrItem = (href: string): AdminNavItem => {
+  const found = HR_NAV_ITEMS.find((i) => i.href === href);
+  if (!found) throw new Error(`Missing HR nav item ${href}`);
+  return { ...found, section: undefined };
+};
+/** Head of Operations only: the Beeliv account clients pay into (lives on the Payroll page). */
+export const OPS_PAYMENT_ACCOUNT: AdminNavItem = { href: "/admin/clients/payroll#account", label: "Payment account", icon: Wallet };
+/** The Ops-only "Command" screens (also the phone More sheet's Operations group). */
+export const OPS_COMMAND_ITEMS: AdminNavItem[] = [
+  { href: "/admin/ops", label: "Home", icon: LayoutDashboard },
+  { href: "/admin/ops/approvals", label: "Approvals", icon: FileCheck2, countKey: "approvals" },
+  { href: "/admin/ops/hr-coverage", label: "HR coverage", icon: UsersRound, countKey: "hrCoverage" },
+  { href: "/admin/ops/activity", label: "Activity", icon: Activity },
+];
 export const OPS_NAV: AdminNavGroup[] = [
-  {
-    label: "Business",
-    quiet: true,
-    items: [
-      { href: "/admin/ops", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/ops/approvals", label: "Approvals", icon: FileCheck2 },
-      { href: "/admin/ops/clients", label: "Clients & Outlets", icon: Store },
-    ],
-  },
-  {
-    label: "Workforce",
-    quiet: true,
-    items: [
-      { href: "/admin/ops/assignments", label: "Clients & HR", icon: UsersRound },
-      { href: "/admin/ops/staff", label: "Staff Assignments", icon: Briefcase },
-    ],
-  },
-  {
-    label: "Control",
-    quiet: true,
-    items: [
-      { href: "/admin/ops/reports", label: "Reports", icon: BarChart3 },
-      { href: "/admin/ops/activity", label: "Activity", icon: Activity },
-      { href: "/admin/ops/setup", label: "Setup", icon: Settings },
-    ],
-  },
-  {
-    // Operations is the head of Beeliv (project lead, 2026-10-13): it can open every HR screen. HR home is the way in; the Overview item brings you back.
-    label: "HR",
-    quiet: true,
-    items: [{ href: "/admin", label: "HR workspace", icon: ShieldCheck }],
-  },
+  { label: "Command", quiet: true, items: OPS_COMMAND_ITEMS },
+  { label: "Work", quiet: true, items: ["/admin/inbox", "/admin/people", "/admin/jobs", "/admin/clients", "/admin/calendar"].map(hrItem) },
+  { label: "Workforce", quiet: true, items: ["/admin/staff/assignments", "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings"].map(hrItem) },
+  { label: "Content", quiet: true, items: ["/admin/sops-training", "/admin/announcements"].map(hrItem) },
+  { label: "Insights", quiet: true, items: ["/admin/reports"].map(hrItem) },
+  { label: "Setup", quiet: true, items: [hrItem("/admin/team-access"), OPS_PAYMENT_ACCOUNT, hrItem("/admin/lists")] },
 ];
 export const OPS_NAV_ITEMS: AdminNavItem[] = OPS_NAV.flatMap((g) => g.items);
-
-/**
- * Operations inside the HR workspace (project lead, 2026-10-17): when the Head of Operations opens an HR screen the
- * sidebar becomes the full HR menu (no scoping, Operations powers on every screen), with one way back to Operations at
- * the top. Prototype only: the real access rules are server-side.
- */
-export const OPS_IN_HR_NAV: AdminNavGroup[] = [{ items: [{ href: "/admin/ops", label: "Operations", icon: LayoutDashboard }] }, ...HR_NAV];
-/** True when the Head of Operations is on an HR screen (anything outside the Operations area). */
-export const isOpsInHrWorkspace = (role: AdminNavRole, pathname: string): boolean => role === "operations" && !pathname.startsWith("/admin/ops");
 const ALL_NAV_ITEMS: AdminNavItem[] = [...HR_NAV_ITEMS, ...OPS_NAV_ITEMS];
 
 /** Items in the Administration group (the phone "Admin" sheet and the sidebar dropdown). */

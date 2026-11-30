@@ -33,6 +33,11 @@ const REASON: Record<string, string> = {
 /** Per-action wording where the same refusal code means something specific to that action. */
 const ACTION_REASON: Record<string, Record<string, string>> = {
   "shift-save": { invalid_request: "Shifts can only be added or changed from yesterday onwards (up to 120 days ahead). Check the date and times." },
+  "attendance-correct": {
+    not_started: "This shift hasn't started yet, so there is nothing to correct.", out_of_window: "Times must be within 12 hours of the shift.",
+    in_future: "A time can't be in the future.", check_in_required: "Add the check-in time too: this shift has none recorded.",
+    invalid_times: "Check-out must be after check-in.", no_change: "Those are already the recorded times.", invalid_request: "Add a reason of at least 3 characters.",
+  },
   "leave-decide": { stale: "This request was changed by someone else. Reload and try again." },
   "warning-issue": { invalid_request: "Check the record. The effective date can be up to 60 days back or 7 days ahead." },
   "warning-withdraw": { invalid_request: "Add a reason of at least 3 characters.", stale: "This record was changed by someone else. Reload and try again.", invalid_transition: "This record has already been withdrawn." },
@@ -105,8 +110,20 @@ function attendanceRow(raw: unknown): AttendanceRow | null {
     shiftStart: str(a.shiftStart), shiftEnd: str(a.shiftEnd), checkIn: str(a.checkIn) || null, checkOut: str(a.checkOut) || null,
     status, flags: [...(a.noCheckOut === true ? ["no-check-out" as const] : []), ...(a.leftEarly === true ? ["left-early" as const] : [])],
     earlyReason: str(a.earlyReason) || null,
+    corrected: a.corrected === true,
+    lastCorrection: (() => { const c = rec(a.lastCorrection); return c ? { by: str(c.by) || "Beeliv team", at: str(c.at), reason: str(c.reason) } : null; })(),
   };
 }
+
+/** "2026-11-28" + "22:00" -> an ISO time in Lagos (+01:00). `after` = the check-in: a check-out at or before it is the next day. */
+function lagosIso(date: string, time: string, after?: string | null): string | null {
+  if (!time) return null;
+  const t = Date.parse(`${date}T${time}:00+01:00`);
+  if (Number.isNaN(t)) return null;
+  const base = after ? Date.parse(after) : NaN;
+  return new Date(!Number.isNaN(base) && t <= base ? t + 86_400_000 : t).toISOString();
+}
+const clockLabel = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).format(new Date(iso)) : "Not recorded");
 
 /* ---------- leave (workforce-leave.sql; balance: leave-balance.sql) ---------- */
 const ANNUAL = "Annual leave";
@@ -258,7 +275,7 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
     const term = q.search.trim().toLowerCase();
     const scoped = all.filter((row) => (!q.clientId || row.clientId === q.clientId) && (!q.outletId || row.outletId === q.outletId)
       && (!term || [row.staff.name, row.outlet, row.client, row.role].some((v) => v.toLowerCase().includes(term))));
-    const inTab = (row: AttendanceRow, tab: AttendanceTab) => tab === "all" || (tab === "corrections" ? false : row.status === tab);
+    const inTab = (row: AttendanceRow, tab: AttendanceTab) => tab === "all" || (tab === "corrections" ? row.corrected === true : row.status === tab);
     const tabs: AttendanceTab[] = ["all", "present", "late", "absent", "on-leave", "corrections"];
     const tabCounts = Object.fromEntries(tabs.map((t) => [t, scoped.filter((row) => inTab(row, t)).length])) as Record<AttendanceTab, number>;
     const rows = scoped.filter((row) => inTab(row, q.tab));
@@ -278,9 +295,29 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
       lastRows = arr(r.items).map(attendanceRow).filter((x): x is AttendanceRow => !!x);
       row = lastRows.find((x) => x.id === id);
     }
-    return row ? { ...row, reference: "", note: null, pendingCorrection: null, history: [], canRequestCorrection: false } : null;
+    if (!row) return null;
+    const c = await call("attendance-corrections", { shiftId: row.id }).catch(() => null);
+    const history = arr(c?.items).map(rec).filter((x): x is Rec => !!x).map((x) => {
+      const by = rec(x.by);
+      const was = `${clockLabel(str(x.oldCheckIn) || null)} – ${clockLabel(str(x.oldCheckOut) || null)}`;
+      const now = `${clockLabel(str(x.newCheckIn) || str(x.oldCheckIn) || null)} – ${clockLabel(str(x.newCheckOut) || str(x.oldCheckOut) || null)}`;
+      return { id: str(x.id), action: "Times corrected", actor: str(by?.name) || "Beeliv team", at: str(x.at), previous: was, next: now, note: str(x.reason) || null };
+    });
+    // Corrections are for shifts that have started (the server re-checks the window and the HR scope).
+    return { ...row, reference: "", note: null, pendingCorrection: null, history, canRequestCorrection: row.date <= todayISO(), directCorrection: true };
   },
-  async requestCorrection() { throw new Error(NOT_CONNECTED); },
+  async requestCorrection(id, input) {
+    const row = lastRows.find((r) => r.id === id);
+    if (!row) throw new Error("Reload to see this record.");
+    const checkIn = lagosIso(row.date, input.proposedCheckIn);
+    const checkOut = lagosIso(row.date, input.proposedCheckOut, checkIn ?? row.checkIn);
+    await call("attendance-correct", { shiftId: id, checkIn, checkOut, reason: input.reason });
+    changed();
+    lastRows = [];
+    const fresh = await this.getAttendance(id);
+    if (!fresh) throw new Error("Reload to see this record.");
+    return fresh;
+  },
 
   async getSchedule(q) {
     const { facets } = await outlets();

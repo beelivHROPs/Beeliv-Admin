@@ -423,7 +423,7 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
               {done.length} of {s.training.length} completed
             </p>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-(--ap-line-2)" aria-hidden="true">
-              <span className={`block h-full rounded-full ${notYet.length ? "bg-[#c98a1b]" : "bg-[#8b2252]"}`} style={{ width: `${Math.round(pct * 100)}%` }} />
+              <span className={`block h-full rounded-full ${notYet.length ? "bg-[#c98a1b]" : "bg-(--admin-fill,var(--admin-primary))"}`} style={{ width: `${Math.round(pct * 100)}%` }} />
             </span>
           </div>
           <PillRow

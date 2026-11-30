@@ -26,7 +26,14 @@ export function NotificationList({
   emptyText,
   wide = false,
   tiles = false,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: {
+  /** Live apps: older items exist on the server. "Show more" then asks for them (onLoadMore) once the local list is all shown. */
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   /** Icon direction B tiles on the cards (Applicant and Staff only). */
   tiles?: boolean;
   items: SharedNotification[];
@@ -120,6 +127,10 @@ export function NotificationList({
           {list.length > shown ? (
             <button type="button" onClick={() => setShown((s) => s + STEP)} className="mx-auto inline-flex min-h-11 items-center rounded-full bg-(--ap-surface,#fff) px-5 text-[15px] font-bold text-(--ap-ink) shadow-[inset_0_0_0_1.5px_var(--ap-line)]">
               Show more ({list.length - shown})
+            </button>
+          ) : hasMore && onLoadMore && filter === "all" ? (
+            <button type="button" onClick={() => { setShown((s) => s + STEP); onLoadMore(); }} disabled={loadingMore} aria-busy={loadingMore} className="mx-auto inline-flex min-h-11 items-center rounded-full bg-(--ap-surface,#fff) px-5 text-[15px] font-bold text-(--ap-ink) shadow-[inset_0_0_0_1.5px_var(--ap-line)] disabled:opacity-60">
+              Show more
             </button>
           ) : null}
         </>

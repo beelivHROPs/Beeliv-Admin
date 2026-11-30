@@ -182,7 +182,7 @@ function Needs({ summary, className = "" }: { summary: HomeSummary | null; class
 }
 function PhoneMetric({ keyName, value, colour }: { keyName: HomeMetricKey; value?: HomeMetric; colour?: "rose" | "lilac" }) {
   const t = HOME_METRICS.find(m => m.key === keyName)!;
-  const style = colour ? { background: colour === "rose" ? "linear-gradient(135deg, #f0a9c9, #c24a86)" : "linear-gradient(135deg, #cdbff7, #9886ea)", color: colour === "rose" ? "#3a0f26" : "#251552", boxShadow: colour === "rose" ? "0 12px 24px rgba(194,74,134,.3)" : "0 12px 24px rgba(152,134,234,.3)" } : undefined;
+  const style = colour ? { background: colour === "rose" ? "var(--admin-rose-card)" : "linear-gradient(135deg, #cdbff7, #9886ea)", color: colour === "rose" ? "var(--admin-rose-ink)" : "#251552", boxShadow: colour === "rose" ? "0 12px 24px var(--admin-rose-glow)" : "0 12px 24px rgba(152,134,234,.3)" } : undefined;
   return <Link href={t.href} className="block min-w-0"><div className={`${PHONE_CARD} flex h-full min-h-[116px] flex-col p-4 ${colour ? "" : "text-(--ap-ink)"}`} style={style}><p className="flex items-center justify-between gap-1 text-[13.5px] font-bold"><span>{t.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" /></p><b className="mt-auto pt-3 text-[36px] leading-none font-extrabold tabular-nums">{homeMetricText(value)}</b><span className="mt-1.5 text-[12px] font-semibold">{homeMetricNote(value)}</span></div></Link>;
 }
 function RecentInvitations({ items, loading, className = "" }: { items: InvitationListItem[] | null; loading: boolean; className?: string }) {

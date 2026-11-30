@@ -103,7 +103,7 @@ export function ListTabs<K extends string>({ label, tabs, value, onChange }: { l
             type="button"
             aria-pressed={on}
             onClick={() => onChange(t.key)}
-            className={`ap-hit inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors min-[768px]:h-9 min-[768px]:px-4 min-[768px]:py-0 max-[767px]:min-h-10 max-[767px]:border-0 max-[767px]:px-4 max-[767px]:py-1 max-[767px]:text-[14px] max-[767px]:font-bold ${on ? "border-(--ap-violet) bg-(--ap-violet) text-white ad-grad max-[767px]:shadow-[0_8px_18px_rgba(139,34,82,.28)]" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2) max-[767px]:bg-(--ap-surface) max-[767px]:shadow-[0_4px_12px_rgba(60,30,80,.06)]"}`}
+            className={`ap-hit inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors min-[768px]:h-9 min-[768px]:px-4 min-[768px]:py-0 max-[767px]:min-h-10 max-[767px]:border-0 max-[767px]:px-4 max-[767px]:py-1 max-[767px]:text-[14px] max-[767px]:font-bold ${on ? "border-(--ap-violet) bg-(--ap-violet) text-white ad-grad max-[767px]:shadow-[0_8px_18px_rgba(var(--admin-rgb),.28)]" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2) max-[767px]:bg-(--ap-surface) max-[767px]:shadow-[0_4px_12px_rgba(60,30,80,.06)]"}`}
           >
             {t.label}
             {t.count !== undefined ? <span className="tabular-nums">{t.count}</span> : null}
@@ -507,7 +507,7 @@ export function FilterSheet({ open, id, active, resultCount, onClear, onClose, c
           >
             <div className="pt-1 pb-6">{children}</div>
             <div className="sticky bottom-0 z-10 -mx-[18px] flex items-center gap-2.5 bg-(--ap-surface) px-[18px] pt-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))]">
-              <button type="button" onClick={onClose} className="inline-flex h-14 flex-1 items-center justify-center rounded-full ad-grad text-[16px] font-bold text-white shadow-[0_12px_24px_rgba(139,34,82,.32)]">
+              <button type="button" onClick={onClose} className="inline-flex h-14 flex-1 items-center justify-center rounded-full ad-grad text-[16px] font-bold text-white shadow-[0_12px_24px_rgba(var(--admin-rgb),.32)]">
                 {showLabel}
               </button>
             </div>

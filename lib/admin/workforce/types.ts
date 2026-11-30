@@ -77,6 +77,9 @@ export interface AttendanceRow {
   flags: AttendanceFlag[];
   /** Live: the reason given when checking out before the shift ended (shift-checkout-early.sql). */
   earlyReason?: string | null;
+  /** Live: HR corrected the times (attendance-corrections.sql); the latest correction. */
+  corrected?: boolean;
+  lastCorrection?: { by: string; at: ISODateTime; reason: string } | null;
 }
 
 export type AttendanceTab = "all" | "present" | "late" | "absent" | "on-leave" | "corrections";
@@ -129,6 +132,8 @@ export interface AttendanceDetail extends AttendanceRow {
   history: HistoryEntry[];
   /** Backend-authored: whether this user may ask for a correction (who may needs Beeliv confirmation). */
   canRequestCorrection: boolean;
+  /** Live: a correction changes the times straight away (HR corrects; nobody else approves it). */
+  directCorrection?: boolean;
 }
 
 export interface CorrectionInput {

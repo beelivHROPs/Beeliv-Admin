@@ -139,3 +139,104 @@ html.admin-role-ops[data-admin-theme="dark"] .ap-btn-s:hover:not(:disabled) {
     border-radius: 12px;
   }
 }
+
+/* ---------- Role-following helpers (2026-11-29) ----------
+   app/admin/admin.css now routes its former literal HR colours (action gradients, rgba glows/rings, phone
+   action washes, progress tracks, chart ramp, person-face rose) through these tokens. Ops values below are
+   DERIVED from Midnight Aubergine and need design sign-off. */
+html.admin-role-ops,
+html.admin-role-ops .admin-role-hr {
+  --admin-accent: #6d4fa3;
+  --admin-rgb: 49, 32, 79;
+  --admin-wash: #efeaf6;
+  --admin-track: #e9e4f1;
+  --admin-face: #7a62a8;
+  --admin-hero-to: #eee9f6;
+  --admin-pic-to: #191126;
+  --admin-cover: linear-gradient(160deg, #cdbfe6, #e3dcee);
+  --admin-chart-1: #31204f;
+  --admin-chart-2: #6d4fa3;
+  --admin-chart-3: #a48bd0;
+  --admin-chart-4: #cdbfe6;
+  --admin-rose-card: linear-gradient(135deg, #e3dcee, #a48bd0);
+  --admin-rose-ink: #191126;
+  --admin-rose-glow: rgba(109, 79, 163, 0.3);
+}
+html.admin-role-ops[data-admin-theme="dark"] .applicant-shell {
+  --admin-wash: #231a33;
+  --admin-track: #2b2338;
+}
+
+/* Literal HR tints in admin.css that are not worth a token (light). */
+html.admin-role-ops .admin-theme .ap-sidebar .ap-switch-sm[data-on] {
+  background: #a48bd0;
+}
+html.admin-role-ops .admin-theme {
+  --cal-gold-ink: #191126;
+}
+html.admin-role-ops[data-admin-theme="dark"] .admin-theme {
+  --cal-gold-ink: #120c1c;
+}
+html.admin-role-ops.admin-app .applicant-shell [role="status"][class*="ap-warn-bg"] {
+  background: #f5f2f9;
+}
+html.admin-role-ops[data-admin-theme="dark"].admin-app .applicant-shell [role="status"][class*="ap-warn-bg"] {
+  background: #231a33;
+}
+html.admin-role-ops .ad-job-photo {
+  background: linear-gradient(135deg, #3b2861 0%, #231738 60%, #120c1c 100%);
+}
+html.admin-role-ops .admin-theme [data-av="5"] {
+  background: #9a86c4 !important;
+}
+/* Shared day timeline (components/shared/schedule/schedule.css): the halo behind the selected day. */
+html.admin-role-ops .dt {
+  --dt-rail: #e3deea;
+  --dt-halo: #ebe5f3;
+}
+html.admin-role-ops[data-admin-theme="dark"] .dt {
+  --dt-rail: var(--ap-line, #2b2338);
+  --dt-halo: rgba(109, 79, 163, 0.28);
+}
+
+/* Dark: plain-button / menu hover was a wine-mauve (#3e2a33). */
+html.admin-role-ops[data-admin-theme="dark"] .applicant-shell :is([class*="hover:bg-(--ap-line-2)"], [class*="hover:bg-(--ap-tint"], [class*="hover:bg-(--ap-lilac)"]):hover:not(:disabled),
+html.admin-role-ops[data-admin-theme="dark"] .applicant-shell [role="menuitem"]:hover,
+html.admin-role-ops[data-admin-theme="dark"] .applicant-shell [role="option"]:hover {
+  background-color: #33284a !important;
+  color: #f1eef6;
+}
+html.admin-role-ops[data-admin-theme="dark"] .ps-nophoto {
+  background: radial-gradient(circle at 50% 38%, #2e2440 0%, #17121f 70%) !important;
+  box-shadow: inset 0 0 0 1px #3a2f4d;
+}
+html.admin-role-ops[data-admin-theme="dark"] .ps-nophoto p {
+  color: #d6d0e0 !important;
+}
+
+/* Phone Home (calm.css) uses a pink wash for its tiles; Ops gets the aubergine wash. */
+@media (max-width: 767px) {
+  html.admin-role-ops:not([data-admin-theme="dark"]) .calm-home {
+    --ap-tint: #f0ecf6;
+    --ap-tint-soft: #f7f5fa;
+  }
+  html.admin-role-ops[data-admin-theme="dark"] .pd-cover {
+    background: linear-gradient(160deg, #2e2440, #1f1830);
+  }
+}
+
+/* Desktop "Searching" spinner (components/shared/search/search-card.css) is a data URL with the HR colour baked in. */
+@media (min-width: 768px) {
+  html.admin-role-ops [data-search-scope]:has([data-search-busy="true"])::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='9' stroke='%2331204f' stroke-opacity='.2' stroke-width='3'/%3E%3Cpath d='M21 12a9 9 0 0 0-9-9' stroke='%2331204f' stroke-width='3' stroke-linecap='round'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+  }
+  html.admin-role-ops[data-admin-theme="dark"] [data-search-scope]:has([data-search-busy="true"])::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='9' stroke='%23cdbdf0' stroke-opacity='.2' stroke-width='3'/%3E%3Cpath d='M21 12a9 9 0 0 0-9-9' stroke='%23cdbdf0' stroke-width='3' stroke-linecap='round'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+  }
+}
+
+/* Shared Staff state cards read --staff-fill (admin.css points it at --admin-primary). In Ops dark the primary is
+   too dark on the dark surface, so use the dark fill instead. */
+html.admin-role-ops[data-admin-theme="dark"].admin-app .applicant-shell {
+  --staff-fill: var(--admin-fill);
+}

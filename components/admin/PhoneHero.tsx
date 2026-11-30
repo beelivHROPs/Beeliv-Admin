@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 
 export type HeroSegment = { key: string; label: string; value: number; color?: string };
-const COLORS = ["#c24a86", "#e0a15a", "#5fa58a", "#9886ea", "#8b2252", "#c9b8f1"];
+const COLORS = ["var(--admin-chart-2)", "#e0a15a", "#5fa58a", "#9886ea", "var(--admin-chart-1)", "#c9b8f1"];
 
 /** Small segmented control (1W / 1M / 1Y style) for the hero's right corner. */
 export function HeroRange<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -21,7 +21,7 @@ export function HeroRange<T extends string>({ label, options, value, onChange }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)} className={`inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-bold ${on ? "ad-grad shadow-[0_4px_10px_rgba(139,34,82,.25)]" : "text-(--ap-muted)"}`}>
+          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)} className={`inline-flex min-h-8 items-center rounded-full px-3 text-[13px] font-bold ${on ? "ad-grad shadow-[0_4px_10px_rgba(var(--admin-rgb),.25)]" : "text-(--ap-muted)"}`}>
             {o.label}
           </button>
         );
@@ -34,7 +34,7 @@ export function PhoneHero({ hero, figure, unit, line, segments, side, action, ch
   const shown = (segments ?? []).filter((s) => s.value > 0);
   const total = shown.reduce((a, s) => a + s.value, 0);
   return (
-    <section aria-label={hero} className="mb-3 rounded-[26px] bg-linear-to-br from-(--ap-surface) to-(--ap-hero-to,var(--ap-tint)) px-4 pt-4 pb-3 shadow-[0_10px_28px_rgba(139,34,82,.10)] min-[768px]:hidden">
+    <section aria-label={hero} className="mb-3 rounded-[26px] bg-linear-to-br from-(--ap-surface) to-(--ap-hero-to,var(--ap-tint)) px-4 pt-4 pb-3 shadow-[0_10px_28px_rgba(var(--admin-rgb),.10)] min-[768px]:hidden">
       <div className="flex min-h-8 items-center">
         <p className="m-0 text-[13px] font-bold tracking-[.08em] text-(--ap-violet) uppercase">{hero}</p>
         {action}

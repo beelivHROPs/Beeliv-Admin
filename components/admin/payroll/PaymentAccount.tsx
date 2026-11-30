@@ -39,7 +39,7 @@ export function PaymentAccountCard() {
   const set = !!s.accountNumber;
   return (
     <>
-      <section aria-label="Payment account" className="ap-card mt-5 flex items-center gap-3.5 rounded-2xl px-4 py-3 max-[620px]:flex-wrap">
+      <section id="account" aria-label="Payment account" className="ap-card mt-5 flex scroll-mt-24 items-center gap-3.5 rounded-2xl px-4 py-3 max-[620px]:flex-wrap">
         <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ap-tint-soft) text-(--ap-violet)">
           <Wallet className="size-5" />
         </span>

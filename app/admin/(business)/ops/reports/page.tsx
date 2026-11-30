@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { OpsReportsHub } from "@/components/admin/ops/opsreports/OpsReportsHub";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Company reports" };
-
-export default function OpsReportsPage() {
-  return <OpsReportsHub />;
+/** Merged into the HR Reports page (one Ops sidebar, project lead 2026-11-29). Old links keep working. */
+export default function OpsReportsRedirect() {
+  redirect("/admin/reports");
 }

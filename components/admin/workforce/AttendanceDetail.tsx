@@ -92,12 +92,12 @@ export function AttendanceDetail({ id }: { id: string }) {
             <div className="flex flex-col gap-2.5">
               {d.canRequestCorrection ? (
                 <button type="button" onClick={() => setSheet(true)} className="ap-btn ap-btn-p h-11 text-white!">
-                  <Pencil className="size-4" aria-hidden="true" /> Request a correction
+                  <Pencil className="size-4" aria-hidden="true" /> {d.directCorrection ? "Correct times" : "Request a correction"}
                 </button>
               ) : (
                 <p className="text-[14px] text-(--ap-muted)">{d.pendingCorrection ? "A correction is already waiting on this record." : "No actions are available for this record."}</p>
               )}
-              <p className="text-[13px] text-(--ap-muted)">Who may correct attendance needs Beeliv confirmation.</p>
+              {d.directCorrection ? null : <p className="text-[13px] text-(--ap-muted)">Who may correct attendance needs Beeliv confirmation.</p>}
             </div>
           </section>
 
@@ -133,16 +133,16 @@ export function AttendanceDetail({ id }: { id: string }) {
           onDone={(fresh) => {
             live.setData(fresh);
             setSheet(false);
-            setNotice({ kind: "ok", text: "The correction request was recorded in the history." });
+            setNotice({ kind: "ok", text: fresh.directCorrection ? "Times corrected. The change is in the history." : "The correction request was recorded in the history." });
           }}
-          onFailed={() => setNotice({ kind: "error", text: "We could not send the request. Nothing was changed. Please try again." })}
+          onFailed={(message) => setNotice({ kind: "error", text: message ?? "We could not send the request. Nothing was changed. Please try again." })}
         />
       ) : null}
     </div>
   );
 }
 
-function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose: () => void; onDone: (d: Detail) => void; onFailed: () => void }) {
+function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose: () => void; onDone: (d: Detail) => void; onFailed: (message?: string) => void }) {
   const uid = useId();
   const [inTime, setIn] = useState("");
   const [outTime, setOut] = useState("");
@@ -153,7 +153,7 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
   const errors: { time?: string; reason?: string } = {};
   if (!inTime && !outTime) errors.time = "Enter the check-in time, the check-out time, or both.";
   if (inTime && outTime && outTime <= inTime) errors.time = "Check-out must be after check-in.";
-  if (!reason.trim()) errors.reason = "A reason is required.";
+  if (reason.trim().length < 3) errors.reason = "A reason is required (at least 3 characters).";
   const show = (k: "time" | "reason") => (tried ? errors[k] : undefined);
 
   async function submit() {
@@ -161,17 +161,17 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
     if (errors.time || errors.reason) return;
     const ok = await confirmAction({
       tone: "caution",
-      title: `Request a correction for ${d.staff.name}?`,
-      description: "The request is recorded; the attendance times do not change until it is processed.",
+      title: d.directCorrection ? `Correct ${d.staff.name}'s times?` : `Request a correction for ${d.staff.name}?`,
+      description: d.directCorrection ? "The attendance times change straight away. Staff and the client see it marked as corrected." : "The request is recorded; the attendance times do not change until it is processed.",
       points: ["Your reason is written to the activity history.", "Your name and the time are recorded."],
-      confirmLabel: "Send request",
+      confirmLabel: d.directCorrection ? "Correct times" : "Send request",
     });
     if (!ok) return;
     setBusy(true);
     try {
       onDone(await requestCorrection(d.id, { reason: reason.trim(), proposedCheckIn: inTime, proposedCheckOut: outTime }));
-    } catch {
-      onFailed();
+    } catch (e) {
+      onFailed(d.directCorrection && e instanceof Error ? `${e.message} Nothing was changed.` : undefined);
       onClose();
     } finally {
       setBusy(false);
@@ -180,8 +180,8 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
 
   return (
     <Sheet
-      title="Request a correction"
-      description="Say what the times should be and why. This does not change the record by itself."
+      title={d.directCorrection ? "Correct the times" : "Request a correction"}
+      description={d.directCorrection ? "Enter the right time (or both) and why. Leave a time empty to keep it." : "Say what the times should be and why. This does not change the record by itself."}
       busy={busy}
       onClose={onClose}
       footer={
@@ -190,7 +190,7 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
             Cancel
           </button>
           <button type="button" disabled={busy} onClick={() => void submit()} className={`ap-btn ap-btn-p text-white! ${SHEET_BTN}`}>
-            {busy ? "Sending..." : "Continue"}
+            {busy ? "Saving..." : "Continue"}
           </button>
         </>
       }
@@ -215,7 +215,7 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
           <label htmlFor={`${uid}-r`} className={LABEL}>
             Reason
           </label>
-          <textarea id={`${uid}-r`} autoFocus className="ap-input" rows={4} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} aria-invalid={!!show("reason")} />
+          <textarea id={`${uid}-r`} autoFocus className="ap-input" rows={4} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} aria-invalid={!!show("reason")} />
           <FieldError>{show("reason")}</FieldError>
           <p className="mt-1.5 text-[13px] text-(--ap-muted)">Required. Recorded in the history with your name and the time.</p>
         </div>

@@ -26,7 +26,7 @@ import { DANGER_BTN, HistoryList, Sheet, SHEET_BTN, range, staffHref, stamp } fr
 type Tab = "all" | "conflicts" | "unpublished";
 
 const STATE_LABEL: Record<ShiftState, string | null> = { published: null, draft: "Draft", changed: "Changed", removing: "Removing" };
-const GRAD = { color: "#fff", backgroundImage: "linear-gradient(135deg,#8b2252,#c24a86)", boxShadow: "0 10px 20px rgba(139,34,82,.28)" } as const;
+const GRAD = { color: "#fff", backgroundImage: "linear-gradient(135deg,var(--admin-primary),var(--admin-accent))", boxShadow: "0 10px 20px rgba(var(--admin-rgb),.28)" } as const;
 const ROUND = "flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-surface) text-(--ap-ink) shadow-[0_3px_10px_rgba(60,30,80,.08)] active:scale-95";
 
 /** ONE status pill: Conflict (rose) > unpublished state (sand) > Covered (mint). "Open" needs an unassigned-shift concept the data does not have. */
@@ -38,7 +38,7 @@ function statusOf(s: ShiftRow): { label: string; kind: "ok" | "wait" | "bad" } {
 
 function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={`inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-left text-[15px] font-semibold ${on ? "text-white shadow-[0_8px_18px_rgba(139,34,82,.28)]" : "border border-(--ap-line) bg-(--ap-surface) text-(--ap-ink)"}`} style={on ? { backgroundImage: "linear-gradient(135deg,#8b2252,#c24a86)" } : undefined}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={`inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-left text-[15px] font-semibold ${on ? "text-white shadow-[0_8px_18px_rgba(var(--admin-rgb),.28)]" : "border border-(--ap-line) bg-(--ap-surface) text-(--ap-ink)"}`} style={on ? { backgroundImage: "linear-gradient(135deg,var(--admin-primary),var(--admin-accent))" } : undefined}>
       {children}
     </button>
   );
@@ -189,7 +189,7 @@ export function PhoneScheduling({
         </button>
       ) : null}
 
-      <button type="button" onClick={() => setWeekSheet(true)} className="mx-auto mt-3 flex min-h-11 items-center px-4 text-[14px] font-bold text-[#8b2252] dark:text-(--ap-violet)">
+      <button type="button" onClick={() => setWeekSheet(true)} className="mx-auto mt-3 flex min-h-11 items-center px-4 text-[14px] font-bold text-(--admin-primary) dark:text-(--ap-violet)">
         Week options{roster.unpublishedCount > 0 ? ` · ${roster.unpublishedCount} unpublished` : ""}
       </button>
 
@@ -273,7 +273,7 @@ export function PhoneScheduling({
               ))}
             </ul>
           ) : null}
-          <Link href={staffHref(open.staff.id)} className="mt-4 inline-flex min-h-11 items-center text-[15px] font-bold text-[#8b2252] dark:text-(--ap-violet)">
+          <Link href={staffHref(open.staff.id)} className="mt-4 inline-flex min-h-11 items-center text-[15px] font-bold text-(--admin-primary) dark:text-(--ap-violet)">
             Open staff profile
           </Link>
         </Sheet>
