@@ -13,7 +13,7 @@ export interface DeskPill {
 
 export function DeskPills({ label, pills, className = "" }: { label: string; pills: DeskPill[]; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={`ap-scrollbar-none mt-4 mb-6 flex flex-wrap gap-2 py-0.5 max-[767px]:hidden ${className}`}>
+    <div role="group" aria-label={label} className={`pill-row pill-row-pad mt-3 mb-5 flex gap-2 max-[767px]:hidden ${className}`}>
       {pills.map((p) => (
         <button
           key={p.key}

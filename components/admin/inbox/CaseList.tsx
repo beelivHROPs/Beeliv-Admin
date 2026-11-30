@@ -128,7 +128,7 @@ export function CaseToolbar({ filters, onChange, counts, prefs, onPrefs }: { fil
           </button>
       </div>
       <div className="flex items-center gap-1.5">
-        <div role="group" aria-label="Case view" className="ap-scrollbar-none flex min-w-0 flex-1 gap-1.5 overflow-x-auto min-[768px]:flex-wrap min-[768px]:gap-2 min-[768px]:overflow-visible">
+        <div role="group" aria-label="Case view" className="pill-row flex flex-1 gap-1.5 py-1 min-[768px]:gap-2">
           {VIEWS.map((v) => {
             const on = filters.view === v.key;
             const n = counts[v.key];

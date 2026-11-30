@@ -344,7 +344,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Staff sections" className="mb-6 flex flex-wrap gap-2">
+            <div role="tablist" aria-label="Staff sections" className="pill-row pill-row-pad mb-5 flex gap-2">
               {tabs.map((t) => {
                 const on = t.key === tab;
                 const count = t.key === "warnings" && s.warnings.length > 0 ? s.warnings.length : null;

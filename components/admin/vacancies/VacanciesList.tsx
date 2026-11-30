@@ -270,7 +270,7 @@ export function VacanciesList() {
           </div>
         </form>
 
-        <div role="group" aria-label="Jobs by status" className="ad-jobs-quick ap-scrollbar-none">
+        <div role="group" aria-label="Jobs by status" className="ad-jobs-quick pill-row">
           <small>Quick:</small>
           {TAB_ORDER.map((t) => {
             const on = query.tab === t;

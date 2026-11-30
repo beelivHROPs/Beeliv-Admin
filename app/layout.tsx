@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/toast";
+import { PillScroll } from "@/components/shared/PillScroll";
 import { ScrollToTop } from "@/components/shared/ScrollToTop";
 import { ScrollDebug } from "@/components/shared/ScrollDebug";
 import { isProductionEnv } from "@/lib/env/sample-data";
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <ScrollToTop />
+        <PillScroll />
         <AuthLiveProvider live={authMode() === "live"}>{children}</AuthLiveProvider>
         <Toaster />
         {isProductionEnv() || process.env.NODE_ENV === "production" ? null : <ScrollDebug />}

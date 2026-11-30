@@ -94,7 +94,7 @@ export interface ListTab<K extends string> {
 
 export function ListTabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: ListTab<K>[]; value: K; onChange: (k: K) => void }) {
   return (
-    <div role="group" aria-label={label} className="ad-quick ap-scrollbar-none mb-3 flex flex-wrap gap-2 min-[768px]:mb-4 min-[768px]:gap-x-2 min-[768px]:gap-y-2 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+    <div role="group" aria-label={label} className="ad-quick pill-row mb-3 flex gap-2 min-[768px]:mb-4 min-[768px]:py-1 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
       <small className="ad-quick-label">Quick:</small>
       {tabs.map((t) => {
         const on = t.key === value;

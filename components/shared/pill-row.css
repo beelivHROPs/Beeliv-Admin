@@ -1,0 +1,33 @@
+/* Tabs and filter pills stay on ONE line and scroll sideways (project lead, 2026-11-30). Wheel support: PillScroll.tsx. */
+@property --pill-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --pill-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.pill-row {
+  flex-wrap: nowrap !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+/* Room for the focus ring, which a scrolling row would otherwise clip. */
+.pill-row-pad { padding: 4px; margin-inline: -4px; max-width: calc(100% + 8px); }
+.pill-row::-webkit-scrollbar { display: none; }
+.pill-row > * { flex-shrink: 0; }
+
+/* The edge fades only while there is more to see (no effect on a row that fits). */
+@supports (animation-timeline: scroll(self inline)) {
+  .pill-row {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--pill-l), #000 calc(100% - var(--pill-r)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--pill-l), #000 calc(100% - var(--pill-r)), transparent);
+    animation: pill-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes pill-fade {
+    0% { --pill-l: 0px; --pill-r: 32px; }
+    12% { --pill-l: 32px; --pill-r: 32px; }
+    88% { --pill-l: 32px; --pill-r: 32px; }
+    100% { --pill-l: 32px; --pill-r: 0px; }
+  }
+}

@@ -194,7 +194,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
           <div className="min-w-0">
             {/* Tabs: wrapping pills from tablet up, a dropdown on phones. */}
             <div className="mb-4 max-[767px]:mb-3">
-              <div role="tablist" aria-label="Applicant sections" className="hidden flex-wrap gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
+              <div role="tablist" aria-label="Applicant sections" className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
                 {TABS.map((t) => {
                   const on = t.key === tab;
                   return (
