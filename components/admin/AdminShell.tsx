@@ -35,17 +35,20 @@ import { PROTOTYPE_MODES, setPrototypeMode, usePrototypeMode } from "@/lib/admin
 import { useAdminSession, useNavCounts, useNotifications } from "@/lib/admin/hooks";
 import { ADMIN_NOTIFICATIONS_HREF } from "@/lib/admin/links";
 import { setSidebarCollapsed, useSidebarCollapsed } from "@/lib/admin/sidebar";
-import type { AdminNotification, AdminSession, NavCounts } from "@/lib/admin/types";
+import type { AdminNotification, AdminSession } from "@/lib/admin/types";
 import { AdminAvatar } from "./AdminAvatar";
 import { AdminThemeFlag } from "./AdminThemeFlag";
 import { playAdminSound, stopRingtone, useRinging } from "@/lib/admin/sound";
 import { adminKindOf, fromAdmin } from "@/lib/notifications/adapters";
+import { useLiveNotifications } from "@/lib/notifications/live";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { soundForKinds } from "@/lib/notifications/catalog";
 import { InviteSheet } from "@/components/admin/team-access/InviteSheets";
 import type { InvitationKind } from "@/lib/admin/team-access/types";
 import { HOME_RECIPES, homeRoleFor } from "./overview/home-recipes";
-import { ADMIN_ROLE_CLASS, administrationItemsFor, HR_NAV_ITEMS, OPS_NAV_ITEMS, isNavActive, MOBILE_PRIMARY_HREFS, navGroupsFor, activeNavItem, activeNavChild, isOpsInHrWorkspace, OPS_IN_HR_NAV, visibleNavChildren, type AdminNavChild, type AdminNavGroup, type AdminNavItem } from "./nav";
+import { ADMIN_ROLE_CLASS, administrationItemsFor, HR_NAV_ITEMS, OPS_COMMAND_ITEMS, OPS_PAYMENT_ACCOUNT, isNavActive, MOBILE_PRIMARY_HREFS, navGroupsFor, activeNavItem, activeNavChild, visibleNavChildren, type AdminNavChild, type AdminNavGroup, type AdminNavItem, type ShellNavCounts } from "./nav";
+import { useOpsSummary } from "@/lib/admin/ops/hooks";
+import { clientsWithoutHr, useHrCoverage } from "@/lib/admin/ops/hr-coverage";
 import { canOpenRoute, isRestrictedRoute, useAccessRole } from "@/lib/admin/role-access";
 import { Can } from "./Can";
 import { PilotNotice } from "@/components/shared/PilotNotice";
@@ -130,14 +133,22 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // Phone More sheet: role-allowed items, minus what this role's Home recipe hides; Operations also gets its own screens.
   const homeRecipe = HOME_RECIPES[homeRoleFor(useAdminIdentity(), hrSession?.hrLevel)];
   const adminItems = pilotFilter(administrationItemsFor(navRole), pilot).filter((i) => !homeRecipe.moreHide.some((p) => i.href === p || i.href.startsWith(`${p}/`)));
-  const opsItems = navRole === "operations" ? pilotFilter(OPS_NAV_ITEMS.filter((i) => i.href !== "/admin"), pilot) : [];
-  // Notifications and menu badges still come from sample data: blank on a live deployment (no fake counts or chimes).
+  // Operations: the Command screens plus the Payment account (the rest of its menu is the HR menu, shown in the groups below).
+  const opsItems = navRole === "operations" ? pilotFilter([...OPS_COMMAND_ITEMS, OPS_PAYMENT_ACCOUNT], pilot) : [];
+  // Live: the real bell (docs/contracts/notifications.sql). Prototype: sample notifications. Menu badges stay sample-only.
   const sampleNotes = useNotifications().data;
   const sampleCounts = useNavCounts().data;
-  const notes = useMemo(() => (authLive ? [] : sampleNotes), [authLive, sampleNotes]);
+  const liveBell = useLiveNotifications("admin", authLive);
+  const notes = useMemo<AdminNotification[] | null | undefined>(
+    () =>
+      authLive
+        ? liveBell.items.map((n) => ({ id: n.id, kind: n.kind, title: n.title, message: n.body, createdAt: n.createdAt, read: n.readAt !== null, href: n.href ?? ADMIN_NOTIFICATIONS_HREF }))
+        : sampleNotes,
+    [authLive, liveBell.items, sampleNotes],
+  );
   const navCounts = authLive ? undefined : sampleCounts;
   const collapsed = useSidebarCollapsed();
-  const unread = (notes ?? []).filter((n) => !n.read).length;
+  const unread = authLive ? liveBell.unread : (notes ?? []).filter((n) => !n.read).length;
   // Soft chimes when something new arrives (never on first load).
   const prevUnread = useRef<number | null>(null);
   const prevInbox = useRef<number | null>(null);
@@ -172,7 +183,16 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     if (prevInbox.current !== null && inboxCount > prevInbox.current) playMessage();
     prevInbox.current = inboxCount;
   }, [inboxCount]);
-  const counts: NavCounts = navCounts ?? { inbox: 0, documentation: 0 };
+  // Operations badges: approvals waiting (sample only; there is no live approvals source yet) and clients with no HR in
+  // charge (live: hr_coverage_list; prototype: the in-memory sample).
+  const isOps = navRole === "operations";
+  const opsSummary = useOpsSummary().data;
+  const coverage = useHrCoverage(isOps).data;
+  const counts: ShellNavCounts = {
+    ...(navCounts ?? { inbox: 0, documentation: 0 }),
+    approvals: isOps && !authLive && opsSummary ? opsSummary.waitingSelections + opsSummary.waitingOffers : 0,
+    hrCoverage: isOps ? clientsWithoutHr(coverage) : 0,
+  };
   // An open Inbox conversation is a full-screen chat on phones: no top bar, no bottom nav, no page scroll.
   const chat = /^\/admin\/inbox\/[^/]+\/?$/.test(pathname);
 
@@ -181,7 +201,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // A phone sheet is tied to the page it was opened on: any navigation closes it.
   const [sheet, setSheet] = useState<{ at: string; kind: "admin" | "add" } | null>(null);
   const openSheet = (kind: "admin" | "add") => setSheet({ at: pathname, kind });
-  const navGroups = withVisibleChildren(pilotFilterGroups(isOpsInHrWorkspace(navRole, pathname) ? OPS_IN_HR_NAV : navGroupsFor(navRole), pilot), authLive, pilot, navRole);
+  // One menu per role that never swaps (Operations: Command + the HR menu + Setup, components/admin/nav.ts).
+  const navGroups = withVisibleChildren(pilotFilterGroups(navGroupsFor(navRole), pilot), authLive, pilot, navRole);
   // Phone More sheet: the People dropdown pages (same filtering as the sidebar).
   const peopleChildren = navGroups.flatMap((g) => g.items).find((i) => i.href === "/admin/people")?.children ?? [];
   // Phone More sheet: the Recruitment dropdown pages other than Jobs (Jobs is on the bottom bar).
@@ -221,7 +242,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {chat ? null : <MobileBottomNav pathname={pathname} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
+        {chat ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
         <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} />
         <ConfirmHost />
       </div>
@@ -357,7 +378,7 @@ function useGroupOpen() {
   return { open, toggle, set };
 }
 
-function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathname: string; counts: NavCounts; collapsed: boolean; session: AdminSession | null; role: "hr" | "ops"; groups: AdminNavGroup[] }) {
+function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathname: string; counts: ShellNavCounts; collapsed: boolean; session: AdminSession | null; role: "hr" | "ops"; groups: AdminNavGroup[] }) {
   const fullName = session ? `${session.user.firstName} ${session.user.lastName}` : role === "ops" ? "Operations" : "HR";
   const { open, toggle, set } = useGroupOpen();
   return (
@@ -368,7 +389,7 @@ function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathn
       aria-label="Admin navigation"
     >
       <div className="flex items-center justify-between gap-2 px-3 pb-4">
-        <Link href="/admin" aria-label="Beeliv Admin home" className="flex min-w-0 items-center gap-2.5">
+        <Link href={role === "ops" ? "/admin/ops" : "/admin"} aria-label="Beeliv Admin home" className="flex min-w-0 items-center gap-2.5">
           <Image src="/images/beeliv-logo-white.png" alt="Beeliv Hospitality" width={517} height={540} priority className="h-[46px] w-auto" />
           <span className="ad-rail-hide leading-tight">
             <b className="ap-serif block text-[18px] text-white">{role === "ops" ? "Beeliv Operations" : "Beeliv HR"}</b>
@@ -481,7 +502,7 @@ function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathn
  * Icon-only rail (collapsed, or tablet width): there is no room for a list, so the row is a link to the first child,
  * shown active on any child page (the shell has no flyout pattern).
  */
-function NavDropdown({ item, items, pathname, counts, stored, onSet }: { item: AdminNavItem; items: AdminNavChild[]; pathname: string; counts: NavCounts; stored: boolean | undefined; onSet: (v: boolean | undefined) => void }) {
+function NavDropdown({ item, items, pathname, counts, stored, onSet }: { item: AdminNavItem; items: AdminNavChild[]; pathname: string; counts: ShellNavCounts; stored: boolean | undefined; onSet: (v: boolean | undefined) => void }) {
   const listId = useId();
   const parentActive = isNavActive(pathname, item.href);
   const activeChild = parentActive ? activeNavChild(pathname, { ...item, children: items }) : null;
@@ -712,6 +733,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/clients/payroll", "Payroll"],
   ["/admin/clients", "Clients"],
   ["/admin/ops/approvals", "Approvals"],
+  ["/admin/ops/hr-coverage", "HR coverage"],
   ["/admin/ops/staff", "Staff"],
   ["/admin/ops/assignments", "Assignments"],
   ["/admin/ops/clients", "Clients"],
@@ -779,8 +801,10 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
 const QUICK_ROW = "flex h-13 w-full items-center gap-3 rounded-[9px] px-2 text-left text-[16px] font-semibold text-(--ap-ink-2) hover:bg-(--ap-line-2)";
 
 /** Bottom bar: Home, Inbox, [Quick add], Jobs, More. People and the Administration menu live in the More sheet. */
-function MobileBottomNav({ pathname, counts, onAdd, onMore, moreActive }: { pathname: string; counts: NavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
-  const [home, inbox, jobs] = PRIMARY_ITEMS;
+function MobileBottomNav({ pathname, ops, counts, onAdd, onMore, moreActive }: { pathname: string; ops: boolean; counts: ShellNavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
+  const [hrHome, inbox, jobs] = PRIMARY_ITEMS;
+  // Operations' Home is the Ops Home.
+  const home = ops ? OPS_COMMAND_ITEMS[0] : hrHome;
   const link = (item: AdminNavItem) => (
     <BottomNavLink key={item.href} href={item.href} icon={item.icon} label={item.short ?? item.label} active={isNavActive(pathname, item.href)} count={item.countKey ? counts[item.countKey] : 0} pillId="admin-bnav-pill" />
   );
@@ -802,7 +826,7 @@ function MobileBottomNav({ pathname, counts, onAdd, onMore, moreActive }: { path
 }
 
 /** Phone sheets: Administration menu and Quick add. */
-function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren }: { sheet: "admin" | "add" | null; onClose: () => void; counts: NavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
+function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren }: { sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
   const signOut = useSignOut();
   const [invite, setInvite] = useState<InvitationKind | null>(null);
   return (
@@ -860,6 +884,7 @@ function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, p
                 <Link key={item.href} href={item.href} onClick={onClose} className={GROUP_ROW}>
                   <item.icon className="size-[19px] shrink-0 text-(--ap-violet)" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.countKey && counts[item.countKey] > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--ap-tint) px-1.5 text-[13px] font-bold text-(--ap-violet)">{counts[item.countKey]}</span> : null}
                   <ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" />
                 </Link>
               ))}

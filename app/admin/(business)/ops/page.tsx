@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { OpsHome } from "@/components/admin/ops/OpsHome";
-import { LiveDesignedHome } from "@/components/admin/overview/LiveDesignedHome";
-import { sampleDataOn } from "@/lib/env/sample-data";
+import { OpsCommandHome } from "@/components/admin/ops/home/OpsCommandHome";
 
 export const metadata: Metadata = { title: "Operations Home" };
 
+/** Ops Home (ops-home-v2 board). Live sources on a live deployment; sample data only in the local prototype (teamAccessMode()). */
 export default function OpsHomePage() {
-  return sampleDataOn() ? <OpsHome /> : <LiveDesignedHome variant="ops" />;
+  return <OpsCommandHome />;
 }

@@ -64,6 +64,14 @@ export async function workforceAdmin(action: string, input: Rec) {
     case "week-publish": return call("admin", "workforce_week_publish", { p_outlet_id: uuidOf(input.outletId), p_week_start: dateOf(input.weekStart) });
     case "week-copy": return call("admin", "workforce_week_copy", { p_outlet_id: uuidOf(input.outletId), p_week_start: dateOf(input.weekStart) });
     case "attendance": return call("admin", "workforce_attendance_list", { p_from: dateOf(input.from), p_to: dateOf(input.to) });
+    // Attendance corrections (attendance-corrections.sql): HR fixes a check-in / check-out with a reason; append-only history.
+    case "attendance-correct": {
+      const at = (v: unknown) => (v == null || v === "" ? null : typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : bad());
+      const reason = str(input.reason).trim();
+      if (reason.length < 3 || reason.length > 300) bad();
+      return call("admin", "workforce_attendance_correct", { p_shift_id: uuidOf(input.shiftId), p_check_in: at(input.checkIn), p_check_out: at(input.checkOut), p_reason: reason }, true);
+    }
+    case "attendance-corrections": return call("admin", "workforce_attendance_corrections_list", { p_shift_id: uuidOf(input.shiftId) });
     case "leave": return call("admin", "workforce_leave_list", {});
     case "leave-decide": return call("admin", "workforce_leave_decide", { p_leave_id: uuidOf(input.leaveId), p_expected_revision: intOf(input.expectedRevision, 1, 1_000_000),
       p_decision: input.decision === "approve" || input.decision === "decline" ? input.decision : bad(), p_note: str(input.note).slice(0, 1000) });
@@ -83,7 +91,8 @@ export async function workforceStaff(action: string, input: Rec) {
   switch (action) {
     case "my-shifts": return call("talent", "workforce_my_shifts", { p_from: dateOf(input.from), p_to: dateOf(input.to) });
     case "check-in": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "in" });
-    case "check-out": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "out" });
+    case "check-out": return call("talent", "workforce_check", { p_shift_id: uuidOf(input.shiftId), p_kind: "out",
+      ...(typeof input.reason === "string" && input.reason.trim() ? { p_reason: input.reason.trim().slice(0, 300) } : {}) });
     case "leave-mine": return call("talent", "workforce_leave_mine", {});
     case "leave-request": return call("talent", "workforce_leave_request", { p_type: str(input.type).slice(0, 40), p_start: dateOf(input.startDate), p_end: dateOf(input.endDate), p_reason: str(input.reason).slice(0, 1000) });
     case "leave-cancel": return call("talent", "workforce_leave_cancel", { p_leave_id: uuidOf(input.leaveId) });

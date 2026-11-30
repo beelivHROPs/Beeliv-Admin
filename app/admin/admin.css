@@ -29,6 +29,23 @@
   --admin-tint: #f3dce5;
   --admin-support: #a8386a;
   --admin-bg: #f8f7fa;
+  /* Role-following helpers for the few places that used literal HR colours (Ops overrides them in
+     components/admin/ops/ops-identity.css). Values here are the exact literals they replaced. */
+  --admin-accent: #c24a86; /* light end of the action gradient */
+  --admin-rgb: 139, 34, 82; /* primary as r, g, b for rgba() glows and rings */
+  --admin-wash: #fbe9f1; /* pale fill behind primary-coloured text (phone actions, step numbers) */
+  --admin-track: #f0e3ea; /* progress-bar track */
+  --admin-face: #c0678d; /* rose person/tone colour */
+  --admin-hero-to: #fbeaf3;
+  --admin-pic-to: #5c1237;
+  --admin-cover: linear-gradient(160deg, #e9b5cd, #c9b8f1);
+  --admin-chart-1: #8b2252;
+  --admin-chart-2: #c24a86;
+  --admin-chart-3: #e9a5c4;
+  --admin-chart-4: #f3dce5;
+  --admin-rose-card: linear-gradient(135deg, #f0a9c9, #c24a86); /* the one "rose" metric card on the phone Home */
+  --admin-rose-ink: #3a0f26;
+  --admin-rose-glow: rgba(194, 74, 134, 0.3);
 }
 
 /* Operations (Midnight Aubergine #31204F / #191126 / #F3F0F7): to be filled in when the Ops identity is built.
@@ -60,7 +77,7 @@ html.admin-app .applicant-shell {
   /* Phone bottom nav: clean white bar, primary accents. */
   --bnav-bg: #fff;
   --bnav-top: #fff;
-  --bnav-border: rgba(139, 34, 82, 0.16);
+  --bnav-border: rgba(var(--admin-rgb), 0.16);
   --bnav-fg: #6b6270;
   --bnav-fg-on: var(--admin-primary);
   --bnav-pill-bg: var(--admin-primary);
@@ -73,7 +90,7 @@ html.admin-app .applicant-shell {
 /* Hard-coded applicant purples that tokens can't reach. */
 :is(.applicant-shell.admin-theme, html.admin-app .applicant-shell) {
   & .ap-nav-pill {
-    background: linear-gradient(90deg, rgba(168, 56, 106, 0.72), rgba(139, 34, 82, 0.45));
+    background: linear-gradient(90deg, rgba(168, 56, 106, 0.72), rgba(var(--admin-rgb), 0.45));
     border-color: rgba(255, 255, 255, 0.1);
   }
   & .ap-navitem[aria-current="page"] svg {
@@ -91,10 +108,10 @@ html.admin-app .applicant-shell {
     border-color: var(--admin-primary-hover);
   }
   & .ap-btn:focus-visible {
-    box-shadow: 0 0 0 3px rgba(139, 34, 82, 0.3);
+    box-shadow: 0 0 0 3px rgba(var(--admin-rgb), 0.3);
   }
   & .ap-input:focus {
-    box-shadow: 0 0 0 3px rgba(139, 34, 82, 0.18);
+    box-shadow: 0 0 0 3px rgba(var(--admin-rgb), 0.18);
   }
   /* Skeleton tiles: tokens for the one shared shimmer (app/globals.css .bv-sk). */
   --sk-base: #ebe7ee;
@@ -439,11 +456,11 @@ html[data-admin-theme="dark"] .applicant-shell {
   --bnav-center-fg: #fff;
   --bnav-border: rgba(240, 166, 196, 0.28);
   & .ap-bnav {
-    filter: drop-shadow(0 0 12px rgba(139, 34, 82, 0.3)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 0 12px rgba(var(--admin-rgb), 0.3)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
   }
   & .ap-bnav-pill {
     background: linear-gradient(160deg, #a4306a, #7a1f47);
-    box-shadow: 0 0 18px -2px rgba(139, 34, 82, 0.6);
+    box-shadow: 0 0 18px -2px rgba(var(--admin-rgb), 0.6);
   }
   & .ap-bnav-line {
     background: #c1ac75;
@@ -766,7 +783,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
  * ====================================================================== */
 @media (max-width: 767px) {
   html.admin-app .ad-grad {
-    background-image: linear-gradient(90deg, #8b2252, #c24a86);
+    background-image: linear-gradient(90deg, var(--admin-primary), var(--admin-accent));
     color: #fff;
   }
   html.admin-app .ad-grad b {
@@ -776,7 +793,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
   html.admin-app:not([data-admin-theme="dark"]) .applicant-shell {
     --ap-surface: #fff;
     --ap-bg: #f5f1f9;
-    --ap-hero-to: #fbeaf3;
+    --ap-hero-to: var(--admin-hero-to);
   }
   html.admin-app:not([data-admin-theme="dark"]) .applicant-shell,
   html.admin-app:not([data-admin-theme="dark"]) body {
@@ -840,7 +857,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     min-width: 0;
     border: 0;
     border-radius: 24px;
-    box-shadow: 0 10px 28px rgba(139, 34, 82, 0.1);
+    box-shadow: 0 10px 28px rgba(var(--admin-rgb), 0.1);
   }
   html.admin-app [data-search-form] label {
     height: 54px;
@@ -858,7 +875,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     height: 50px;
     border: 0;
     color: var(--ap-violet);
-    box-shadow: 0 8px 20px rgba(139, 34, 82, 0.12);
+    box-shadow: 0 8px 20px rgba(var(--admin-rgb), 0.12);
   }
   html.admin-app [data-search-actions] button[title="Filters"] > span {
     top: -4px;
@@ -889,13 +906,13 @@ body:has(main [data-admin-detail]) .ap-bnav {
     background: #f5f1f9;
   }
   .pd-cover {
-    background: linear-gradient(160deg, #e9b5cd, #c9b8f1);
+    background: var(--admin-cover);
   }
   html[data-admin-theme="dark"] .pd-cover {
     background: linear-gradient(160deg, #4a2236, #33283f);
   }
   .pd-pic {
-    background: linear-gradient(180deg, var(--admin-fill, #8b2252), #5c1237);
+    background: linear-gradient(180deg, var(--admin-fill, #8b2252), var(--admin-pic-to));
   }
   .pd-panel {
     background: var(--ap-surface);
@@ -910,8 +927,8 @@ body:has(main [data-admin-detail]) .ap-bnav {
     height: 46px;
     border-radius: 23px;
     border: 0;
-    background: #fbe9f1;
-    color: #8b2252;
+    background: var(--admin-wash);
+    color: var(--admin-primary);
     font-weight: 800;
     font-size: 14.5px;
   }
@@ -930,11 +947,11 @@ body:has(main [data-admin-detail]) .ap-bnav {
     height: 54px;
     border-radius: 27px;
     border: 0;
-    background: linear-gradient(90deg, #8b2252, #c24a86);
+    background: linear-gradient(90deg, var(--admin-primary), var(--admin-accent));
     color: #fff;
     font-weight: 800;
     font-size: 16px;
-    box-shadow: 0 12px 24px rgba(139, 34, 82, 0.3);
+    box-shadow: 0 12px 24px rgba(var(--admin-rgb), 0.3);
   }
   .pd-cta:disabled {
     opacity: 0.55;
@@ -963,7 +980,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     color: #fff !important;
     box-shadow: 0 0 0 2px #fff;
   }
-  .admin-theme [data-av="0"] { background: #c0678d !important; }
+  .admin-theme [data-av="0"] { background: var(--admin-face) !important; }
   .admin-theme [data-av="1"] { background: #8a7ab5 !important; }
   .admin-theme [data-av="2"] { background: #5fa58a !important; }
   .admin-theme [data-av="3"] { background: #d08a5b !important; }
@@ -1066,8 +1083,8 @@ body:has(main [data-admin-detail]) .ap-bnav {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: #fbe9f1;
-    color: #8b2252;
+    background: var(--admin-wash);
+    color: var(--admin-primary);
     font-size: 14px;
     font-weight: 800;
   }
@@ -1092,7 +1109,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
   }
   html:not([data-admin-theme="dark"]) body:has([data-pform]) main .ap-input:focus {
     background: #fff;
-    border-color: #8b2252;
+    border-color: var(--admin-primary);
     box-shadow: none;
   }
   body:has([data-pform]) main .ap-input[aria-invalid="true"] {
@@ -1114,7 +1131,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     text-align: center;
   }
   .pf-pill[data-on] {
-    background-image: linear-gradient(90deg, #8b2252, #c24a86);
+    background-image: linear-gradient(90deg, var(--admin-primary), var(--admin-accent));
     color: #fff;
   }
   html[data-admin-theme="dark"] .pf-pill { background-color: var(--ap-tint); }
@@ -1141,7 +1158,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     height: 54px;
     border-radius: 27px;
     border: 0;
-    background: linear-gradient(90deg, #8b2252, #c24a86) !important;
+    background: linear-gradient(90deg, var(--admin-primary), var(--admin-accent)) !important;
     color: #fff !important;
     font-size: 16px;
     font-weight: 800;
@@ -1153,7 +1170,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #8b2252 !important;
+    color: var(--admin-primary) !important;
     font-size: 15px !important;
     font-weight: 700 !important;
   }
@@ -1191,7 +1208,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     height: 54px;
     border-radius: 27px;
     border: 0;
-    background-image: linear-gradient(90deg, #8b2252, #c24a86);
+    background-image: linear-gradient(90deg, var(--admin-primary), var(--admin-accent));
     color: #fff;
     font-size: 16px;
     font-weight: 800;
@@ -1201,7 +1218,7 @@ body:has(main [data-admin-detail]) .ap-bnav {
     border: 0;
     background: transparent;
     box-shadow: none;
-    color: #8b2252;
+    color: var(--admin-primary);
     font-size: 15px;
     font-weight: 700;
   }
@@ -1272,7 +1289,7 @@ html[data-admin-theme="dark"] .admin-theme .st {
    The "couldn't load" / empty cards borrow components/staff/kit.tsx: their Try again pill reads --staff-fill (fallback
    violet-blue) and their "sand" tone reads --ap-warn-bg (yellow). Point both at the Admin palette inside Admin only. */
 html.admin-app .applicant-shell {
-  --staff-fill: #8b2252;
+  --staff-fill: var(--admin-primary);
 }
 html.admin-app .applicant-shell [role="status"][class*="ap-warn-bg"] {
   background: #fbf1f5;
@@ -1294,8 +1311,8 @@ html[data-admin-theme="dark"].admin-app .applicant-shell [role="status"][class*=
   --jc-ring: 0 0 0 4px color-mix(in srgb, var(--jc-fill) 25%, transparent);
 }
 html[data-admin-theme="dark"] .ad-jobs {
-  --jc-fill: #8b2252;
-  --jc-fill-hover: #a4306a;
+  --jc-fill: var(--admin-fill, #8b2252);
+  --jc-fill-hover: var(--admin-fill-hover, #a4306a);
   --jc-champ: #c1ac75;
   --jc-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 22px 44px -20px rgba(0, 0, 0, 0.75);
 }
@@ -1312,7 +1329,7 @@ html[data-admin-theme="dark"] .ad-jobs {
   color: #fff !important;
   font-weight: 700;
   font-size: 15px;
-  box-shadow: 0 12px 26px -12px rgba(139, 34, 82, 0.8);
+  box-shadow: 0 12px 26px -12px rgba(var(--admin-rgb), 0.8);
   transition: background-color 0.15s ease;
 }
 .ad-jobs-new:hover { background: var(--jc-fill-hover); }

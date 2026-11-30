@@ -13,11 +13,50 @@ import { NotificationError, NotificationSkeleton } from "@/components/shared/not
 import { useNotifications } from "@/lib/admin/hooks";
 import { fromAdmin } from "@/lib/notifications/adapters";
 import { useAuthLive } from "@/lib/ui/auth-live";
+import { useLiveNotifications } from "@/lib/notifications/live";
 
 export function NotificationsBody() {
-  // Live (server-decided): there is no real notification source yet, so the list is the approved empty state.
-  // The sample feed is never shown, and its loading/error states are skipped too.
-  const live = useAuthLive();
+  return useAuthLive() ? <LiveNotificationsBody /> : <SampleNotificationsBody />;
+}
+
+/** Live: the signed-in HR / Ops user's own notifications (docs/contracts/notifications.sql). */
+function LiveNotificationsBody() {
+  const live = useLiveNotifications("admin");
+  return (
+    <div>
+      <div className="w-full">
+        <PageHeading title="Notifications" />
+      </div>
+      {live.status === "loading" ? (
+        <div className="w-full">
+          <NotificationSkeleton />
+        </div>
+      ) : live.status === "error" || live.status === "restricted" ? (
+        <div className="w-full">
+          <NotificationError onRetry={live.retry} restricted={live.status === "restricted"} />
+        </div>
+      ) : (
+        <NotificationList
+          wide
+          tiles
+          items={live.items}
+          emptyText="New notifications will appear here as things happen."
+          onOpen={(n) => {
+            if (n.readAt === null) void live.markRead(n.id);
+          }}
+          onMarkAllRead={() => void live.markAllRead().catch(() => undefined)}
+          hasMore={live.hasMore}
+          loadingMore={live.loadingMore}
+          onLoadMore={() => void live.loadMore()}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Localhost / prototype: the sample feed. */
+function SampleNotificationsBody() {
+  const live = false;
   const sample = useNotifications();
   const { data, retry } = sample;
   const status = live ? "ready" : sample.status;

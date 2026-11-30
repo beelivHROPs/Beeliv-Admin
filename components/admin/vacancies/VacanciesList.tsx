@@ -478,7 +478,7 @@ function VacancyCards({ rows }: { rows: VacancyRow[]; menuFor?: (r: VacancyRow) 
               ) : null}
               {r.openings > 0 && r.counts ? (
                 <div className="mt-3">
-                  <div role="img" aria-label={`${placed} of ${r.openings} filled`} className="h-1.5 w-full overflow-hidden rounded-full bg-[#f0e3ea]">
+                  <div role="img" aria-label={`${placed} of ${r.openings} filled`} className="h-1.5 w-full overflow-hidden rounded-full bg-(--admin-track)">
                     <span className="ad-grad block h-full rounded-full" style={{ width: `${Math.min(100, (placed / r.openings) * 100)}%` }} />
                   </div>
                   <p className="m-0 mt-1.5 text-[13px] text-(--ap-muted)">

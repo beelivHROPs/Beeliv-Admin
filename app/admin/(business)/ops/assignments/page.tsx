@@ -1,14 +1,7 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AssignmentsList } from "@/components/admin/ops/assign/AssignmentsList";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Clients & HR" };
-
-export default function AssignmentsPage() {
-  // useSearchParams (filters live in the URL) needs a Suspense boundary.
-  return (
-    <Suspense fallback={<div className="ap-shimmer h-[320px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading clients and HR" />}>
-      <AssignmentsList />
-    </Suspense>
-  );
+/** "Clients & HR" became HR coverage (project lead 2026-11-29). Old links keep working, including the unassigned filter. */
+export default async function OpsAssignmentsRedirect({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { show } = await searchParams;
+  redirect(show === "unassigned" ? "/admin/ops/hr-coverage?quick=no-hr" : "/admin/ops/hr-coverage");
 }

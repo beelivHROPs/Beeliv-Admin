@@ -154,12 +154,14 @@ const PAGE_KEYS: Record<string, string[]> = {
   "/admin/ops/staff": ["assignments", "placements", "deployment"],
   "/admin/ops/clients": ["outlets", "customers", "accounts"],
   "/admin/ops/assignments": ["hr officers", "clients and hr"],
+  "/admin/ops/hr-coverage": ["hr officers", "assign hr", "hr in charge", "clients and hr", "coverage"],
 };
 
 /** Screens that are not on a menu but people look for them. [href, label, icon, extra keys] */
 const EXTRA_PAGES: [string, string, LucideIcon, string[]][] = [
   ["/admin/notifications", "Notifications", Bell, []],
   ["/admin/settings", "Settings and profile", Settings, []],
+  ["/admin/ops/setup", "Setup centre", Settings, []],
   ["/admin/recruitment/applicants", "Applicants", Users, ["candidates", "pipeline", "recruitment"]],
   ["/admin/recruitment/vacancies", "Vacancies", BriefcaseBusiness, ["jobs", "openings"]],
   ["/admin/recruitment/interviews", "Interviews", CalendarCheck2, ["schedule interview", "meetings"]],

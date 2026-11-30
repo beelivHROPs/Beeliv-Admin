@@ -34,8 +34,8 @@ import "./calm.css";
 const CARD = "overflow-hidden rounded-[24px] bg-(--ap-surface) shadow-[0_8px_24px_rgba(60,30,80,.07)]";
 const H2 = "text-[17px] leading-tight font-bold text-(--ap-ink)";
 const ROW_LINE = "border-t border-[#efeaf3] first:border-t-0";
-const LINK_SM = "-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[13px] font-bold text-[#8b2252]";
-const PLUM = "#8b2252";
+const LINK_SM = "-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[13px] font-bold text-(--admin-primary)";
+const PLUM = "var(--admin-primary)";
 
 export interface Fact {
   key: string;
@@ -174,7 +174,7 @@ function useOpsModel(): Model {
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
-const FACE_COLOURS = ["#c0678d", "#8a7ab5", "#5fa58a", "#d08a5b", "#6f8fc0"];
+const FACE_COLOURS = ["var(--admin-face)", "#8a7ab5", "#5fa58a", "#d08a5b", "#6f8fc0"];
 function Face({ name }: { name: string }) {
   const words = name.split(/\s+/).filter(Boolean);
   const text = ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
@@ -191,11 +191,11 @@ const PILL: Record<UpRow["tone"], string> = { ok: "bg-[#e3f6ea] text-[#17803d]",
 
 /** Colour-blocked card. Dark text on a mid-tone gradient reads in light and dark mode. */
 function BlockCard({ f, rose }: { f: Fact; rose: boolean }) {
-  const bg = rose ? "linear-gradient(135deg, #f0a9c9, #c24a86)" : "linear-gradient(135deg, #cdbff7, #9886ea)";
-  const shadow = rose ? "0 12px 24px rgba(194,74,134,.3)" : "0 12px 24px rgba(152,134,234,.3)";
+  const bg = rose ? "var(--admin-rose-card)" : "linear-gradient(135deg, #cdbff7, #9886ea)";
+  const shadow = rose ? "0 12px 24px var(--admin-rose-glow)" : "0 12px 24px rgba(152,134,234,.3)";
   return (
     <Link href={f.href} aria-label={`${f.value} ${f.label}. ${f.note}`} className="block min-w-0 active:opacity-90">
-      <div style={{ background: bg, color: rose ? "#3a0f26" : "#251552", boxShadow: shadow }} className="flex h-full min-h-[116px] flex-col rounded-[24px] px-4 py-3.5">
+      <div style={{ background: bg, color: rose ? "var(--admin-rose-ink)" : "#251552", boxShadow: shadow }} className="flex h-full min-h-[116px] flex-col rounded-[24px] px-4 py-3.5">
         <p className="flex items-center justify-between gap-1 text-[13.5px] font-bold">
           <span className="min-w-0 leading-[1.2] [overflow-wrap:anywhere]">{f.label}</span>
           <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
@@ -224,8 +224,8 @@ function MiniStat({ f }: { f: Fact }) {
           ) : null}
         </p>
         {pct !== null ? (
-          <span aria-hidden="true" className="mt-2.5 block h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-[#f0e3ea]">
-            <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg, #8b2252, #c24a86)" }} />
+          <span aria-hidden="true" className="mt-2.5 block h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-(--admin-track)">
+            <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg, var(--admin-primary), var(--admin-accent))" }} />
           </span>
         ) : null}
       </div>
@@ -256,8 +256,8 @@ function Spark({ points }: { points: number[] }) {
     <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="shrink-0" style={{ color: PLUM }}>
       <defs>
         <linearGradient id="rh-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={PLUM} stopOpacity=".2" />
-          <stop offset="1" stopColor={PLUM} stopOpacity="0" />
+          <stop offset="0" stopColor="currentColor" stopOpacity=".2" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${d}L${last[0]} ${H}L${xy[0][0]} ${H}Z`} fill="url(#rh-spark)" stroke="none" />
@@ -293,14 +293,14 @@ function Hero({ f }: { f: Fact }) {
   return (
     <div className={`${CARD} p-4`}>
       <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-[12px] bg-[#f9e5ef]" style={{ color: PLUM }}>
+        <span aria-hidden="true" className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-[12px] bg-(--admin-wash)" style={{ color: PLUM }}>
           <UserRound className="size-[19px]" />
         </span>
         <span className="min-w-0 flex-1 text-[14px] leading-[1.25] font-semibold text-[#7b7487] [overflow-wrap:anywhere]">{f.label}</span>
         {pts ? (
           <div role="group" aria-label="Time range" className="inline-flex shrink-0 rounded-full bg-[#f3eaf1] p-[3px]">
             {RANGES.map((r) => (
-              <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className={`min-h-8 rounded-full px-[11px] text-[12px] font-extrabold ${range === r ? "bg-[#8b2252] text-white" : "text-(--ap-muted)"}`}>
+              <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className={`min-h-8 rounded-full px-[11px] text-[12px] font-extrabold ${range === r ? "bg-(--admin-primary) text-white" : "text-(--ap-muted)"}`}>
                 {r}
               </button>
             ))}
@@ -373,7 +373,7 @@ function PhoneView({ recipe, model }: { recipe: HomeRecipe; model: Model }) {
       ) : null}
 
       {primary ? (
-        <Link href={primary.href} className="flex h-14 items-center justify-center rounded-full text-[15px] font-extrabold text-white active:opacity-90" style={{ background: "linear-gradient(90deg, #8b2252, #c24a86)", boxShadow: "0 12px 24px rgba(139,34,82,.32)" }}>
+        <Link href={primary.href} className="flex h-14 items-center justify-center rounded-full text-[15px] font-extrabold text-white active:opacity-90" style={{ background: "linear-gradient(90deg, var(--admin-primary), var(--admin-accent))", boxShadow: "0 12px 24px rgba(var(--admin-rgb),.32)" }}>
           {primary.label}
         </Link>
       ) : null}

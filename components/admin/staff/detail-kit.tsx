@@ -71,7 +71,7 @@ export function metricsOf(s: StaffDetail) {
 /* ---------- At a glance card ---------- */
 
 type Tone = "normal" | "warn" | "bad";
-const BAR: Record<Tone, string> = { normal: "bg-[#8b2252]", warn: "bg-[#c98a1b]", bad: "bg-[#d6455a]" };
+const BAR: Record<Tone, string> = { normal: "bg-(--admin-fill,var(--admin-primary))", warn: "bg-[#c98a1b]", bad: "bg-[#d6455a]" };
 
 export function GlanceCard({ icon: Icon, tile, title, value, unit, caption, progress, tone = "normal", chip, label, onClick }: { icon: IconComponent; tile: string; title: string; value: ReactNode; unit?: ReactNode; caption: string; progress?: number | null; tone?: Tone; chip?: string | null; label: string; onClick: () => void }) {
   return (
@@ -151,7 +151,7 @@ export function PillRow<T extends string>({ label, options, value, onChange }: {
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.key)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] leading-none font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-[#8b2252] bg-[#8b2252] text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] leading-none font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
           >
             {o.label}
             {o.count !== undefined ? <span className={`tabular-nums ${on ? "text-white/80" : "text-(--ap-muted)"}`}>{o.count}</span> : null}

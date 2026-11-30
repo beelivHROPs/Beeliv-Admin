@@ -16,7 +16,7 @@ import { addDays, clock, dayKey, initials, startOfDay } from "./dates";
 import { useNow } from "./hooks";
 import { onDay, prepare } from "./model";
 
-const TONE_FACE: Record<CalendarTone, string> = { violet: "#8a7ab5", plum: "#c0678d", green: "#5fa58a", teal: "#4f9fa0", amber: "#d08a5b", gold: "#b89a52", slate: "#8b8497", ink: "#7a6f86" };
+const TONE_FACE: Record<CalendarTone, string> = { violet: "#8a7ab5", plum: "var(--admin-face)", green: "#5fa58a", teal: "#4f9fa0", amber: "#d08a5b", gold: "#b89a52", slate: "#8b8497", ink: "#7a6f86" };
 const ROUND = "flex size-[42px] shrink-0 items-center justify-center rounded-full bg-(--ap-surface) text-(--ap-ink) shadow-[0_3px_10px_rgba(60,30,80,.08)] active:scale-95";
 
 export function PhoneCalendar({ today, events, types, scheduleHref }: { today: Date; events: CalendarEvent[]; types: CalendarEventType[]; scheduleHref: string }) {
@@ -78,7 +78,7 @@ export function PhoneCalendar({ today, events, types, scheduleHref }: { today: D
       </div>
 
       {items.length > 0 ? (
-        <Link href={scheduleHref} style={{ color: "#fff", backgroundImage: "linear-gradient(135deg,#8b2252,#c24a86)", boxShadow: "0 10px 20px rgba(139,34,82,.28)" }} className="mb-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold">
+        <Link href={scheduleHref} style={{ color: "#fff", backgroundImage: "linear-gradient(135deg,var(--admin-primary),var(--admin-accent))", boxShadow: "0 10px 20px rgba(var(--admin-rgb),.28)" }} className="mb-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold">
           <Plus className="size-5" aria-hidden="true" /> Schedule interview
         </Link>
       ) : null}
@@ -105,7 +105,7 @@ export function PhoneCalendar({ today, events, types, scheduleHref }: { today: D
             <h3 className="mx-0.5 mt-[18px] mb-2.5 flex items-baseline gap-1.5 text-[17px] font-bold text-(--ap-ink)">
               Schedule <small className="text-[13px] font-bold text-(--ap-muted)">({items.length})</small>
               {items.length > 5 ? (
-                <button type="button" onClick={() => setMore((m) => !m)} className="ml-auto min-h-11 text-[13.5px] font-extrabold text-[#8b2252] dark:text-(--ap-violet)">
+                <button type="button" onClick={() => setMore((m) => !m)} className="ml-auto min-h-11 text-[13.5px] font-extrabold text-(--admin-primary) dark:text-(--ap-violet)">
                   {more ? "Show less" : "See all"}
                 </button>
               ) : null}
@@ -117,7 +117,7 @@ export function PhoneCalendar({ today, events, types, scheduleHref }: { today: D
             <GlassIcon name="calendar" size={84} />
             <p className="mt-3 text-[17px] font-bold text-(--ap-ink)">Nothing planned</p>
             <p className="mt-1 text-[14px] text-(--ap-muted)">{startOfDay(day) < startOfDay(today) ? "Nothing was scheduled for this day." : "Interviews and shifts you schedule will show here."}</p>
-            <Link href={scheduleHref} className="mt-4 flex h-11 items-center justify-center rounded-full px-6 text-[15px] font-extrabold" style={{ color: "#fff", backgroundImage: "linear-gradient(135deg,#8b2252,#c24a86)" }}>
+            <Link href={scheduleHref} className="mt-4 flex h-11 items-center justify-center rounded-full px-6 text-[15px] font-extrabold" style={{ color: "#fff", backgroundImage: "linear-gradient(135deg,var(--admin-primary),var(--admin-accent))" }}>
               Schedule interview
             </Link>
           </div>
