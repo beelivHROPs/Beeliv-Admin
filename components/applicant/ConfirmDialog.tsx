@@ -39,6 +39,8 @@ export type ConfirmOptions = {
   /** Require ticking this acknowledgement before confirming. */
   acknowledge?: string;
   onConfirm?: () => void | Promise<void>;
+  /** Optional text box; confirming needs at least `min` characters. The caller keeps the value through onChange. */
+  input?: { label: string; placeholder?: string; min?: number; max?: number; onChange: (value: string) => void };
 };
 
 type Request = ConfirmOptions & { resolve: (ok: boolean) => void };
@@ -116,12 +118,13 @@ function Dialog({ req }: { req: Request }) {
   const tone = req.tone ?? "neutral";
   const [typed, setTyped] = useState("");
   const [ack, setAck] = useState(false);
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const titleId = useId();
   const descId = useId();
   const inputId = useId();
 
-  const ready = (!req.typeToConfirm || typed.trim() === req.typeToConfirm) && (!req.acknowledge || ack) && !busy;
+  const ready = (!req.typeToConfirm || typed.trim() === req.typeToConfirm) && (!req.acknowledge || ack) && (!req.input || text.trim().length >= (req.input.min ?? 1)) && !busy;
 
   function confirm() {
     if (!ready) return;
@@ -190,6 +193,27 @@ function Dialog({ req }: { req: Request }) {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && confirm()}
+          />
+        </div>
+      ) : null}
+
+      {req.input ? (
+        <div className="mt-4 flex flex-col gap-1.5">
+          <label htmlFor={inputId} className="text-sm font-semibold text-(--ap-ink-2)">
+            {req.input.label}
+          </label>
+          <textarea
+            id={inputId}
+            data-autofocus=""
+            rows={3}
+            maxLength={req.input.max ?? 300}
+            placeholder={req.input.placeholder}
+            className="ap-input min-h-[88px] py-2.5"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              req.input?.onChange(e.target.value);
+            }}
           />
         </div>
       ) : null}

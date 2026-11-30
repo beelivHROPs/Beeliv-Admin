@@ -6,6 +6,7 @@
  * Keyboard: ↑/↓ move, Enter/Space pick, Home/End jump, Esc closes, typing a
  * letter jumps to the first matching option.
  */
+import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "@/components/applicant/icons";
 
@@ -71,6 +72,9 @@ export function SelectMenu({
   // The list can be wider than its field: if it would run past the screen's right edge, it lines up with the field's
   // right edge instead, so the page never scrolls sideways (lead 2026-11-24: the sidebar moved when a list opened).
   const [flip, setFlip] = useState(false);
+  // The list is drawn in a top layer (portal) so a scrolling parent such as the Filter panel can never cut it off.
+  const [pos, setPos] = useState<{ top: number; bottom: number; left: number; right: number; width: number } | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -79,13 +83,29 @@ export function SelectMenu({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent | TouchEvent) => {
-      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (wrap.current && !wrap.current.contains(t) && !(list.current && list.current.contains(t))) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("touchstart", onDown);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("touchstart", onDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e: Event) => {
+      if (list.current && e.target instanceof Node && list.current.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onResize = () => setOpen(false);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
 
@@ -109,6 +129,8 @@ export function SelectMenu({
     const r = wrap.current?.getBoundingClientRect();
     const need = Math.min(300, opts.length * 44 + 16);
     setUp(placement === "top" || (!!r && window.innerHeight - r.bottom < need && r.top > need));
+    setHost((wrap.current?.closest(".applicant-shell") as HTMLElement | null) ?? document.body);
+    if (r) setPos({ top: r.bottom + 6, bottom: window.innerHeight - r.top + 6, left: r.left, right: document.documentElement.clientWidth - r.right, width: r.width });
     setOpen(true);
   }
   function pick(i: number) {
@@ -175,15 +197,19 @@ export function SelectMenu({
         <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""} ${dark ? "text-white/70" : "text-(--ap-muted)"}`} aria-hidden="true" />
       </button>
 
-      {open ? (
+      {open && pos && host ? createPortal(
         <ul
           ref={list}
           id={listId}
           role="listbox"
           aria-label={label}
-          className={`ap-pop-in ${up ? "ap-pop-up" : ""} absolute z-50 max-h-72 w-max max-w-[calc(100vw-32px)] min-w-full overflow-y-auto overscroll-contain rounded-2xl border border-(--ap-line) bg-white p-1.5 shadow-[0_18px_40px_rgba(37,0,68,.14)] ${
-            up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
-          } ${align === "right" || flip ? "right-0" : "left-0"} ${menuClassName}`}
+          style={{
+            position: "fixed",
+            minWidth: pos.width,
+            ...(up ? { bottom: pos.bottom } : { top: pos.top }),
+            ...(align === "right" || flip ? { right: pos.right } : { left: pos.left }),
+          }}
+          className={`ap-pop-in ${up ? "ap-pop-up" : ""} z-[400] max-h-72 w-max max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain rounded-2xl border border-(--ap-line) bg-white p-1.5 shadow-[0_18px_40px_rgba(37,0,68,.14)] ${menuClassName}`}
         >
           {opts.map((o, i) => {
             const on = val(o) === value;
@@ -205,7 +231,8 @@ export function SelectMenu({
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        host,
       ) : null}
     </div>
   );
