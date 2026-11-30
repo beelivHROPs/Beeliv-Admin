@@ -15,6 +15,7 @@
  *
  * Reference screens: Client My Workforce / Recruitment.
  */
+import { FilterField, FiltersButton, FilterSection } from "@/components/admin/standard/FiltersButton";
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -293,25 +294,15 @@ function GroupSection({ g, sheet }: { g: FilterGroup; sheet: boolean }) {
  * left (once per group), the filter's name, then its choices. Groups are divided by a hairline.
  */
 function PanelGroups({ groups }: { groups: FilterGroup[] }) {
+  // Same rows as the Applicants panel: chips under their title, dropdowns beside it.
   return (
-    <div className="flex flex-col">
-      {groups.map((g) => (
-        <section key={g.key} aria-label={g.title || "Filters"} className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-(--ap-line-2) py-2.5 first:border-t-0 first:pt-0 last:pb-0 min-[900px]:grid-cols-[120px_minmax(0,1fr)]">
-          <h3 className={`${GROUP_TITLE} m-0 min-[900px]:pt-2`}>{g.title}</h3>
-          <div className="flex min-w-0 flex-col gap-2">
-            {g.filters.map((f) => {
-              const named = f.label.toLowerCase() !== g.title.toLowerCase();
-              return (
-                <div key={f.key} className={`grid min-w-0 items-center gap-x-3 gap-y-1 ${named ? "min-[1100px]:grid-cols-[96px_minmax(0,1fr)]" : ""}`}>
-                  {named ? <span className="text-[13px] font-semibold text-(--ap-ink-2)">{f.label}</span> : null}
-                  <div className="min-w-0">{isChipControl(f) ? <ChipChoice f={f} /> : <div className="w-[240px] max-w-full [&_[role=combobox]]:text-left"><FilterSelect label={f.label} value={f.value || ANY} onChange={f.onChange} options={f.options} /></div>}</div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+    <>
+      {groups.flatMap((g) => g.filters).map((f) => (
+        <FilterSection key={f.key} title={f.label} inline={!isChipControl(f)}>
+          <FilterField f={f} sheet={false} />
+        </FilterSection>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -415,32 +406,30 @@ export function SearchFilterBar({
         search={search}
         settleKey={settleKey}
         className=""
-        pill
         filterSlot={
-          hasPanel ? (
+          hasPanel && !phone ? (
+            // Desktop (lead 2026-11-30): the Applicants filter everywhere, search box + round filter button opening the panel.
+            <FiltersButton active={active} resultCount={resultCount} onClear={onClear}>
+              {() => render(false)}
+            </FiltersButton>
+          ) : hasPanel ? (
             <button
               type="button"
               aria-expanded={open}
               aria-controls={panelId}
-              aria-haspopup={phone ? "dialog" : undefined}
+              aria-haspopup="dialog"
               aria-label={active > 0 ? `Filters, ${active} applied` : "Filters"}
               title="Filters"
               onClick={() => setOpen((o) => !o)}
               data-open={open ? "" : undefined}
-              className={phone ? `ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}` : "ad-sbar-fbtn relative"}
+              className={`ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
             >
               <Funnel className="size-[18px] max-[767px]:size-5" strokeWidth={1.7} aria-hidden="true" />
-              {phone ? null : <span>Filter</span>}
               {active > 0 ? <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-(--ap-violet) px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums max-[767px]:absolute max-[767px]:-top-1 max-[767px]:-right-1 max-[767px]:h-[18px] max-[767px]:min-w-[18px] max-[767px]:px-1 max-[767px]:text-[12px] max-[767px]:leading-none">{active}</span> : null}
             </button>
           ) : undefined
         }
       />
-      {hasPanel && open && !phone ? (
-        <div id={panelId} className="rounded-2xl border border-(--ap-line-2) p-4">
-          {render(false)}
-        </div>
-      ) : null}
       <ActiveChips chips={chips} onClearAll={onClear} />
       {hasPanel && phone ? (
         <FilterSheet open={open} id={panelId} active={active} resultCount={resultCount} onClear={onClear} onClose={() => setOpen(false)}>

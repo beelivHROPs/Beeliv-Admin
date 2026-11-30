@@ -141,6 +141,9 @@ export function ClientCoverageSheet({ client, coverage, startAssigning = false, 
                   {plural(client.outlets.length, "outlet")} · {client.staff} staff
                 </span>
               </div>
+              <Link href={`/admin/clients/${client.clientId}`} className="ml-auto shrink-0 text-[13px] font-bold text-(--ap-violet) hover:underline">
+                View client
+              </Link>
             </div>
 
             {error ? (

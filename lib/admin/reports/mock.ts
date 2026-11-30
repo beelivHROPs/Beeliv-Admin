@@ -220,7 +220,7 @@ function build(q: ReportQuery): ReportData {
   });
   const rows = evs.filter((e) => inRange(ago(e.ago)));
   const types = [...new Set(rows.map((e) => e.type.split(":")[0]))];
-  const cols: ReportColumn[] = [{ key: "w", label: "When" }, { key: "a", label: "Applicant" }, { key: "v", label: "Vacancy" }, { key: "e", label: "Event" }, { key: "by", label: "By" }];
+  const cols: ReportColumn[] = [{ key: "a", label: "Applicant" }, { key: "w", label: "When" }, { key: "v", label: "Vacancy" }, { key: "e", label: "Event" }, { key: "by", label: "By" }];
   return {
     ...base, title: "Recruitment history", workspaceEmpty: APPS.length === 0,
     kpis: [{ key: "e", label: "Events", value: String(rows.length) }, { key: "a", label: "Applicants involved", value: String(new Set(rows.map((e) => e.app.id)).size) }, { key: "v", label: "Vacancies involved", value: String(new Set(rows.map((e) => e.app.vac.id)).size) }],

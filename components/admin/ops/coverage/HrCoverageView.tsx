@@ -6,6 +6,7 @@
  * Late requests), both kept in the address so Ops Home can link here already filtered. A row opens the client's side
  * panel (ClientCoverageSheet) with the Assign HR controls for the Head of Operations; everyone else reads.
  */
+import { SearchBar } from "@/components/shared/search/SearchCard";
 import { useMemo, useState } from "react";
 import { Search, UsersRound, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -36,11 +37,6 @@ export function HrCoverageView() {
   const setQuick = (q: Quick) => {
     setQuickState(q);
     url.set({ quick: q === "all" ? undefined : q });
-  };
-  const onFind = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSearch(searchText.trim());
-    url.set({ q: searchText.trim() || undefined });
   };
   const onSearch = (v: string) => {
     setSearchText(v);
@@ -81,16 +77,7 @@ export function HrCoverageView() {
             </div>
           ) : (
             <section aria-label="HR coverage" data-search-scope className="min-w-0">
-              <form role="search" aria-label="Find clients" onSubmit={onFind} className="ad-jobs-sbar">
-                <label className="ad-jobs-q">
-                  <Search className="size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />
-                  <span className="sr-only">Search clients</span>
-                  <input type="search" value={searchText} onChange={(e) => onSearch(e.target.value)} placeholder="Search client, outlet or HR officer" autoComplete="off" />
-                </label>
-                <div className="ad-jobs-actions">
-                  <button type="submit" className="ad-jobs-find">Find</button>
-                </div>
-              </form>
+              <SearchBar search={{ value: searchText, onChange: onSearch, label: "Search clients", placeholder: "Search client, outlet or HR officer" }} />
 
               <div role="group" aria-label="Clients by HR coverage" className="ad-jobs-quick ap-scrollbar-none">
                 <small>Quick:</small>

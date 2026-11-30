@@ -152,7 +152,8 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
 
   const errors: { time?: string; reason?: string } = {};
   if (!inTime && !outTime) errors.time = "Enter the check-in time, the check-out time, or both.";
-  if (inTime && outTime && outTime <= inTime) errors.time = "Check-out must be after check-in.";
+  // Live: a check-out earlier than the check-in is the next morning (night shift); the server checks the shift window.
+  if (inTime && outTime && (d.directCorrection ? outTime === inTime : outTime <= inTime)) errors.time = "Check-out must be after check-in.";
   if (reason.trim().length < 3) errors.reason = "A reason is required (at least 3 characters).";
   const show = (k: "time" | "reason") => (tried ? errors[k] : undefined);
 

@@ -161,19 +161,22 @@ function InCard(p: Parameters<typeof EmptyCard>[0]) {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
+const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
 
 function Table({ rows }: { rows: WarningRow[] }) {
   return (
     <div role="table" aria-label="Warnings and records" className={`${TABLE_CARD} hidden @min-[860px]:block`}>
       <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
-        <span role="columnheader">Record</span>
         <span role="columnheader">Staff</span>
+        <span role="columnheader">Record</span>
         <span role="columnheader">Effective</span>
         <span role="columnheader">Status</span>
       </div>
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[64px]`}>
+          <div role="cell" className="min-w-0">
+            <StaffCell staff={r.staff} sub={r.outlet} />
+          </div>
           <div role="cell" className="min-w-0 leading-tight">
             <Link href={warningHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.type}>
               {r.type}
@@ -182,9 +185,6 @@ function Table({ rows }: { rows: WarningRow[] }) {
             <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)" title={r.reference}>
               {r.reference}
             </span>
-          </div>
-          <div role="cell" className="min-w-0">
-            <StaffCell staff={r.staff} sub={r.outlet} />
           </div>
           <div role="cell" className="min-w-0 leading-tight">
             <span className="block truncate text-[14px] text-(--ap-ink-2)">{dayLabelOf(r.effectiveDate)}</span>

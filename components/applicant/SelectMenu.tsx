@@ -109,6 +109,20 @@ export function SelectMenu({
     };
   }, [open]);
 
+  // The list is portalled, so a press in it would look like an "outside" press to the panel holding this field (Filter panels)
+  // and close that panel before the choice lands. Keep the press inside the list; preventDefault keeps focus on the button.
+  useEffect(() => {
+    const el = list.current;
+    if (!open || !el) return;
+    const keep = (e: Event) => {
+      e.stopPropagation();
+      if (e.type === "mousedown") e.preventDefault();
+    };
+    const types = ["mousedown", "pointerdown", "touchstart"];
+    types.forEach((t) => el.addEventListener(t, keep, { passive: t === "touchstart" }));
+    return () => types.forEach((t) => el.removeEventListener(t, keep));
+  }, [open]);
+
   // Keep the highlighted option visible in long lists (e.g. 37 states).
   useEffect(() => {
     if (open) list.current?.children[hi]?.scrollIntoView({ block: "nearest" });
