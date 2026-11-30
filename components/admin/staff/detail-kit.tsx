@@ -142,7 +142,7 @@ export const LINK_BTN = "ap-hit text-[13px] font-bold text-(--ap-violet) hover:t
 /** One row of 36px pills (All first, count inside). Plum when active. */
 export function PillRow<T extends string>({ label, options, value, onChange }: { label: string; options: { key: T; label: string; count?: number }[]; value: T; onChange: (k: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="pill-row pill-row-pad flex gap-2">
       {options.map((o) => {
         const on = o.key === value;
         return (

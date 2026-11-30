@@ -213,7 +213,7 @@ function LivePayroll() {
             </div>
           </form>
 
-          <div role="group" aria-label="Pay periods by status" className="ad-jobs-quick ap-scrollbar-none">
+          <div role="group" aria-label="Pay periods by status" className="ad-jobs-quick pill-row">
             <small>Quick:</small>
             {QUICK.map((q) => (
               <button key={q} type="button" aria-pressed={quick === q} onClick={() => setQuick(q)} className="ad-jobs-qc">

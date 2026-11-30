@@ -34,7 +34,7 @@ export function FilterTabs<K extends string>({
       <div
         role="tablist"
         aria-label={label}
-        className="ap-scrollbar-none hidden w-max max-w-full gap-1 overflow-x-auto rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex"
+        className="pill-row hidden w-max max-w-full gap-1 overflow-x-auto rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex"
       >
         {options.map((o) => {
           const on = o.key === value;

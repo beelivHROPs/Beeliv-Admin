@@ -71,6 +71,7 @@ const THEME = ADMIN_THEME;
 
 const PILL_ROW = "flex h-10.5 items-center gap-2.5 rounded-[9px] px-2.5 text-sm font-semibold text-(--ap-ink-2) hover:bg-(--ap-line-2)";
 
+const LIVE_EVENT_KINDS: ReadonlySet<string> = new Set(["client.request", "inbox.assigned", "approval.waiting"]);
 const PRIMARY_ITEMS = MOBILE_PRIMARY_HREFS.map((href) => HR_NAV_ITEMS.find((i) => i.href === href)).filter((i): i is AdminNavItem => !!i);
 
 /** Phone "Administration" menu: items grouped by their nav `section` (a missing section continues the previous one). */
@@ -163,7 +164,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   };
   useEffect(() => {
     if (!notes) return;
-    const fresh = notes.filter((n) => !n.read && seenIds.current && !seenIds.current.has(n.id));
+    const unseen = notes.filter((n) => !n.read && seenIds.current && !seenIds.current.has(n.id));
+    // Live: LiveEventSounds already rings for new requests, support messages and waiting approvals. Never ring twice.
+    const fresh = authLive ? unseen.filter((n) => !LIVE_EVENT_KINDS.has(adminKindOf(n))) : unseen;
+    // Live: the first answer only sets the baseline (no sound on arrival), and only the bell's other kinds chime.
+    const loaded = !authLive || liveBell.status === "ready";
+    if (!loaded) return;
     seenIds.current = new Set(notes.map((n) => n.id));
     // The sound belongs to the event (lib/notifications/catalog.ts), not to the screen that happens to be open.
     const sound = soundForKinds(fresh.map(adminKindOf));
@@ -171,9 +177,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       // Already looking at Client requests = already acknowledged: a soft clink is enough.
       playAdminSound(window.location.pathname.startsWith(CLIENT_REQUESTS_HREF) ? "notify" : "ringtone");
     } else if (sound === "message") playMessage();
-    else if (prevUnread.current !== null && unread > prevUnread.current) playAdminSound(sound ?? "notify");
+    else if (prevUnread.current !== null && unread > prevUnread.current && (!authLive || fresh.length > 0)) playAdminSound(sound ?? "notify");
     prevUnread.current = unread;
-  }, [notes, unread]);
+  }, [notes, unread, authLive, liveBell.status]);
   // Acknowledge: opening Client requests silences the ringtone (Escape also does, see lib/admin/sound.ts).
   useEffect(() => {
     if (pathname.startsWith(CLIENT_REQUESTS_HREF) || pathname.startsWith("/admin/inbox")) stopRingtone();

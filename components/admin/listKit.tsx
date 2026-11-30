@@ -15,7 +15,7 @@
  *
  * Reference screens: Client My Workforce / Recruitment.
  */
-import { FilterField, FiltersButton, FilterSection } from "@/components/admin/standard/FiltersButton";
+import { FiltersButton, FilterSection } from "@/components/admin/standard/FiltersButton";
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -94,7 +94,7 @@ export interface ListTab<K extends string> {
 
 export function ListTabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: ListTab<K>[]; value: K; onChange: (k: K) => void }) {
   return (
-    <div role="group" aria-label={label} className="ad-quick ap-scrollbar-none mb-3 flex flex-wrap gap-2 min-[768px]:mb-4 min-[768px]:gap-x-2 min-[768px]:gap-y-2 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+    <div role="group" aria-label={label} className="ad-quick pill-row mb-3 flex gap-2 min-[768px]:mb-4 min-[768px]:py-1 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
       <small className="ad-quick-label">Quick:</small>
       {tabs.map((t) => {
         const on = t.key === value;
@@ -294,12 +294,12 @@ function GroupSection({ g, sheet }: { g: FilterGroup; sheet: boolean }) {
  * left (once per group), the filter's name, then its choices. Groups are divided by a hairline.
  */
 function PanelGroups({ groups }: { groups: FilterGroup[] }) {
-  // Same rows as the Applicants panel: chips under their title, dropdowns beside it.
+  // One simple row per filter (lead 2026-11-30): its label, then one dropdown. Same as Client My Workforce.
   return (
     <>
       {groups.flatMap((g) => g.filters).map((f) => (
-        <FilterSection key={f.key} title={f.label} inline={!isChipControl(f)}>
-          <FilterField f={f} sheet={false} />
+        <FilterSection key={f.key} title={f.label} inline>
+          <FilterSelect label={f.label} value={f.value || ANY} onChange={f.onChange} options={f.options} />
         </FilterSection>
       ))}
     </>
@@ -406,10 +406,11 @@ export function SearchFilterBar({
         search={search}
         settleKey={settleKey}
         className=""
+        pill
         filterSlot={
           hasPanel && !phone ? (
-            // Desktop (lead 2026-11-30): the Applicants filter everywhere, search box + round filter button opening the panel.
-            <FiltersButton active={active} resultCount={resultCount} onClear={onClear}>
+            // Desktop (lead 2026-11-30): the bar stays "Filter + Find"; the Filter button opens the Applicants dropdown panel.
+            <FiltersButton active={active} resultCount={resultCount} onClear={onClear} triggerLabel="Filter" triggerClassName="ad-sbar-fbtn relative">
               {() => render(false)}
             </FiltersButton>
           ) : hasPanel ? (

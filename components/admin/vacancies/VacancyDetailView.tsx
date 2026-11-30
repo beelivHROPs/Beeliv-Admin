@@ -206,7 +206,7 @@ export function VacancyDetailView({ id }: { id: string }) {
       <PhoneMore title="More details">
       <div className="@container">
         <div className="mb-4">
-          <div role="tablist" aria-label="Vacancy sections" className="hidden flex-wrap gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
+          <div role="tablist" aria-label="Vacancy sections" className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
             {TABS.map((t) => {
               const on = t.key === tab;
               return (

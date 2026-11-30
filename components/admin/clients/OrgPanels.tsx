@@ -218,7 +218,7 @@ export function ActivityPanel({ activity }: { activity: ActivityEntry[] }) {
 export function PageTabs<K extends string>({ label, tabs, value, onChange, idBase }: { label: string; tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void; idBase: string }) {
   return (
     <div className="mb-4">
-      <div role="tablist" aria-label={label} className="hidden flex-wrap gap-1 rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex">
+      <div role="tablist" aria-label={label} className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex">
         {tabs.map((t) => {
           const on = t.key === value;
           return (

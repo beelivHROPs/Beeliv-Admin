@@ -234,8 +234,8 @@ export function AttendanceList() {
       />
 
       {/* Tablet and desktop: ONE row of status pills (counts inside) and ONE compact period switch. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-[767px]:hidden">
-        <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1.5 min-[1100px]:gap-2">
+      <div className="mb-4 flex items-center justify-between gap-x-4 max-[767px]:hidden [&>:last-child]:shrink-0">
+        <div role="group" aria-label="Filter by status" className="pill-row pill-row-pad flex flex-1 gap-1.5 min-[1100px]:gap-2">
           {(Object.keys(ATTENDANCE_TAB_LABEL) as AttendanceTab[]).map((k) => {
             const on = query.tab === k;
             return (

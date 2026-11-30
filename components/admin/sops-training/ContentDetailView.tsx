@@ -183,7 +183,7 @@ export function ContentDetailView({ id }: { id: string }) {
 
       <div className="@container">
         <div className="mb-4">
-          <div role="tablist" aria-label="Sections" className="hidden flex-wrap gap-1 rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex">
+          <div role="tablist" aria-label="Sections" className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex">
             {TABS.map((t) => {
               const on = t.key === tab;
               return (
