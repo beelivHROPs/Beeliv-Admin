@@ -328,14 +328,14 @@ function FormBody({ config, existing, kind, back, title }: { config: ContentConf
                 <input id="cf-required" type="checkbox" className="size-4" checked={s.required} onChange={(e) => set("required", e.target.checked)} />
                 {REQUIRED_LABEL[kind].field}
               </label>
-              {kind === "agreement" ? <p className="text-[13px] text-(--ap-muted)">Who must accept, and what happens if someone does not, needs Beeliv confirmation.</p> : null}
+              {kind === "agreement" ? null : null}
             </div>
             </MoreOptions>
           </div>
         </FoldSection>
 
         {linkOnly(kind) ? null : <FoldSection title={kind === "agreement" ? "Agreement wording" : "Content"} summary={`${s.sections.length} ${sectionWord}${s.sections.length === 1 ? "" : "s"}`}>
-          {kind === "agreement" ? <p className="mb-3 text-[13px] text-(--ap-muted)">Placeholder wording only. The final legal text needs Beeliv confirmation before an agreement is published.</p> : null}
+          {kind === "agreement" ? <p className="mb-3 text-[13px] text-(--ap-muted)">Placeholder wording only. </p> : null}
           <div data-ap-field className="flex flex-col gap-3">
             {s.sections.map((sec, i) => (
               <div key={sec.id} className="rounded-xl border border-(--ap-line-2) p-3.5">

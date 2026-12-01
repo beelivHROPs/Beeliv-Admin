@@ -75,7 +75,7 @@ export function useRequestActions(handlers: { onDone: (d: RequestDetail, message
     await confirmAction({
       tone: "danger",
       title: `Decline ${target.label}?`,
-      description: "The client sees the request as closed. Whether the reason is shared with the client needs Beeliv confirmation.",
+      description: "The client sees the request as closed. ",
       points: ["The request and its activity are kept.", "Your reason is added to the activity."],
       confirmLabel: "Decline request",
       onConfirm: () => go(target, () => declineRequest(target.id, { reason }), "was declined."),

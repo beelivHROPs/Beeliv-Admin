@@ -66,7 +66,7 @@ export const StaffStateChip = ({ status }: { status: StaffStatus }) => <StatusCh
 export function SiteStaffRow({ s, showOutlet = false }: { s: OpsStaffOnSite; showOutlet?: boolean }) {
   return (
     <li className={`ad-clickrow flex min-h-14 items-center gap-3 px-3.5 py-2 hover:bg-(--ap-tint-soft) ${ROW_LINE}`}>
-      <AdminAvatar name={s.name} size={36} />
+      <AdminAvatar name={s.name} personId={s.id} size={36} />
       <div className="min-w-0 flex-1">
         <Link href={opsStaffHref(s.id)} className="block text-[15px] leading-tight font-semibold text-(--ap-ink)">
           {s.name}

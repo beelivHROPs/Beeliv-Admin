@@ -61,7 +61,6 @@ export function ByHrTable({ rows }: { rows: GlanceHrRow[] }) {
           <ShowMore shown={shown.length} total={rows.length} onMore={more} />
         </>
       )}
-      <p className="mt-3 text-[11px] text-(--ap-muted)">Workload rule needs Beeliv confirmation.</p>
     </ListCard>
   );
 }

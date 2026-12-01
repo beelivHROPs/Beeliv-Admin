@@ -231,7 +231,6 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[12px] text-(--ap-muted)">The list of onboarding steps needs Beeliv confirmation.</p>
         </Card>
       ) : null}
       <Card title="Agreements acknowledged">
@@ -249,7 +248,7 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
           </ul>
         )}
         <div className="mt-3">
-          <NeedsConfirmation>Which agreements apply, and what HR may see of them, needs Beeliv confirmation.</NeedsConfirmation>
+          <NeedsConfirmation></NeedsConfirmation>
         </div>
       </Card>
       <div className="grid grid-cols-1 gap-4 @min-[760px]:grid-cols-2">
@@ -359,7 +358,7 @@ function Contacts({ c }: { c: ClientDetail }) {
   return (
     <Card title="Contacts">
       <div className="mb-4">
-        <NeedsConfirmation>Which contact details HR may see needs Beeliv confirmation. Phone numbers show only when they are shared with your account.</NeedsConfirmation>
+        <NeedsConfirmation> Phone numbers show only when they are shared with your account.</NeedsConfirmation>
       </div>
       <Facts
         items={c.contacts.map((k) => ({
@@ -389,7 +388,7 @@ function Compliance({ c }: { c: ClientDetail }) {
         <p className="text-[14px] text-(--ap-muted)">Later. There is nothing to summarise until staff are assigned to this client.</p>
       )}
       <div className="mt-4">
-        <NeedsConfirmation>A full compliance view (what is checked, and how often) comes later and needs Beeliv confirmation. This only counts staff documents on file.</NeedsConfirmation>
+        <NeedsConfirmation> This only counts staff documents on file.</NeedsConfirmation>
       </div>
     </Card>
   );

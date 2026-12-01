@@ -16,7 +16,7 @@ export type ActionTarget = Pick<AnnouncementRow, "id" | "title" | "status" | "au
 function copy(t: ActionTarget, action: AnnouncementAction) {
   switch (action) {
     case "publish":
-      return { title: `Publish ${t.title}?`, description: `It goes to: ${t.audienceLabel}. If you set a later date it is scheduled instead.`, points: ["Staff see it on their Home screen.", "Email is not sent. It needs Beeliv confirmation.", "The change is added to the activity log."], tone: "neutral" as const, done: "was published." };
+      return { title: `Publish ${t.title}?`, description: `It goes to: ${t.audienceLabel}. If you set a later date it is scheduled instead.`, points: ["Staff see it on their Home screen.", "Email is not sent. ", "The change is added to the activity log."], tone: "neutral" as const, done: "was published." };
     case "end":
       return { title: `End ${t.title} now?`, description: "It stops showing to staff and moves to Expired.", points: ["Read receipts are kept.", "The change is added to the activity log."], tone: "caution" as const, done: "was ended." };
     case "unpublish":

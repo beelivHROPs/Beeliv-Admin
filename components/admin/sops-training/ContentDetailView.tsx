@@ -264,7 +264,7 @@ function OverviewPanel({ d }: { d: ContentDetail }) {
           </ol>
         )}
         {d.kind === "training" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Quizzes and assessments are a later stage and are not part of this screen yet.</p> : null}
-        {d.kind === "agreement" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Placeholder wording. The final legal text needs Beeliv confirmation.</p> : null}
+        {d.kind === "agreement" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Placeholder wording. </p> : null}
       </Section>}
       <Section title={d.kind === "sop" && contentIsLive() ? "PDF and video" : "Attachments"}>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">

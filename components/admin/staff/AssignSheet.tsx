@@ -111,7 +111,7 @@ export function AssignSheet({
         </label>
         <textarea id={reasonId} className="ap-input mt-1.5" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
         <div className="mt-3">
-          <NeedsConfirmation>Reassignment after resignation or termination needs Beeliv confirmation.</NeedsConfirmation>
+          <NeedsConfirmation></NeedsConfirmation>
         </div>
         {error ? (
           <p role="alert" className="mt-3 text-[14px] font-semibold text-[#C8102E]">

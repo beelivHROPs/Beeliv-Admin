@@ -193,7 +193,7 @@ function Table({ rows, onReassign }: { rows: OpsStaffRow[]; onReassign: (id: str
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[64px]`}>
           <div role="cell" className="flex min-w-0 items-center gap-2.5">
-            <AdminAvatar name={r.name} size={36} />
+            <AdminAvatar name={r.name} personId={r.id} staffReference={r.reference} size={36} />
             <div className="min-w-0">
               <Link href={opsStaffHref(r.id)} className="block text-[15px] leading-tight font-bold text-(--ap-ink) hover:text-(--ap-violet)">
                 {r.name}
@@ -235,7 +235,7 @@ function PhoneList({ rows, onReassign }: { rows: OpsStaffRow[]; onReassign: (id:
     <ul className={`${GROUP} m-0 list-none p-0 @min-[760px]:hidden`}>
       {rows.map((r) => (
         <li key={r.id} className={`ad-clickrow flex min-h-14 items-center gap-3 pr-1 pl-3.5 ${ROW_LINE}`}>
-          <AdminAvatar name={r.name} size={40} />
+          <AdminAvatar name={r.name} personId={r.id} staffReference={r.reference} size={40} />
           <div className="min-w-0 flex-1 py-2">
             <Link href={opsStaffHref(r.id)} className="block text-[15px] leading-tight font-semibold text-(--ap-ink)">
               {r.name}

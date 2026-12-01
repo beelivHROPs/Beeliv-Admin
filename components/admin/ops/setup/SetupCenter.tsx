@@ -87,7 +87,7 @@ function Inner() {
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] leading-tight font-semibold text-(--ap-ink)">{s.title}</span>
                         <span className={`mt-0.5 block ${MUTED_NOTE}`}>{s.note}</span>
-                        {s.unconfirmed ? <span className={`block ${MUTED_NOTE} italic`}>needs Beeliv confirmation</span> : null}
+                        
                       </span>
                       <span className={`shrink-0 text-[13px] font-semibold ${s.status === "done" ? "text-(--ap-ok)" : "text-(--ap-warn)"}`}>{s.status === "done" ? "Done" : "Needs attention"}</span>
                       <ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" />

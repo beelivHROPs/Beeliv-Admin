@@ -444,7 +444,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
             errors={journeyErrors}
             tests={testOptions}
             lockStructure={lockStructure}
-            lockNote="This job already has applications, so steps can be added or renamed but not removed or moved. Whether that rule is right needs Beeliv confirmation."
+            lockNote="This job already has applications, so steps can be added or renamed but not removed or moved. "
           />
           {!hasStep(s.journey, "interview") && s.interviewMethod ? <p className="mt-3 text-[13px] text-(--ap-muted)">There is no interview step, so the interview note is not saved.</p> : null}
           </>
@@ -480,7 +480,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
             </button>
           ) : null}
         </div>
-        {showSubmit ? <p className="text-right text-[13px] text-(--ap-muted)">Your account submits vacancies for approval. Who approves them needs Beeliv confirmation.</p> : null}
+        {showSubmit ? <p className="text-right text-[13px] text-(--ap-muted)">Your account submits vacancies for approval. </p> : null}
       </form>
     </PhoneFormBody>
   );

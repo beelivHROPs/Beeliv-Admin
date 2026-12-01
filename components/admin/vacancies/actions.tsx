@@ -17,7 +17,7 @@ const COPY: Record<VacancyAction, { title: (t: string) => string; description: s
   "submit-for-approval": {
     title: (t) => `Submit ${t} for approval?`,
     description: "It will not be visible to applicants until it is approved and published.",
-    points: ["Status changes from Draft to Pending Approval.", "Who approves a vacancy needs Beeliv confirmation."],
+    points: ["Status changes from Draft to Pending Approval."],
     tone: "neutral",
     done: "was submitted for approval.",
   },

@@ -48,7 +48,7 @@ export function SubmissionChip({ status }: { status: SubmissionStatus }) {
 /** Status of an answer key: only a confirmed key can mark automatically. */
 export function KeyChip({ q }: { q: FormQuestion }) {
   if (!q.answerKey || q.answerKey.optionIds.length === 0) return <StatusChip tone="mute">No answer key yet</StatusChip>;
-  return q.answerKey.status === "confirmed" ? <StatusChip tone="ok">Confirmed</StatusChip> : <StatusChip tone="warn">Suggested - needs Beeliv confirmation</StatusChip>;
+  return q.answerKey.status === "confirmed" ? <StatusChip tone="ok">Confirmed</StatusChip> : <StatusChip tone="warn">Suggested</StatusChip>;
 }
 
 export function BackLink({ href = TESTS_HREF, label = "Tests & Forms" }: { href?: string; label?: string }) {

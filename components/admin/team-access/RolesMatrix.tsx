@@ -69,7 +69,7 @@ export function RolesMatrix() {
         ))}
       </ul>
       <p className="mt-3 text-[13px] leading-snug text-(--ap-muted)">
-        Read-only. Yes = stated in the spec; Scoped = only within assigned clients and outlets; TBC = Needs Beeliv confirmation (not defined in the spec or rbac.md). The spec lists HR Officer, Recruiter and Trainer as one row; whether they are three roles needs Beeliv confirmation. The database enforces access; this view only explains it.
+        Read-only. Yes = stated in the spec; Scoped = only within assigned clients and outlets; Not set = not decided yet.  The database enforces access; this view only explains it.
       </p>
     </div>
   );

@@ -15,13 +15,9 @@ export function OfferStatusChip({ status }: { status: OfferStatus }) {
 }
 
 /** Marks a rule or wording Beeliv has not defined yet. */
-export function NeedsConfirmation({ children }: { children: React.ReactNode }) {
-  if (!SHOW_PROTOTYPE_CONTROLS) return null;
-  return (
-    <p className="rounded-lg bg-(--ap-warn-bg) px-3 py-2 text-[13px] leading-snug text-(--ap-warn)">
-      <b>Needs Beeliv confirmation.</b> {children}
-    </p>
-  );
+/** Internal notes about open decisions are never shown to people (lead 2026-12-01). */
+export function NeedsConfirmation(_: { children?: React.ReactNode }) {
+  return null;
 }
 
 /** Lifecycle stepper: the current stage is filled; closed outcomes show as a final labelled step. */

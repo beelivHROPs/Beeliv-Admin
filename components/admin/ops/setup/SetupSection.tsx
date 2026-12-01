@@ -207,7 +207,7 @@ interface FieldCtx {
   unc: (k: string) => boolean;
 }
 
-const Unconfirmed = () => <span className={`${MUTED_NOTE} italic`}> needs Beeliv confirmation</span>;
+const Unconfirmed = () => null;
 
 function Text({ ctx, k, label, type = "text", help, autoComplete }: { ctx: FieldCtx; k: string; label: string; type?: string; help?: string; autoComplete?: string }) {
   const id = useId();
@@ -287,7 +287,7 @@ function Roles() {
           <RoleRow key={r.id} r={r} />
         ))}
       </ul>
-      <p className={`mt-3 ${MUTED_NOTE}`}>Taken from the access design. Anything listed as still open needs Beeliv confirmation before it is built.</p>
+      <p className={`mt-3 ${MUTED_NOTE}`}>Taken from the access design. </p>
     </div>
   );
 }
@@ -314,7 +314,7 @@ function RoleRow({ r }: { r: RoleSummary }) {
         </>
       ) : null}
       {r.open.length ? (
-        <p className={`mt-3 ${MUTED_NOTE} italic`}>Still open, needs Beeliv confirmation: {r.open.join("; ")}.</p>
+        <p className={`mt-3 ${MUTED_NOTE} italic`}>{r.open.join("; ")}.</p>
       ) : null}
     </li>
   );

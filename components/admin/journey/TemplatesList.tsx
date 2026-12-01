@@ -137,7 +137,6 @@ export function TemplatesList() {
           ) : null}
         </>
       )}
-      <p className={`mt-4 ${MUTED_NOTE}`}>Who may manage templates (Operations and the HR Manager) needs Beeliv confirmation.</p>
     </div>
   );
 }

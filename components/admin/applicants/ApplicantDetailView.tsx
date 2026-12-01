@@ -28,6 +28,7 @@ import { InterviewDialogs } from "@/components/admin/interviews/InterviewDialogs
 import type { InterviewRow } from "@/lib/admin/interviews/types";
 import type { ApplicantDetail, RecruitmentAction } from "@/lib/admin/applicants/types";
 import { NoteSheet, type NoteSheetConfig } from "./NoteSheet";
+import { LiveClientReview } from "./LiveClientReview";
 import { ActivityPanel, ApplicationPanel, DocumentsPanel, InterviewsPanel, NotesPanel, OverviewPanel, ScreeningPanel } from "./Panels";
 import { InitialsAvatar, StageChip, StageMark, StagePill } from "./parts";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
@@ -171,6 +172,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
       <div className="flex flex-col gap-4">
         <InterviewsPanel a={a} kind="interview" />
         <InterviewsPanel a={a} kind="assessment" />
+        <LiveClientReview applicationId={a.id} clientName={a.client || "the client"} />
       </div>
     ),
     notes: <NotesPanel a={a} onAdd={addNote} />,

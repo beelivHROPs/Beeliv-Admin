@@ -61,9 +61,9 @@ export function Facts({ items }: { items: { label: string; value: ReactNode }[] 
 }
 
 /** Marks a rule the spec does not state. A small muted note, not a warning: it is pending information, not a problem. */
-export function NeedsConfirmation({ children }: { children: ReactNode }) {
-  if (!SHOW_PROTOTYPE_CONTROLS) return null;
-  return <p className="text-[12px] leading-snug text-(--ap-muted)">{children}</p>;
+/** Internal notes about open decisions are never shown to people (lead 2026-12-01). */
+export function NeedsConfirmation(_: { children?: ReactNode }) {
+  return null;
 }
 
 const STATUS_LABEL: Record<StaffStatus, string> = { active: "Active", "on-leave": "On leave", suspended: "Suspended" };

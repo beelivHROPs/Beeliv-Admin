@@ -149,7 +149,6 @@ export function WarningDetail({ id }: { id: string }) {
             ) : (
               <p className="text-[14px] text-(--ap-muted)">No actions are available for this record.</p>
             )}
-            <p className="mt-2.5 text-[13px] text-(--ap-muted)">Who may issue or withdraw warnings, and the warning ladder, need Beeliv confirmation.</p>
           </section>
 
           <section className={CARD} aria-labelledby="ack-h">

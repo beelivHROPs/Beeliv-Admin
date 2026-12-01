@@ -467,7 +467,7 @@ function Pathway({ d }: { d: InterviewDetail }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[13px] leading-snug text-(--ap-muted)">Stages are configurable and some apply only where required. The set shown here needs Beeliv confirmation.</p>
+      <p className="mt-3 text-[13px] leading-snug text-(--ap-muted)">Stages are configurable and some apply only where required. </p>
     </section>
   );
 }

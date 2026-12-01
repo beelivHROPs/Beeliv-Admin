@@ -274,7 +274,7 @@ function ScheduleForm({ intent, interviewers, schedulable, onClose, onSaved, onF
                   <li key={c.interviewId}>{c.label}</li>
                 ))}
               </ul>
-              <p className="mt-1 text-(--ap-muted)">You can still book this time. Whether clashes should be blocked needs Beeliv confirmation.</p>
+              <p className="mt-1 text-(--ap-muted)">You can still book this time. </p>
             </div>
           </div>
         ) : null}

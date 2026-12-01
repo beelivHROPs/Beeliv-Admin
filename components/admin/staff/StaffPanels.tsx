@@ -174,7 +174,7 @@ export function AttendancePanel({ s, live = false }: { s: StaffDetail; live?: bo
         <EmptyState icon={Clock3} title="No attendance yet" description="Check-ins show here once this person has worked a shift." />
       ) : (
         <>
-          {live ? null : <NeedsConfirmation>Read-only sample rows. Late / absent and approval rules need Beeliv confirmation, so nothing here is calculated.</NeedsConfirmation>}
+          {live ? null : <NeedsConfirmation>Read-only sample rows. </NeedsConfirmation>}
           <div className="mt-3">
             <DataTable
               label="Attendance"
@@ -205,7 +205,7 @@ export function SchedulePanel({ s }: { s: StaffDetail }) {
         <EmptyState icon={Files} title="No upcoming shifts" description="Shifts set in Workforce, Scheduling show here." />
       ) : (
         <>
-          <NeedsConfirmation>Read-only sample shifts. Scheduling rules need Beeliv confirmation; shifts are set in Workforce, Scheduling.</NeedsConfirmation>
+          <NeedsConfirmation>Read-only sample shifts. </NeedsConfirmation>
           <div className="mt-3">
             <DataTable label="Upcoming shifts (sample)" heads={["Date", "Shift", "Outlet"]} cols="@min-[560px]:grid-cols-[1fr_1.4fr_1.2fr]" rows={rows.map((r) => ({ key: r.id, cells: [formatDateShort(r.date), r.shift, r.outlet] }))} />
           </div>
@@ -388,7 +388,7 @@ export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; s
           </ul>
           {more}
           {openLeave ? <LeaveSummarySheet r={openLeave} annual={annual} onClose={() => setOpenLeave(null)} /> : null}
-          {h.annual === undefined ? <p className="mt-3 text-[12px] text-(--ap-muted)">Sample data. Leave approval rules need Beeliv confirmation; decisions are made on the Leave page.</p> : null}
+          {h.annual === undefined ? <p className="mt-3 text-[12px] text-(--ap-muted)">Sample data. </p> : null}
         </>
       )}
     </DCard>
@@ -544,7 +544,7 @@ export function WarningsPanel({ s, live = false }: { s: StaffDetail; live?: bool
     >
       {live ? null : (
         <div id="warn-note" className="mb-3">
-          <NeedsConfirmation>Who may issue a warning needs Beeliv confirmation (the spec does not state it), so issuing is switched off in this prototype.</NeedsConfirmation>
+          <NeedsConfirmation></NeedsConfirmation>
         </div>
       )}
       {s.warnings.length === 0 ? (

@@ -193,7 +193,6 @@ export function AttendanceList() {
           <span className="font-semibold text-(--ap-ink-2)">Today, {fullDay(t.date)}</span>
           <span aria-hidden="true">·</span>
           <span>{t.scheduled} scheduled</span>
-          <InfoHint label="About late and absent">When someone counts as late or absent, and any grace period, is decided by the system and needs Beeliv confirmation.</InfoHint>
         </div>
         <div role="group" aria-label="Today's attendance" className="grid grid-cols-5 gap-3">
           {summary.map((s) => (

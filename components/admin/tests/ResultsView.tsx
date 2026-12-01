@@ -267,7 +267,7 @@ function SummaryPanel({ formId }: { formId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-(--ap-muted)">
-        {s.submittedTotal} {s.submittedTotal === 1 ? "response" : "responses"}. Written answers are shown without names; whether appraisals are anonymous needs Beeliv confirmation.
+        {s.submittedTotal} {s.submittedTotal === 1 ? "response" : "responses"}. Written answers are shown without names.
       </p>
       {s.questions.map((q, i) => (
         <Section key={q.questionId} title={`${i + 1}. ${q.prompt}`} right={<span className="text-[12px] text-(--ap-muted)">{q.answered} answered</span>}>
