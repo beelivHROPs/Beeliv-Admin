@@ -6,6 +6,7 @@
  * in-memory SAMPLE source in ./mock.ts instead; live never reads sample data. Every failure becomes a plain-English
  * ExplainedError (lib/shared/error-messages.ts) with payroll-specific wording where the shared sentence would be vague.
  */
+import { listAttendance } from "../workforce/service";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExplainedError, errorFromReply, networkError } from "@/lib/shared/error-messages";
 import type { LoadStatus } from "@/lib/admin/types";
@@ -91,6 +92,22 @@ export async function loadPlacementChoices(): Promise<PlacementChoice[]> {
   return sample() ? mock.mockPayrollClientChoices() : liveClientChoices();
 }
 export type { PlacementChoice };
+/**
+ * Days each person checked in between two dates at this client (or one of its outlets), from attendance. For comparison
+ * only, next to the days HR types. null = could not be read (never shown as 0).
+ */
+export async function attendanceDays(clientId: string, outletId: string | null, from: string, to: string): Promise<Map<string, number> | null> {
+  try {
+    const { rows } = await listAttendance({ search: "", tab: "all", from, to, clientId, outletId: outletId ?? "", pageSize: 100_000 });
+    if (rows.length === 0) return null; // nothing was scheduled here that month: say nothing rather than "0 days"
+    const days = new Map<string, Set<string>>();
+    for (const r of rows) if (r.checkIn) days.set(r.staff.id, (days.get(r.staff.id) ?? new Set()).add(r.date));
+    return new Map([...days].map(([id, d]) => [id, d.size]));
+  } catch {
+    return null;
+  }
+}
+
 export async function payrollStaff(clientId: string, outletId: string | null): Promise<PayrollStaffOption[]> {
   if (sample()) return viaMock("staff", () => mock.mockPayrollStaff(clientId, outletId));
   return projectStaffOptions((await post("staff", { clientId, outletId })).items);

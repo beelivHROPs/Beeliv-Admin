@@ -282,7 +282,9 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
     const today = todayISO();
     const t = scoped.filter((row) => row.date === today);
     return {
-      rows: rows.slice(0, q.pageSize), total: rows.length, tabCounts, facets, workspaceEmpty: all.length === 0,
+      rows: rows.slice(0, q.pageSize), total: rows.length, tabCounts, facets,
+      // Only "nothing to work with" when there are no outlets at all. An empty day or week keeps the board and the filters.
+      workspaceEmpty: all.length === 0 && facets.outlets.length === 0,
       today: { date: today, scheduled: t.length, checkedIn: t.filter((r2) => r2.checkIn).length, notYet: t.filter((r2) => r2.status === "not-yet").length,
         late: t.filter((r2) => r2.status === "late").length, absent: t.filter((r2) => r2.status === "absent").length, onLeave: t.filter((r2) => r2.status === "on-leave").length },
     };

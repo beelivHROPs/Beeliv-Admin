@@ -46,7 +46,7 @@ const PRESETS = [
 ];
 
 const EMPTY_BY_TAB: Record<AttendanceTab, { title: string; description: string }> = {
-  all: { title: "No attendance records in this period", description: "Records appear once scheduled staff check in. Try a wider date range." },
+  all: { title: "No shifts in this period", description: "Nobody is scheduled for these dates. Choose Week, Month or Custom above to see other days." },
   present: { title: "No one is recorded as present", description: "Staff who checked in on time show here." },
   late: { title: "No late check-ins", description: "Check-ins the system recorded as late show here." },
   absent: { title: "No absences", description: "Scheduled staff with no check-in and no leave show here." },

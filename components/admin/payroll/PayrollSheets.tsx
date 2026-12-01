@@ -14,7 +14,7 @@ import { Pencil, Plus, X } from "@/components/applicant/icons";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ClientAvatar } from "@/components/client/ClientAvatar";
 import { toast } from "@/components/ui/toast";
-import { loadPlacementChoices, payrollStaff, remindPayroll, removePayroll, savePayroll, setPayrollStatus, type PlacementChoice } from "@/lib/admin/payroll/live";
+import { attendanceDays, loadPlacementChoices, payrollStaff, remindPayroll, removePayroll, savePayroll, setPayrollStatus, type PlacementChoice } from "@/lib/admin/payroll/live";
 import { bucketOf, formatNaira, sumKobo, type PayrollPeriod, type PayrollStaffOption } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { Drawer, dueLine, FIELD_LABEL, HISTORY_LABEL, PayrollChip, SECTION_LABEL, stampAt } from "./parts";
@@ -73,6 +73,18 @@ const draftFrom = (o: { personId: string; name: string; role: string }, days = "
  * New / edit pay period
  * ====================================================================== */
 
+/** "Attendance: 20 days", amber when it differs from what was typed. A hint only: HR decides, nothing is blocked. */
+function AttendanceDaysNote({ typed, recorded }: { typed: string; recorded: number }) {
+  const t = typed.trim();
+  const differs = /^\d{1,2}$/.test(t) && Number(t) !== recorded;
+  return (
+    <p className={`m-0 mt-1.5 text-[12.5px] ${differs ? "font-semibold text-(--ap-warn)" : "text-(--ap-muted)"}`}>
+      Attendance: {recorded} {recorded === 1 ? "day" : "days"}
+      {differs ? ". This is different from what you typed." : ""}
+    </p>
+  );
+}
+
 export function PayrollEditSheet({ period, onClose, onSaved }: { period: PayrollPeriod | null; onClose: () => void; onSaved: (p: PayrollPeriod) => void }) {
   const uid = useId();
   const editing = !!period;
@@ -86,6 +98,7 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
   const [note, setNote] = useState(period?.note ?? "");
   const [lines, setLines] = useState<LineDraft[]>(() => (period?.lines ?? []).map((l) => draftFrom(l, l.days === null ? "" : String(l.days), String(l.amount))));
   const [staffResult, setStaffResult] = useState<{ key: string; items: PayrollStaffOption[]; failed: boolean } | null>(null);
+  const [attended, setAttended] = useState<{ key: string; days: Map<string, number> | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -120,6 +133,19 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
       cancelled = true;
     };
   }, [clientId, outletId]);
+
+  // Attendance for the same client and month, shown beside the days HR types so a slip is easy to see. Never fills it in.
+  useEffect(() => {
+    const p = monthParts(month);
+    if (!clientId || !p) return;
+    let cancelled = false;
+    const key = `${clientId}|${outletId}|${month}`;
+    attendanceDays(clientId, outletId === ALL ? null : outletId, p.start, p.end).then((days) => !cancelled && setAttended({ key, days }));
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId, outletId, month]);
+  const attendedDays = attended?.key === `${clientId}|${outletId}|${month}` ? attended.days : null;
 
   // The saved client stays choosable even if it is no longer active.
   const clientOptions = useMemo(() => {
@@ -277,16 +303,17 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
                         <X className="size-4" aria-hidden="true" />
                       </button>
                     </div>
-                    <div className="mt-2 grid grid-cols-[96px_minmax(0,1fr)] gap-2">
+                    <div className="mt-2 grid grid-cols-[124px_minmax(0,1fr)] gap-2">
                       <label className="block">
                         <span className="sr-only">Days worked by {l.name}</span>
-                        <input inputMode="numeric" className="ap-input h-10! text-[14px]" placeholder="Days" value={l.days} onChange={(e) => patchLine(l.key, { days: e.target.value })} />
+                        <input inputMode="numeric" className="ap-input h-10! text-[14px]" placeholder="Days worked" value={l.days} onChange={(e) => patchLine(l.key, { days: e.target.value })} />
                       </label>
                       <label className="block">
                         <span className="sr-only">Pay for {l.name} in Naira</span>
                         <MoneyInput compact label={`Pay for ${l.name}`} invalid={badAmount} value={l.amount} onChange={(v) => patchLine(l.key, { amount: v })} />
                       </label>
                     </div>
+                    {attendedDays ? <AttendanceDaysNote typed={l.days} recorded={attendedDays.get(l.personId) ?? 0} /> : null}
                   </li>
                 );
               })}

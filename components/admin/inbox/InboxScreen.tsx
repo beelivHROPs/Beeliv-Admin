@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { CircleAlert, LockKeyhole, Mail, MessageSquareText, Search, X } from "@/components/applicant/icons";
@@ -18,13 +18,14 @@ import { toast } from "@/components/ui/toast";
 import { RestrictedError } from "@/lib/admin/adapter";
 import { NotFoundError } from "@/lib/admin/inbox/adapter";
 import {
-  assignCase, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow,
+  assignCase, caseSource, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow, type CaseSource,
   type CaseStatus, type CaseView,
 } from "@/lib/admin/inbox/cases";
 import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
 import type { WorkforceRequestStatus } from "@/lib/admin/inbox/types";
 import { holdSidebarCollapsed } from "@/lib/admin/sidebar";
 import { errorMessage } from "@/lib/shared/error-messages";
+import { SourceCard } from "./SourceCard";
 
 const STATUS: Record<CaseStatus, { label: string; tone: ChipTone }> = {
   new: { label: "New", tone: "plum" },
@@ -150,6 +151,9 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
   const [details, setDetails] = useState(false);
   const list = useList(view, search);
   const one = useCase(sel);
+  const frame = useRef<HTMLDivElement>(null);
+  const listSize = useSize("bv-admin-inbox-list", 360, 240, 760);
+  const detailSize = useSize("bv-admin-inbox-details", 310, 240, 560);
   useEffect(() => holdSidebarCollapsed(), []);
   useEffect(() => {
     const t = window.setTimeout(() => setSearch(text.trim()), 300);
@@ -172,10 +176,10 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
 
   return (
     <div className={onPhonePage ? "max-[719px]:h-full" : ""}>
-      <h1 className={`ap-serif m-0 mb-3 text-[30px] max-[719px]:text-[26px] ${onPhonePage ? "max-[719px]:sr-only" : ""}`}>Inbox</h1>
-      <div className={`grid overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface) max-[719px]:rounded-none max-[719px]:border-0 ${onPhonePage ? "max-[719px]:h-full" : ""} min-[720px]:h-[calc(100dvh/var(--ps-zoom,1)-170px)] min-[720px]:min-h-[480px] min-[720px]:grid-cols-[320px_minmax(0,1fr)] min-[720px]:grid-rows-[minmax(0,1fr)] min-[1100px]:grid-cols-[380px_minmax(0,1fr)] ${details && one.data ? "min-[1280px]:grid-cols-[360px_minmax(0,1fr)_310px]" : ""}`}>
+      <h1 className={`ap-serif m-0 mb-3 text-[30px] min-[720px]:[@media(max-height:780px)]:sr-only max-[719px]:text-[26px] ${onPhonePage ? "max-[719px]:sr-only" : ""}`}>Inbox</h1>
+      <div className={`grid overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface) max-[719px]:rounded-none max-[719px]:border-0 ${onPhonePage ? "max-[719px]:h-full" : ""} min-[720px]:h-[calc(100dvh/var(--ps-zoom,1)-170px)] min-[720px]:min-h-[360px] min-[720px]:[@media(max-height:780px)]:h-[calc(100dvh/var(--ps-zoom,1)-124px)] min-[720px]:grid-cols-[min(var(--inbox-list),calc(100%-340px))_minmax(0,1fr)] min-[720px]:grid-rows-[minmax(0,1fr)] ${details && one.data ? "min-[1280px]:grid-cols-[min(var(--inbox-list),calc(100%-680px))_minmax(0,1fr)_var(--inbox-details)]" : ""}`} style={{ "--inbox-list": `${listSize.width}px`, "--inbox-details": `${detailSize.width}px` } as CSSProperties} ref={frame}>
         {/* LIST */}
-        <section aria-label="Conversations" className={`min-h-0 min-w-0 flex-col border-r border-(--ap-line) min-[720px]:flex ${onPhonePage ? "hidden" : "flex max-[719px]:border-0"}`}>
+        <section aria-label="Conversations" className={`relative min-h-0 min-w-0 flex-col border-r border-(--ap-line) min-[720px]:flex ${onPhonePage ? "hidden" : "flex max-[719px]:border-0"}`}>
           <div className="border-b border-(--ap-line-2) p-3.5 pb-2.5">
             <label className="flex h-11 items-center gap-2 rounded-xl border border-(--ap-line) px-3">
               <Search className="size-[18px] shrink-0 text-(--ap-muted)" aria-hidden="true" />
@@ -209,6 +213,7 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
               </ul>
             )}
           </div>
+          <Divider label="Resize conversation list" size={listSize} edge="right" frame={frame} />
         </section>
 
         {/* CHAT */}
@@ -225,11 +230,93 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
         </section>
 
         {details && one.data ? (
-          <aside aria-label="Details" className="min-h-0 overflow-y-auto border-l border-(--ap-line) bg-(--ap-surface) p-4 max-[1279px]:fixed max-[1279px]:inset-y-0 max-[1279px]:right-0 max-[1279px]:z-[60] max-[1279px]:w-[min(340px,100vw)] max-[1279px]:shadow-2xl">
-            <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} />
+          <aside aria-label="Details" className="relative min-h-0 border-l border-(--ap-line) bg-(--ap-surface) max-[1279px]:fixed max-[1279px]:inset-y-0 max-[1279px]:right-0 max-[1279px]:z-[60] max-[1279px]:w-[min(340px,100vw)] max-[1279px]:shadow-2xl">
+            <div className="h-full overflow-y-auto p-4">
+              <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} />
+            </div>
+            <Divider label="Resize details" size={detailSize} edge="left" frame={frame} className="max-[1279px]:hidden" />
           </aside>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/* ---- drag to resize (like WhatsApp desktop and VS Code); the width is remembered on this device ---- */
+type Size = { width: number; min: number; max: number; set: (w: number) => void; reset: () => void };
+const sizeListeners = new Set<() => void>();
+const sizes = new Map<string, number>();
+function readSize(key: string, fallback: number) {
+  if (!sizes.has(key)) {
+    let saved = NaN;
+    try {
+      saved = Number(window.localStorage.getItem(key));
+    } catch {
+      // Storage unavailable: the default width.
+    }
+    sizes.set(key, saved > 0 ? saved : fallback);
+  }
+  return sizes.get(key) as number;
+}
+function useSize(key: string, fallback: number, min: number, max: number): Size {
+  const clamp = (w: number) => Math.round(Math.min(max, Math.max(min, w)));
+  const raw = useSyncExternalStore(
+    (l) => {
+      sizeListeners.add(l);
+      return () => void sizeListeners.delete(l);
+    },
+    () => readSize(key, fallback),
+    () => fallback,
+  );
+  const set = (w: number) => {
+    sizes.set(key, clamp(w));
+    try {
+      window.localStorage.setItem(key, String(clamp(w)));
+    } catch {
+      // Kept in memory only.
+    }
+    sizeListeners.forEach((l) => l());
+  };
+  return { width: clamp(raw), min, max, set, reset: () => set(fallback) };
+}
+
+/** The line between two panes: drag it, use the arrow keys, or double-click to go back to the normal width. */
+function Divider({ label, size, edge, frame, className = "" }: { label: string; size: Size; edge: "left" | "right"; frame: RefObject<HTMLDivElement | null>; className?: string }) {
+  const start = useRef<{ x: number; w: number } | null>(null);
+  const dir = edge === "right" ? 1 : -1;
+  // Never wider than the room there really is, so dragging back responds at once.
+  const limit = (w: number) => Math.min(w, (frame.current?.offsetWidth ?? 2000) - 340);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={size.width}
+      aria-valuemin={size.min}
+      aria-valuemax={size.max}
+      tabIndex={0}
+      title="Drag to resize, double-click to reset"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = { x: e.clientX, w: e.currentTarget.parentElement?.offsetWidth ?? size.width };
+      }}
+      onPointerMove={(e) => {
+        if (start.current) size.set(limit(start.current.w + (e.clientX - start.current.x) * dir));
+      }}
+      onPointerUp={() => (start.current = null)}
+      onPointerCancel={() => (start.current = null)}
+      onLostPointerCapture={() => (start.current = null)}
+      onDoubleClick={size.reset}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          size.set(limit(size.width + (e.key === "ArrowRight" ? 24 : -24) * dir));
+        } else if (e.key === "Home") size.reset();
+      }}
+      className={`group absolute inset-y-0 z-20 w-[11px] cursor-col-resize touch-none outline-none max-[719px]:hidden ${edge === "right" ? "-right-[6px]" : "-left-[6px]"} ${className}`}
+    >
+      <span className="absolute inset-y-0 left-[5px] w-px bg-transparent transition-colors group-hover:w-[3px] group-hover:bg-(--ap-violet) group-focus-visible:w-[3px] group-focus-visible:bg-(--ap-violet) group-active:w-[3px] group-active:bg-(--ap-violet)" aria-hidden="true" />
     </div>
   );
 }
@@ -261,6 +348,15 @@ function Chat({ c, canManage, canAssignOthers, detailsOpen, onDetails, onBack }:
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const last = c.messages.at(-1)?.id;
+  const [source, setSource] = useState<CaseSource | null>(null);
+  // Re-read with the conversation, so a request's progress stays current.
+  useEffect(() => {
+    let cancelled = false;
+    void caseSource(r.id).then((s) => !cancelled && setSource(s));
+    return () => {
+      cancelled = true;
+    };
+  }, [r.id, r.revision]);
   useEffect(() => {
     const box = end.current?.parentElement;
     if (box) box.scrollTop = box.scrollHeight; // never scrolls the page itself
@@ -318,11 +414,11 @@ function Chat({ c, canManage, canAssignOthers, detailsOpen, onDetails, onBack }:
             <SelectMenu variant="compact" label="Assigned to" align="right" value={r.assignedTo?.id ?? "none"} onChange={(v) => void run(() => assignCase(r, v === "none" ? null : v), v === "none" ? "Unassigned" : "Assigned")} options={[{ value: "none", label: "Unassigned" }, ...c.people.map((p) => ({ value: p.id, label: p.name })), ...(r.assignedTo && !c.people.some((p) => p.id === r.assignedTo?.id) ? [{ value: r.assignedTo.id, label: r.assignedTo.name }] : [])]} className="max-w-[190px] border-(--ap-line)!" />
           </div>
         ) : null}
-        <button type="button" onClick={onDetails} aria-pressed={detailsOpen} className={`inline-flex h-10 items-center rounded-xl border px-3 text-[13px] font-bold ${detailsOpen ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}>Details</button>
+        <button type="button" onClick={onDetails} aria-pressed={detailsOpen} aria-label={detailsOpen ? "Hide details" : "Show details"} title="Details" className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border ${detailsOpen ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}><InfoIcon /></button>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 max-[719px]:px-3">
-        <Messages items={c.messages} />
+        <Messages items={c.messages} source={source} />
         <div ref={end} />
       </div>
 
@@ -335,7 +431,7 @@ function Chat({ c, canManage, canAssignOthers, detailsOpen, onDetails, onBack }:
           </div>
           {!r.canReply ? <p className="m-0 mb-2 text-[13px] text-(--ap-ink-2)">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p> : null}
           <div className="flex items-end gap-2">
-            <textarea aria-label={mode === "note" ? "Internal note" : "Reply"} rows={2} value={text} maxLength={max} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(false); } }} placeholder={mode === "note" ? "Write a note for your team" : `Reply to ${r.senderName}`} className="ap-input min-h-[52px] flex-1 resize-none" />
+            <textarea aria-label={mode === "note" ? "Internal note" : "Reply"} rows={2} value={text} maxLength={max} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(false); } }} placeholder={mode === "note" ? "Write a note for your team" : `Reply to ${r.senderName}`} className="ap-input min-h-[52px] flex-1 resize-none [@media(max-height:780px)]:h-[52px]!" />
             {mode === "reply" && r.status !== "resolved" ? <button type="button" disabled={busy || !text.trim()} onClick={() => void send(true)} className="ap-btn ap-btn-s max-[1023px]:hidden">Reply &amp; resolve</button> : null}
             <button type="submit" disabled={busy || !text.trim()} className="ap-btn ap-btn-p">{busy ? "Sending..." : mode === "note" ? "Add note" : "Send"}</button>
           </div>
@@ -345,11 +441,20 @@ function Chat({ c, canManage, canAssignOthers, detailsOpen, onDetails, onBack }:
   );
 }
 
+function InfoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[20px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.6v.1" />
+    </svg>
+  );
+}
+
 function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-bold ${on ? "bg-(--ap-tint) text-(--ap-violet)" : "text-(--ap-muted) hover:text-(--ap-ink)"}`}>{children}</button>;
 }
 
-function Messages({ items }: { items: CaseMessage[] }) {
+function Messages({ items, source }: { items: CaseMessage[]; source: CaseSource | null }) {
   return (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
       {items.map((m, i) => {
@@ -357,7 +462,9 @@ function Messages({ items }: { items: CaseMessage[] }) {
         return (
           <li key={m.id} className="flex flex-col gap-2.5">
             {first ? <span className="self-center rounded-full border border-(--ap-line) bg-(--ap-surface) px-3 py-0.5 text-[12px] font-semibold text-(--ap-muted)">{dayLabel(m.at)}</span> : null}
-            {m.kind === "system" ? (
+            {i === 0 && m.kind === "inbound" && source ? (
+              <SourceCard s={source} footer={`${m.by} · ${clock(m.at)}`} />
+            ) : m.kind === "system" ? (
               <span className="self-center text-center text-[12.5px] text-(--ap-muted)">{m.body} · {m.by}, {clock(m.at)}</span>
             ) : m.kind === "note" ? (
               <div className="max-w-[76%] self-center rounded-2xl border border-dashed border-[#e2c46b] bg-[#fff7de] px-4 py-2.5 text-[14px] text-[#4a3a10]">
