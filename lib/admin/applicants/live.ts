@@ -92,11 +92,11 @@ function profilePercent(f: Form | null): number {
  * Awaiting approval shows as "Approval"; approved (a staff record exists) shows as "Onboarding" (hired).
  */
 export function shownStage(stage: number, lifecycle: Lifecycle): number {
-  if (lifecycle === "completed" || stage >= 5) return 6;
-  if (stage === 4) return 5;
+  if (lifecycle === "completed") return stage >= 7 ? 7 : 6;
+  if (stage === 4 || stage === 5) return 5;
   return Math.max(0, stage);
 }
-const NEXT_LABEL: Record<number, string> = { 0: "Review application", 1: "Schedule interview", 2: "Record interview result", 3: "Verify documents", 4: "Awaiting approval" };
+const NEXT_LABEL: Record<number, string> = { 0: "Review application", 1: "Schedule interview", 2: "Record interview result", 3: "Verify documents", 4: "Awaiting approval", 5: "Send the offer", 6: "Confirm outlet and start date" };
 
 function toRow(d: RowDto, form: Form | null = null): ApplicantRow {
   const fresh = d.lifecycle === "submitted" && d.stage === 0;
@@ -147,7 +147,7 @@ const ACTION_LABEL: Record<string, string> = {
   approved: "Approved by the Head of Operations", approval_declined: "Declined by the Head of Operations",
 };
 /** Database stage names (see shownStage). */
-const STAGE_NAMES = ["Application", "Review / shortlisting", "Interview / assessment", "Documentation", "Awaiting approval", "Approved"];
+const STAGE_NAMES = ["Application", "Review / shortlisting", "Interview / assessment", "Documentation", "Awaiting approval", "Offer", "Offer accepted", "Placed"];
 /** "submitted:hold:1" -> "Review / shortlisting (on hold)"; lifecycle words for the end states. */
 function stateLabel(v: string | null): string | null {
   if (!v) return null;
@@ -170,8 +170,10 @@ function nextRequiredOf(stage: number, lifecycle: Lifecycle, onHold: boolean, in
   if (onHold) return { title: "On hold", detail: "This application is paused. Check the history for the reason.", owner: "hr" };
   if (lifecycle === "not_selected" || lifecycle === "withdrawn") return { title: "Not selected", detail: "No further action is needed. The record is kept for history.", owner: "none" };
   if (inPool) return { title: "In the Talent Pool", detail: "They can be matched to future roles.", owner: "none" };
-  if (lifecycle === "completed") return { title: "Approved", detail: "A staff record was created. Invite them to the Staff app from their staff record.", owner: "hr" };
-  if (stage === 4) return ops ? { title: "Approve or decline", detail: "Documents are verified. Your decision creates the staff record, or closes the application.", owner: "you" } : { title: "Awaiting Head of Operations approval", detail: "Documents are verified. The Head of Operations approves or declines.", owner: "operations" };
+  if (lifecycle === "completed") return { title: "Hired", detail: "They accepted the offer and their staff record was created.", owner: "none" };
+  if (stage === 6) return { title: "Confirm the outlet and start date", detail: "They accepted the offer. Open it in Offers and convert them to staff.", owner: "hr" };
+  if (stage === 5) return { title: "Send the offer", detail: "Approved. Write and send the offer in Offers, or follow the one already sent.", owner: "hr" };
+  if (stage === 4) return ops ? { title: "Approve or decline", detail: "Documents are verified. Your decision opens the offer, or closes the application.", owner: "you" } : { title: "Awaiting Head of Operations approval", detail: "Documents are verified. The Head of Operations approves or declines.", owner: "operations" };
   if (stage === 3) return { title: "Check the documents", detail: "Interview passed. Check the documents, then mark them verified.", owner: "hr" };
   if (stage === 2) return { title: "Interview", detail: "The interview is booked. Record the result after it takes place.", owner: "hr" };
   if (stage === 1) return { title: "Schedule the interview", detail: "Shortlisted. Book an interview time.", owner: "hr" };

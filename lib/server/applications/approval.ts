@@ -1,6 +1,6 @@
 /**
  * Recruitment phase 3 (docs/contracts/recruitment-approval-phase3.sql): HR marks documents verified (stage 3 -> 4),
- * then the Head of Operations approves (-> staff record, stage 5, lifecycle completed) or declines (reason required).
+ * then the Head of Operations approves (-> offer, stage 5) or declines (reason required).
  * The database decides who may do what (application.manage in scope; approve/decline = Head of Operations role only).
  * Same pattern as phase 1/2: verified actor + session, strict validation, shared rate limit, rebuilt receipt.
  */
@@ -74,7 +74,8 @@ export async function adminDecideApplication(raw: unknown, deps: ApplicationsDep
   return mutate(v.applicationId, () => deps.gateway.hooDecide({ actorUid: who.uid, sessionId: who.sessionId, ...v }), (d) => {
     if (d.revision !== v.expectedRevision + 1) return null;
     if (v.decision === "decline") return d.lifecycle === "not_selected" ? { revision: d.revision as number, lifecycle: "not_selected" as const, stage: 4, staffId: null, reference: null } : null;
-    if (d.lifecycle !== "completed" || d.stage !== 5 || typeof d.staffId !== "string" || !UUID.test(d.staffId) || typeof d.reference !== "string" || !/^BLV-STF-\d{6,}$/.test(d.reference)) return null;
-    return { revision: d.revision as number, lifecycle: "completed" as const, stage: 5, staffId: d.staffId, reference: d.reference };
+    // Approval opens the offer (docs/contracts/offers.sql); the staff record comes after the applicant accepts.
+    if (d.lifecycle !== "submitted" || d.stage !== 5) return null;
+    return { revision: d.revision as number, lifecycle: "submitted" as const, stage: 5, staffId: null, reference: null };
   });
 }

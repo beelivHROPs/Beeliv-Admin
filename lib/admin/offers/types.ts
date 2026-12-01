@@ -86,6 +86,10 @@ export interface StaffActivation {
   outletName: string;
   role: string;
   startDate: string;
+  /** Live only. */
+  staffReference?: string;
+  /** Live only: the placement started. */
+  placed?: boolean;
 }
 
 export interface OfferDetail extends OfferRow {

@@ -22,6 +22,7 @@ import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { createOffer, updateOfferDraft, useOffer, useOfferFacets } from "@/lib/admin/offers/hooks";
 import type { OfferDetail, OfferFacets, OfferInput, PayLine } from "@/lib/admin/offers/types";
+import { offersAreLive } from "@/lib/admin/offers/service";
 import { ApplicantPreview } from "./ApplicantPreview";
 import { offerHref, OFFERS_HREF } from "./meta";
 import { FoldSection as Section, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
@@ -131,7 +132,7 @@ export function OfferForm({ offerId }: { offerId?: string }) {
         {back}
         <PageHeading title={title} />
       </div>
-      <FormBody key={existing.data?.id ?? "new"} facets={facets.data} existing={existing.data} initialApplicantId={url.get("applicantId")} />
+      <FormBody key={existing.data?.id ?? "new"} facets={facets.data} existing={existing.data} initialApplicantId={url.get("applicantId") || url.get("applicant")} />
     </div>
   );
 }
@@ -275,7 +276,7 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
             </div>
           </div>
           <div className="mt-3">
-            <NeedsConfirmation>How long an offer stays open before it expires.</NeedsConfirmation>
+            {offersAreLive() ? <p className="m-0 text-[13px] text-(--ap-muted)">Left empty, the applicant has 14 days from when it is sent.</p> : <NeedsConfirmation>How long an offer stays open before it expires.</NeedsConfirmation>}
           </div>
         </Section>
 
@@ -308,12 +309,13 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
           </button>
         </Section>
 
-        <Section title="Offer letter">
+        {/* The designed letter is its own later step; live offers carry the details below without a file. */}
+        {offersAreLive() ? null : <Section title="Offer letter">
           <p className="text-[14px] leading-snug text-(--ap-ink-2)">The letter is generated from a template once Beeliv supplies it. Until then the offer carries a placeholder file name and no letter text.</p>
           <div className="mt-3">
             <NeedsConfirmation>Template wording, signatory and format.</NeedsConfirmation>
           </div>
-        </Section>
+        </Section>}
 
         {touched && missing.length ? (
           <p role="alert" className="flex items-center gap-3 rounded-2xl bg-(--ap-rose-bg) p-3.5 text-[14px] font-semibold text-(--ap-ink)">
@@ -339,7 +341,7 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
         <Section title="What the applicant sees" startClosed noNumber summary="Preview">
           <ApplicantPreview
             status="sent"
-            data={{ role: f.role, outlet, client, location: f.location, employmentType: f.employmentType, startDate: f.startDate, reportingTo: f.reportingTo, expiresAt: f.expiresAt || null, letterFileName: "Employment-offer-letter-PLACEHOLDER.pdf", pay: f.pay }}
+            data={{ role: f.role, outlet, client, location: f.location, employmentType: f.employmentType, startDate: f.startDate, reportingTo: f.reportingTo, expiresAt: f.expiresAt || null, letterFileName: offersAreLive() ? "" : "Employment-offer-letter-PLACEHOLDER.pdf", pay: f.pay }}
           />
           <p className="mt-2.5 text-[13px] text-(--ap-muted)">Preview as it will look once the offer is sent.</p>
         </Section>
