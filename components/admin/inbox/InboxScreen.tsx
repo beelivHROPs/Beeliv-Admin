@@ -1,0 +1,432 @@
+"use client";
+
+/**
+ * Inbox, the approved WhatsApp-style board (lead 2026-11-30): the main sidebar shrinks to icons while it is open; the
+ * conversation list on the left (search + one scrolling row of chips), the chat on the right, details hidden until asked
+ * for. Phones show one at a time: the list, then /admin/inbox/[id] full screen. Data: lib/admin/inbox/cases.ts.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
+import { CircleAlert, LockKeyhole, Mail, MessageSquareText, Search, X } from "@/components/applicant/icons";
+import { EmptyState } from "@/components/applicant/primitives";
+import { SelectMenu } from "@/components/applicant/SelectMenu";
+import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
+import { toast } from "@/components/ui/toast";
+import { RestrictedError } from "@/lib/admin/adapter";
+import { NotFoundError } from "@/lib/admin/inbox/adapter";
+import {
+  assignCase, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow,
+  type CaseStatus, type CaseView,
+} from "@/lib/admin/inbox/cases";
+import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
+import type { WorkforceRequestStatus } from "@/lib/admin/inbox/types";
+import { holdSidebarCollapsed } from "@/lib/admin/sidebar";
+import { errorMessage } from "@/lib/shared/error-messages";
+
+const STATUS: Record<CaseStatus, { label: string; tone: ChipTone }> = {
+  new: { label: "New", tone: "plum" },
+  open: { label: "Open", tone: "info" },
+  waiting: { label: "Waiting on sender", tone: "warn" },
+  escalated: { label: "Escalated", tone: "bad" },
+  resolved: { label: "Resolved", tone: "ok" },
+};
+const CHIPS: { key: CaseView; label: string }[] = [
+  { key: "all", label: "All" }, { key: "unread", label: "Unread" }, { key: "late", label: "Late" }, { key: "mine", label: "Mine" }, { key: "unassigned", label: "Unassigned" },
+  { key: "new", label: "New" }, { key: "open", label: "Open" }, { key: "waiting", label: "Waiting" }, { key: "escalated", label: "Escalated" }, { key: "resolved", label: "Resolved" },
+];
+const SOURCE: Record<string, string> = {
+  request: "Staff request", support: "Support", enquiry: "Website", "training-enquiry": "Training enquiry", "staff-support": "Staff support", "client-support": "Client support",
+  "workforce-request": "Staff request", "candidate-feedback": "Candidate feedback", "applicant-documents": "Applicant documents", "technical-account": "Technical / account", "cant-attend": "Can't attend",
+};
+const REQUEST_STATUS: { value: WorkforceRequestStatus; label: string }[] = [
+  { value: "submitted", label: "Submitted" }, { value: "under-review", label: "Under review" }, { value: "in-recruitment", label: "In recruitment" },
+  { value: "candidates-submitted", label: "Candidates submitted" }, { value: "closed", label: "Closed" },
+];
+const ZONE = "Africa/Lagos";
+const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date(iso));
+const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE }).format(new Date(iso)).toUpperCase();
+function dayLabel(iso: string) {
+  const d = day(iso), now = Date.now();
+  if (d === day(new Date(now).toISOString())) return "Today";
+  if (d === day(new Date(now - 86_400_000).toISOString())) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: ZONE }).format(new Date(iso));
+}
+const stamp = (iso: string) => (iso ? (dayLabel(iso) === "Today" ? clock(iso) : dayLabel(iso)) : "");
+const full = (iso: string) => (iso ? `${dayLabel(iso)}, ${clock(iso)}` : "Not yet");
+const waited = (iso: string) => {
+  const h = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
+  return h >= 48 ? `${Math.floor(h / 24)} days` : `${Math.max(1, h)} h`;
+};
+const title = (c: CaseRow) => c.clientName || c.senderName;
+
+type Load<T> = { data: T | null; error: "" | "restricted" | "notfound" | "failed" };
+const reasonOf = (e: unknown): Load<never>["error"] => (e instanceof RestrictedError ? "restricted" : e instanceof NotFoundError ? "notfound" : "failed");
+
+/** The app's own polling: the list every 60 s and an open chat every 20 s, while the tab is visible. */
+function usePoll(run: () => void, ms: number) {
+  useEffect(() => {
+    const go = () => document.visibilityState === "visible" && run();
+    const t = window.setInterval(go, ms);
+    document.addEventListener("visibilitychange", go);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", go);
+    };
+  }, [run, ms]);
+}
+
+function useList(view: CaseView, search: string) {
+  const [state, setState] = useState<Load<CaseList>>({ data: null, error: "" });
+  const [pages, setPages] = useState(1);
+  const turn = useRef(0);
+  const load = useCallback(async () => {
+    const mine = ++turn.current;
+    try {
+      let out = await listCases(view, search);
+      for (let i = 1; i < pages && out.more; i++) {
+        const next = await listCases(view, search, out.items.at(-1)?.lastMessageAt);
+        const known = new Set(out.items.map((r) => r.id));
+        out = { ...next, items: [...out.items, ...next.items.filter((r) => !known.has(r.id))] };
+      }
+      if (mine === turn.current) setState({ data: out, error: "" });
+    } catch (e) {
+      // A failed refresh keeps what is on screen; only a first load (or lost access) shows the error.
+      if (mine === turn.current) setState((s) => (s.data && reasonOf(e) === "failed" ? s : { data: null, error: reasonOf(e) }));
+    }
+  }, [view, search, pages]);
+  useEffect(() => {
+    const first = window.setTimeout(() => void load(), 0);
+    const off = subscribeCases(() => void load());
+    return () => {
+      window.clearTimeout(first);
+      off();
+    };
+  }, [load]);
+  usePoll(load, 60_000);
+  return { ...state, retry: load, more: () => setPages((p) => p + 1) };
+}
+
+function useCase(id: string | null) {
+  const [state, setState] = useState<Load<CaseFull> & { id: string | null }>({ id: null, data: null, error: "" });
+  const turn = useRef(0);
+  const load = useCallback(async () => {
+    if (!id) return;
+    const mine = ++turn.current;
+    try {
+      const data = await getCaseFull(id, document.visibilityState === "visible");
+      if (mine === turn.current) setState({ id, data, error: "" });
+    } catch (e) {
+      if (mine === turn.current) setState((s) => (s.id === id && s.data && reasonOf(e) === "failed" ? s : { id, data: null, error: reasonOf(e) }));
+    }
+  }, [id]);
+  useEffect(() => {
+    const first = window.setTimeout(() => void load(), 0);
+    const off = subscribeCases(() => void load());
+    return () => {
+      window.clearTimeout(first);
+      off();
+    };
+  }, [load]);
+  usePoll(load, 20_000);
+  return state.id === id ? { ...state, retry: load } : { id, data: null, error: "" as const, retry: load };
+}
+
+function Problem({ error, what, retry }: { error: Load<never>["error"]; what: string; retry: () => void }) {
+  if (error === "restricted") return <EmptyState icon={LockKeyhole} title="You do not have access to this" description={`Your role cannot open ${what}. If you think this is a mistake, contact a Beeliv administrator.`} />;
+  if (error === "notfound")
+    return <EmptyState icon={Mail} title="Conversation not found" description="It may belong to a client you no longer cover." action={<Link href="/admin/inbox" className="ap-btn ap-btn-s">Back to Inbox</Link>} />;
+  return <EmptyState icon={CircleAlert} title="Something went wrong" description={`We could not load ${what}. Check your connection and try again.`} action={<button type="button" onClick={retry} className="ap-btn ap-btn-p">Try again</button>} />;
+}
+
+export function InboxScreen({ caseId }: { caseId?: string }) {
+  const router = useRouter();
+  const [view, setView] = useState<CaseView>("all");
+  const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
+  const [sel, setSel] = useState<string | null>(caseId ?? null);
+  const [details, setDetails] = useState(false);
+  const list = useList(view, search);
+  const one = useCase(sel);
+  useEffect(() => holdSidebarCollapsed(), []);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSearch(text.trim()), 300);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  const counts = list.data?.counts ?? {};
+  const onPhonePage = caseId !== undefined;
+
+  function open(e: React.MouseEvent, id: string) {
+    if (window.innerWidth < 720 || e.metaKey || e.ctrlKey || e.shiftKey) return; // phones and new tabs follow the link
+    e.preventDefault();
+    setSel(id);
+    window.history.replaceState(null, "", `/admin/inbox/${id}`);
+  }
+  function back() {
+    if (window.innerWidth < 720) return router.push("/admin/inbox");
+    setSel(null);
+    window.history.replaceState(null, "", "/admin/inbox");
+  }
+
+  return (
+    <div className={onPhonePage ? "max-[719px]:h-full" : ""}>
+      <h1 className={`ap-serif m-0 mb-3 text-[30px] max-[719px]:text-[26px] ${onPhonePage ? "max-[719px]:sr-only" : ""}`}>Inbox</h1>
+      <div className={`grid overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface) max-[719px]:rounded-none max-[719px]:border-0 ${onPhonePage ? "max-[719px]:h-full" : ""} min-[720px]:h-[calc(100dvh/var(--ps-zoom,1)-170px)] min-[720px]:min-h-[480px] min-[720px]:grid-cols-[320px_minmax(0,1fr)] min-[720px]:grid-rows-[minmax(0,1fr)] min-[1100px]:grid-cols-[380px_minmax(0,1fr)] ${details && one.data ? "min-[1280px]:grid-cols-[360px_minmax(0,1fr)_310px]" : ""}`}>
+        {/* LIST */}
+        <section aria-label="Conversations" className={`min-h-0 min-w-0 flex-col border-r border-(--ap-line) min-[720px]:flex ${onPhonePage ? "hidden" : "flex max-[719px]:border-0"}`}>
+          <div className="border-b border-(--ap-line-2) p-3.5 pb-2.5">
+            <label className="flex h-11 items-center gap-2 rounded-xl border border-(--ap-line) px-3">
+              <Search className="size-[18px] shrink-0 text-(--ap-muted)" aria-hidden="true" />
+              <span className="sr-only">Search conversations</span>
+              <input type="search" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder="Search name, message or reference" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-[15px] text-(--ap-ink) outline-none [&::-webkit-search-cancel-button]:hidden" />
+              {text ? <button type="button" aria-label="Clear search" onClick={() => setText("")} className="ap-hit"><X className="size-4" aria-hidden="true" /></button> : null}
+            </label>
+            <div role="group" aria-label="Show" className="pill-row mt-2.5 flex gap-1.5 py-0.5">
+              {CHIPS.map((c) => {
+                const on = view === c.key;
+                return (
+                  <button key={c.key} type="button" aria-pressed={on} onClick={() => setView(c.key)} className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap ${on ? "border-(--ap-violet) bg-(--ap-violet) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}>
+                    {c.label}
+                    {counts[c.key] ? <span className={on ? "text-white/80" : c.key === "late" ? "text-(--ap-bad,#b42335)" : "text-(--ap-muted)"}>{counts[c.key]}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {list.error ? (
+              <Problem error={list.error} what="the Inbox" retry={list.retry} />
+            ) : !list.data ? (
+              <div className="flex flex-col gap-3 p-4" role="status" aria-label="Loading conversations">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="ap-shimmer h-16 rounded-xl" />)}</div>
+            ) : list.data.items.length === 0 ? (
+              <EmptyState icon={search ? Search : Mail} title={search ? "No results" : view === "all" ? "Your Inbox is clear" : "Nothing here"} description={search ? `Nothing matches "${search}".` : view === "all" ? "Client requests, support messages and website enquiries show up here." : "No conversations in this view."} action={search || view !== "all" ? <button type="button" onClick={() => { setText(""); setView("all"); }} className="ap-btn ap-btn-s ap-btn-sm">Show all</button> : undefined} />
+            ) : (
+              <ul className="m-0 list-none p-0">
+                {list.data.items.map((c) => <Row key={c.id} c={c} on={c.id === sel} onOpen={open} />)}
+                {list.data.more ? <li className="p-3 text-center"><button type="button" onClick={list.more} className="ap-btn ap-btn-s ap-btn-sm">Show more</button></li> : null}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {/* CHAT */}
+        <section aria-label="Conversation" className={`min-h-0 min-w-0 bg-(--ap-bg) min-[720px]:block ${onPhonePage ? "max-[719px]:h-full" : "hidden"}`}>
+          {!sel ? (
+            <div className="flex h-full items-center justify-center p-6"><EmptyState icon={MessageSquareText} title="Choose a conversation" description="Pick one from the list to read it and reply." /></div>
+          ) : one.error ? (
+            <div className="flex h-full items-center justify-center p-6"><Problem error={one.error} what="this conversation" retry={one.retry} /></div>
+          ) : !one.data ? (
+            <div className="flex flex-col gap-4 p-6" role="status" aria-label="Loading conversation"><div className="ap-shimmer h-12 rounded-xl" /><div className="ap-shimmer h-24 w-2/3 rounded-xl" /><div className="ap-shimmer h-20 w-1/2 self-end rounded-xl" /></div>
+          ) : (
+            <Chat key={sel} c={one.data} canManage={list.data?.canManage ?? false} canAssignOthers={list.data?.canAssignOthers ?? false} detailsOpen={details} onDetails={() => setDetails((d) => !d)} onBack={back} />
+          )}
+        </section>
+
+        {details && one.data ? (
+          <aside aria-label="Details" className="min-h-0 overflow-y-auto border-l border-(--ap-line) bg-(--ap-surface) p-4 max-[1279px]:fixed max-[1279px]:inset-y-0 max-[1279px]:right-0 max-[1279px]:z-[60] max-[1279px]:w-[min(340px,100vw)] max-[1279px]:shadow-2xl">
+            <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} />
+          </aside>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Row({ c, on, onOpen }: { c: CaseRow; on: boolean; onOpen: (e: React.MouseEvent, id: string) => void }) {
+  return (
+    <li className="border-b border-(--ap-line-2)">
+      <Link href={`/admin/inbox/${c.id}`} prefetch={false} onClick={(e) => onOpen(e, c.id)} aria-current={on ? "true" : undefined} className={`grid grid-cols-[44px_minmax(0,1fr)_auto] gap-x-3 px-4 py-3 ${on ? "bg-(--ap-tint) shadow-[inset_3px_0_0_var(--ap-violet)]" : "hover:bg-(--ap-line-2)"}`}>
+        <AdminAvatar name={title(c)} size={44} />
+        <span className="min-w-0 leading-tight">
+          <b className="block truncate text-[15px] text-(--ap-ink)">{title(c)}</b>
+          <span className="mt-0.5 block truncate text-[12.5px] text-(--ap-muted)">{SOURCE[c.source] ?? "Message"} · {c.subject}</span>
+          <span className={`mt-1 block truncate text-[13.5px] ${c.unread ? "font-bold text-(--ap-ink)" : "text-(--ap-ink-2)"}`}>{c.previewMine ? "You: " : ""}{c.preview}</span>
+        </span>
+        <span className="flex flex-col items-end gap-1.5">
+          {c.late ? <span className="text-[12px] font-bold whitespace-nowrap text-(--ap-bad,#b42335)">{waited(c.waitingSince)} late</span> : <span className="text-[12px] whitespace-nowrap text-(--ap-muted)">{stamp(c.lastMessageAt)}</span>}
+          {c.unread ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-(--ap-violet) px-1.5 text-[11px] font-bold text-white" aria-label={`${c.unread} unread`}>{c.unread}</span> : null}
+          <StatusChip tone={STATUS[c.status].tone}>{STATUS[c.status].label}</StatusChip>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Chat({ c, canManage, canAssignOthers, detailsOpen, onDetails, onBack }: { c: CaseFull; canManage: boolean; canAssignOthers: boolean; detailsOpen: boolean; onDetails: () => void; onBack: () => void }) {
+  const r = c.row;
+  const [mode, setMode] = useState<"reply" | "note">(r.canReply ? "reply" : "note");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const last = c.messages.at(-1)?.id;
+  useEffect(() => {
+    const box = end.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight; // never scrolls the page itself
+  }, [last]);
+
+  async function run(work: () => Promise<unknown>, done?: string) {
+    setBusy(true);
+    try {
+      await work();
+      if (done) toast.add({ title: done, type: "success" });
+      return true;
+    } catch (e) {
+      toast.add({ title: "That didn't go through", description: errorMessage(e), type: "error" });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function send(resolve: boolean) {
+    const body = text.trim();
+    if (!body || busy) return;
+    // The text is kept when it fails, so nothing typed is ever lost.
+    if (await run(() => (mode === "note" ? noteCase(r, body) : replyCase(r, body, resolve)), mode === "note" ? "Note added" : resolve ? "Sent and resolved" : "Sent")) setText("");
+  }
+  async function changeStatus(next: string) {
+    if (next === r.status) return;
+    let reason = "";
+    if (next === "escalated") {
+      const ok = await confirmAction({
+        tone: "caution", title: "Escalate to the Head of Operations?", description: "They are alerted and can see the whole conversation, with your reason.", confirmLabel: "Escalate",
+        input: { label: "Reason", placeholder: "What do they need to know?", min: 3, max: 500, onChange: (v: string) => { reason = v; } },
+      });
+      if (!ok) return;
+    }
+    await run(() => statusCase(r, next as Exclude<CaseStatus, "new">, reason.trim()), "Status updated");
+  }
+  const max = mode === "note" ? 2000 : 1000;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex items-center gap-3 border-b border-(--ap-line) bg-(--ap-surface) px-4 py-2.5">
+        <button type="button" onClick={onBack} aria-label="Back to conversations" className="ap-hit text-[26px] leading-none min-[720px]:hidden">‹</button>
+        <AdminAvatar name={title(r)} size={40} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <b className="block truncate text-[16px] text-(--ap-ink)">{title(r)}</b>
+          <span className="block truncate text-[13px] text-(--ap-muted)">{r.subject} · {r.reference}</span>
+        </div>
+        {canManage ? (
+          <div className="max-[480px]:hidden">
+            <SelectMenu variant="compact" label="Status" align="right" value={r.status} onChange={(v) => void changeStatus(v)} options={(["new", "open", "waiting", "escalated", "resolved"] as const).filter((s) => s !== "new" || r.status === "new").map((s) => ({ value: s, label: STATUS[s].label }))} className="border-(--ap-line)!" />
+          </div>
+        ) : <StatusChip tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusChip>}
+        {canManage && canAssignOthers ? (
+          <div className="max-[1023px]:hidden">
+            <SelectMenu variant="compact" label="Assigned to" align="right" value={r.assignedTo?.id ?? "none"} onChange={(v) => void run(() => assignCase(r, v === "none" ? null : v), v === "none" ? "Unassigned" : "Assigned")} options={[{ value: "none", label: "Unassigned" }, ...c.people.map((p) => ({ value: p.id, label: p.name })), ...(r.assignedTo && !c.people.some((p) => p.id === r.assignedTo?.id) ? [{ value: r.assignedTo.id, label: r.assignedTo.name }] : [])]} className="max-w-[190px] border-(--ap-line)!" />
+          </div>
+        ) : null}
+        <button type="button" onClick={onDetails} aria-pressed={detailsOpen} className={`inline-flex h-10 items-center rounded-xl border px-3 text-[13px] font-bold ${detailsOpen ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}>Details</button>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 max-[719px]:px-3">
+        <Messages items={c.messages} />
+        <div ref={end} />
+      </div>
+
+      {canManage ? (
+        <form className={`border-t px-4 pt-2 pb-3 ${mode === "note" ? "border-[#e2c46b] bg-[#fff7de] dark:bg-(--ap-surface)" : "border-(--ap-line) bg-(--ap-surface)"}`} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(false); }}>
+          <div className="mb-2 flex items-center gap-1" role="tablist" aria-label="Write">
+            {r.canReply ? <Tab on={mode === "reply"} onClick={() => setMode("reply")}>Reply</Tab> : null}
+            <Tab on={mode === "note"} onClick={() => setMode("note")}>Internal note</Tab>
+            {mode === "note" ? <span className="ml-auto text-[12.5px] font-bold text-[#8a6100]">Only Beeliv sees this</span> : null}
+          </div>
+          {!r.canReply ? <p className="m-0 mb-2 text-[13px] text-(--ap-ink-2)">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p> : null}
+          <div className="flex items-end gap-2">
+            <textarea aria-label={mode === "note" ? "Internal note" : "Reply"} rows={2} value={text} maxLength={max} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(false); } }} placeholder={mode === "note" ? "Write a note for your team" : `Reply to ${r.senderName}`} className="ap-input min-h-[52px] flex-1 resize-none" />
+            {mode === "reply" && r.status !== "resolved" ? <button type="button" disabled={busy || !text.trim()} onClick={() => void send(true)} className="ap-btn ap-btn-s max-[1023px]:hidden">Reply &amp; resolve</button> : null}
+            <button type="submit" disabled={busy || !text.trim()} className="ap-btn ap-btn-p">{busy ? "Sending..." : mode === "note" ? "Add note" : "Send"}</button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-bold ${on ? "bg-(--ap-tint) text-(--ap-violet)" : "text-(--ap-muted) hover:text-(--ap-ink)"}`}>{children}</button>;
+}
+
+function Messages({ items }: { items: CaseMessage[] }) {
+  return (
+    <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {items.map((m, i) => {
+        const first = i === 0 || day(items[i - 1].at) !== day(m.at);
+        return (
+          <li key={m.id} className="flex flex-col gap-2.5">
+            {first ? <span className="self-center rounded-full border border-(--ap-line) bg-(--ap-surface) px-3 py-0.5 text-[12px] font-semibold text-(--ap-muted)">{dayLabel(m.at)}</span> : null}
+            {m.kind === "system" ? (
+              <span className="self-center text-center text-[12.5px] text-(--ap-muted)">{m.body} · {m.by}, {clock(m.at)}</span>
+            ) : m.kind === "note" ? (
+              <div className="max-w-[76%] self-center rounded-2xl border border-dashed border-[#e2c46b] bg-[#fff7de] px-4 py-2.5 text-[14px] text-[#4a3a10]">
+                <b className="block text-[12.5px] text-[#8a6100]">Internal note · only Beeliv sees this</b>
+                <span className="break-words whitespace-pre-wrap">{m.body}</span>
+                <span className="mt-1 block text-[12px] text-[#8a6100]">{m.by} · {clock(m.at)}</span>
+              </div>
+            ) : (
+              <div className={`max-w-[72%] rounded-2xl px-4 py-2.5 text-[15px] leading-snug max-[719px]:max-w-[86%] ${m.kind === "reply" ? "self-end rounded-tr-md bg-(--ap-violet) text-white" : "self-start rounded-tl-md border border-(--ap-line) bg-(--ap-surface) text-(--ap-ink)"}`}>
+                <span className="break-words whitespace-pre-wrap">{m.body}</span>
+                <span className={`mt-1 block text-[12px] ${m.kind === "reply" ? "text-right text-white/75" : "text-(--ap-muted)"}`}>{m.by} · {clock(m.at)}</span>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Details({ c, canManage, onClose }: { c: CaseFull; canManage: boolean; onClose: () => void }) {
+  const r = c.row;
+  const rows: [string, ReactNode][] = [
+    ["From", r.senderName], ...(r.clientName ? ([["Client", r.clientName]] as [string, ReactNode][]) : []), ...(r.outletName ? ([["Outlet", r.outletName]] as [string, ReactNode][]) : []),
+    ["Type", SOURCE[r.source] ?? "Message"], ["Reference", r.reference], ["Status", <StatusChip key="s" tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusChip>],
+    ["Assigned", r.assignedTo?.name ?? "Nobody yet"], ["Opened", full(r.createdAt)], ["First reply", full(r.firstReplyAt)],
+    ...(c.earlier ? ([["Other conversations", `${c.earlier} with this client`]] as [string, ReactNode][]) : []),
+  ];
+  return (
+    <>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="m-0 text-[17px] font-extrabold">Details</h2>
+        <button type="button" onClick={onClose} aria-label="Close details" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-(--ap-line-2)"><X className="size-5" aria-hidden="true" /></button>
+      </div>
+      <dl className="m-0">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 border-t border-(--ap-line-2) py-2.5 first:border-t-0">
+            <dt className="text-[13px] font-semibold text-(--ap-muted)">{k}</dt>
+            <dd className="m-0 min-w-0 text-right text-[14px] font-semibold break-words text-(--ap-ink)">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {canManage && inboxIsLive() && r.source === "request" ? <RequestStatus id={r.id} /> : null}
+    </>
+  );
+}
+
+/** A staff request also has its own progress, which the client sees in their app. Separate from the conversation's status. */
+function RequestStatus({ id }: { id: string }) {
+  const [value, setValue] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      await updateWorkforceRequest(id, value as WorkforceRequestStatus, "");
+      setValue("");
+      toast.add({ title: "Request progress updated", type: "success" });
+    } catch (e) {
+      toast.add({ title: "We couldn't update the request", description: errorMessage(e), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4 rounded-2xl bg-(--ap-tint-soft) p-3.5">
+      <b className="block text-[14px]">Request progress</b>
+      <p className="mt-0.5 mb-2 text-[13px] text-(--ap-muted)">The client sees this in their app.</p>
+      <SelectMenu label="Request progress" value={value} placeholder="Choose the new stage" options={REQUEST_STATUS} onChange={setValue} />
+      <button type="button" disabled={!value || busy} onClick={() => void save()} className="ap-btn ap-btn-p ap-btn-sm mt-2.5 w-full justify-center">{busy ? "Saving..." : "Update progress"}</button>
+    </div>
+  );
+}

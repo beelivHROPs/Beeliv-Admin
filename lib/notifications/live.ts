@@ -46,6 +46,10 @@ const KIND: Record<string, EventCode> = {
   "support.new": "inbox.assigned",
   "leave.requested": "leave.request",
   "approval.waiting": "approval.waiting",
+  "inbox.message": "inbox.assigned",
+  "inbox.assigned": "inbox.assigned",
+  "inbox.escalated": "inbox.assigned",
+  "enquiry.new": "inbox.assigned",
 };
 
 export function sharedKindOf(n: Pick<Item, "kind" | "title">): EventCode {
