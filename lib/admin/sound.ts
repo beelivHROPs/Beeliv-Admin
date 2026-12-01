@@ -1,7 +1,7 @@
 /**
  * Interface sounds for the ADMIN app (HR + Operations) and the CLIENT app only.
  * Hospitality sound identity approved by the project lead (2026-10-13). Never in Applicant, Staff or the
- * public site. The voices are synthesised in the browser (lib/sound/synth.ts), so there are no audio files.
+ * public site. Voices are synthesised in the browser (lib/sound/synth.ts); five are recorded clips (lib/sound/clips.ts).
  *
  * SOUND MAP (name -> voice -> where it is used; also in docs/ADMIN-USER-FLOW.md)
  *   notify          glass clink      new notification (AdminShell, ClientShell)
@@ -33,6 +33,7 @@
  *   - Master volume = prefs.volume scaled 1.4x (the sounds were tuned at 0.7), capped at 1.
  *   - Never throws, never blocks. Preferences are kept on this device (localStorage) for now.
  */
+import { loadClips, playClip, type ClipId } from "@/lib/sound/clips";
 import { useSyncExternalStore } from "react";
 import { VOICES, type VoiceId } from "@/lib/sound/synth";
 
@@ -111,6 +112,9 @@ const CATEGORY: Record<SoundName, SoundCategory> = {
   welcomeAdmin: "welcome",
   welcomeClient: "welcome",
 };
+
+/** Recorded clips chosen by the lead (2026-11-30); the voice below is the fallback while a clip loads. */
+const CLIP: Partial<Record<SoundName, ClipId>> = { notify: "notify", message: "message", approvalWaiting: "approval", saved: "saved", success: "saved", error: "error" };
 
 const VOICE: Record<Exclude<SoundName, "ringtone">, VoiceId> = {
   notify: "glassClink",
@@ -231,6 +235,7 @@ function context(): AudioContext | null {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) return null;
       ctx = new Ctor();
+      loadClips(ctx);
     }
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     return ctx;
@@ -243,14 +248,14 @@ function context(): AudioContext | null {
 const masterGain = (volume: number) => Math.min(1, volume * 1.4);
 
 /** Plays one voice through its own master gain (so each play is scaled by the volume setting). Returns its length in seconds. */
-function playVoice(voice: VoiceId): number {
+function playVoice(voice: VoiceId, clip?: ClipId): number {
   const c = context();
   if (!c) return 0;
   try {
     const master = c.createGain();
     master.gain.value = masterGain(prefs.volume);
     master.connect(c.destination);
-    const len = VOICES[voice](c, master, c.currentTime + 0.02);
+    const len = (clip ? playClip(c, master, clip) : null) ?? VOICES[voice](c, master, c.currentTime + 0.02);
     window.setTimeout(() => {
       try {
         master.disconnect();
@@ -361,7 +366,7 @@ export function playAdminSound(name: SoundName, options?: PlayOptions) {
       } else if (context()) startRingtone();
       return;
     }
-    playVoice(VOICE[name]);
+    playVoice(VOICE[name], CLIP[name]);
   } catch {
     // Never let a sound break the page.
   }
