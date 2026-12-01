@@ -30,6 +30,7 @@ import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { useAccessRole } from "@/lib/admin/role-access";
 import { approveOffer, convertOfferToStaff, devSimulateApplicantResponse, devSimulateOperationsApproval, resendOffer, sendOffer, submitOffer, useOffer, withdrawOffer } from "@/lib/admin/offers/hooks";
 import type { ConvertInput, OfferAction, OfferDetail } from "@/lib/admin/offers/types";
+import { offersAreLive } from "@/lib/admin/offers/service";
 import { ApplicantPreview } from "./ApplicantPreview";
 import { ACTION_LABEL, applicantRecordHref, formatIsoDate, formatYmd, offerEditHref, OFFERS_HREF } from "./meta";
 import { ConvertSheet, ResendSheet } from "./OfferSheets";
@@ -267,7 +268,7 @@ export function OfferDetailView({ id }: { id: string }) {
 
           <Section title="Approval">
             {o.approval === null ? (
-              <p className="text-[14px] text-(--ap-muted)">{isOps ? "Not approved yet. As Head of Operations you can approve it directly." : "Not submitted yet. Once you submit it, Operations reviews it."}</p>
+              <p className="text-[14px] text-(--ap-muted)">{offersAreLive() && o.allowedActions.includes("send") ? "The pay is within the job's salary range, so it can be sent without another approval." : offersAreLive() && o.sentAt ? "Sent without another approval: the pay was within the job's salary range." : isOps ? "Not approved yet. As Head of Operations you can approve it directly." : "Not submitted yet. Once you submit it, Operations reviews it."}</p>
             ) : o.approval.state === "waiting" ? (
               <p className="flex flex-wrap items-center gap-2 text-[15px]">
                 {isOps ? (
@@ -286,7 +287,7 @@ export function OfferDetailView({ id }: { id: string }) {
                 {o.approval.at ? `, ${formatIsoDate(o.approval.at)}` : ""}
               </p>
             )}
-            <p className="mt-2.5 text-[13px] text-(--ap-muted)">{isOps ? "HR submits an offer; only Operations approves it (REC-001). You approve directly, so there is nothing to submit." : "Read-only. HR submits an offer; only Operations approves it (REC-001). HR has no approve action."}</p>
+            <p className="mt-2.5 text-[13px] text-(--ap-muted)">{isOps ? offersAreLive() ? "Pay outside the job's salary range needs your approval." : "HR submits an offer; only Operations approves it (REC-001). You approve directly, so there is nothing to submit." : offersAreLive() ? "Pay outside the job's salary range needs the Head of Operations." : "Read-only. HR submits an offer; only Operations approves it (REC-001). HR has no approve action."}</p>
           </Section>
 
           <Section title="Offer details">
@@ -328,11 +329,12 @@ export function OfferDetailView({ id }: { id: string }) {
               {o.activation ? (
                 <div>
                   <p className="flex flex-wrap items-center gap-2 text-[15px]">
-                    <StatusChip tone="warn">Pending activation</StatusChip> Created {formatIsoDate(o.activation.createdAt)} by {o.activation.createdBy}
+                    <StatusChip tone={o.activation.placed ? "ok" : "warn"}>{o.activation.placed ? "Placed" : offersAreLive() ? "Starts on the start date" : "Pending activation"}</StatusChip> Created {formatIsoDate(o.activation.createdAt)} by {o.activation.createdBy}
                   </p>
                   <div className="mt-3">
                     <Facts
                       items={[
+                        ...(o.activation.staffReference ? [{ label: "Staff number", value: o.activation.staffReference }] : []),
                         { label: "Client", value: o.activation.clientName },
                         { label: "Outlet", value: o.activation.outletName },
                         { label: "Role", value: o.activation.role },
@@ -340,14 +342,14 @@ export function OfferDetailView({ id }: { id: string }) {
                       ]}
                     />
                   </div>
-                  <p className="mt-3 text-[13px] text-(--ap-muted)">Staff access is added to the same account. It is not active until the placement is confirmed.</p>
+                  <p className="mt-3 text-[13px] text-(--ap-muted)">Staff access is added to the same account. {offersAreLive() ? "It opens once they accept the staff agreements and their start date arrives." : "It is not active until the placement is confirmed."}</p>
                 </div>
               ) : (
                 <p className="text-[14px] leading-snug text-(--ap-ink-2)">{o.applicant.name} accepted. Convert them to staff to add staff access to the same person and record their first assignment. No second account is created.</p>
               )}
-              <div className="mt-3">
+              {offersAreLive() ? null : <div className="mt-3">
                 <NeedsConfirmation>Which lifecycle point switches staff access on, and who confirms the placement.</NeedsConfirmation>
-              </div>
+              </div>}
             </Section>
           ) : null}
 
@@ -383,7 +385,7 @@ export function OfferDetailView({ id }: { id: string }) {
       ) : null}
       {asking === "resend" ? <ResendSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(exp) => run(() => resendOffer(o.id, exp), "The offer was resent. The applicant gets an in-app notification.", true, "saved")} /> : null}
       {asking === "convert" ? (
-        <ConvertSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(input: ConvertInput) => run(() => convertOfferToStaff(o.id, input), "A pending staff-activation record was created.", true)} />
+        <ConvertSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(input: ConvertInput) => run(() => convertOfferToStaff(o.id, input), offersAreLive() ? "Staff record created. They have been told to finish their staff setup." : "A pending staff-activation record was created.", true)} />
       ) : null}
     </div>
   );

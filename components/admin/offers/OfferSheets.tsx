@@ -6,6 +6,7 @@ import { DatePicker } from "@/components/applicant/form-fields";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { useOfferFacets } from "@/lib/admin/offers/hooks";
 import type { ConvertInput, OfferDetail } from "@/lib/admin/offers/types";
+import { offersAreLive } from "@/lib/admin/offers/service";
 import { formatYmd } from "./meta";
 import { NeedsConfirmation } from "./parts";
 import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "./Sheet";
@@ -18,7 +19,7 @@ export function ResendSheet({ offer, busy, error, onCancel, onSubmit }: { offer:
   return (
     <SheetFrame
       title={expired ? "Resend this expired offer" : "Resend this offer"}
-      description={`${offer.applicant.name} gets an in-app notification again. Nothing is emailed in the demo.`}
+      description={`${offer.applicant.name} gets an in-app notification again.${offersAreLive() ? "" : " Nothing is emailed in the demo."}`}
       busy={busy}
       onClose={onCancel}
       footer={
@@ -37,9 +38,9 @@ export function ResendSheet({ offer, busy, error, onCancel, onSubmit }: { offer:
         <DatePicker id={id} title="Respond by" value={date} onChange={setDate} placeholder="Choose a date" />
       </div>
       {expired ? <p className="mt-1.5 text-[13px] text-(--ap-muted)">The offer expired on {offer.expiresAt ? formatYmd(offer.expiresAt) : "its response date"}. Resending reopens it.</p> : null}
-      <div className="mt-3">
+      {offersAreLive() ? null : <div className="mt-3">
         <NeedsConfirmation>Whether an expired offer can be reopened, or must be re-approved by Operations.</NeedsConfirmation>
-      </div>
+      </div>}
       {error ? (
         <p role="alert" className="mt-3 text-[14px] font-semibold text-(--ap-rose)">
           {error}
@@ -86,7 +87,7 @@ export function ConvertSheet({ offer, busy, error, onCancel, onSubmit }: { offer
         <>
           <CancelButton onClick={onCancel} disabled={busy} />
           <PrimaryButton disabled={!ready} onClick={() => onSubmit({ confirmSamePerson: same, confirmNoDuplicate: dup, clientId, outletId, role, startDate: start })}>
-            {busy ? "Working..." : "Create pending activation"}
+            {busy ? "Working..." : offersAreLive() ? "Confirm and create staff record" : "Create pending activation"}
           </PrimaryButton>
         </>
       }
@@ -94,7 +95,7 @@ export function ConvertSheet({ offer, busy, error, onCancel, onSubmit }: { offer
       <ol className="m-0 mt-4 list-decimal pl-5 text-[14px] leading-snug text-(--ap-ink-2)">
         <li>Confirm the person.</li>
         <li>Check the first assignment.</li>
-        <li>A pending staff-activation record is created and written to history.</li>
+        <li>{offersAreLive() ? "Their staff record and staff setup are created on the same login. They are placed on the start date." : "A pending staff-activation record is created and written to history."}</li>
       </ol>
       <Check2 id={`${uid}-same`} checked={same} onChange={setSame}>
         Applicant and Staff access are on the <b>same person</b>: {offer.applicant.name}. Their applications, documents and history stay linked.
@@ -111,7 +112,7 @@ export function ConvertSheet({ offer, busy, error, onCancel, onSubmit }: { offer
           setClientId(v);
           setOutletId("");
         }}
-        options={(facets?.clients ?? []).map((c) => ({ value: c.id, label: c.name }))}
+        options={(facets?.clients ?? []).filter((c) => !offersAreLive() || c.id === offer.clientId).map((c) => ({ value: c.id, label: c.name }))}
         className="mt-1.5"
       />
       <div className="grid grid-cols-1 gap-x-4 min-[560px]:grid-cols-2">
@@ -130,9 +131,9 @@ export function ConvertSheet({ offer, busy, error, onCancel, onSubmit }: { offer
       <div className="mt-1.5">
         <DatePicker id={`${uid}-start`} title="Start date" value={start} onChange={setStart} placeholder="Choose a date" />
       </div>
-      <div className="mt-3">
+      {offersAreLive() ? null : <div className="mt-3">
         <NeedsConfirmation>Which lifecycle point switches staff access on (Accepted, Placed or Onboarding), and who confirms the placement.</NeedsConfirmation>
-      </div>
+      </div>}
       {error ? (
         <p role="alert" className="mt-3 text-[14px] font-semibold text-(--ap-rose)">
           {error}

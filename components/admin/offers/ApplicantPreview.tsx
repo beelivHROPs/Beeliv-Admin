@@ -59,7 +59,7 @@ export function ApplicantPreview({ data, status }: { data: PreviewData; status: 
       <div className="mt-3 border-t border-(--ap-line) pt-3">
         <b className="text-[13px]">Pay terms shown to the applicant</b>
         {publicPay.length === 0 ? (
-          <p className="mt-1 text-[13px] text-(--ap-muted)">No public pay lines. The Applicant app&apos;s Offer page does not show pay yet.</p>
+          <p className="mt-1 text-[13px] text-(--ap-muted)">No public pay lines.</p>
         ) : (
           <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
             {publicPay.map((p) => (
@@ -71,6 +71,7 @@ export function ApplicantPreview({ data, status }: { data: PreviewData; status: 
           </ul>
         )}
       </div>
+      {data.letterFileName ? <>
       <div className="mt-3 flex items-center gap-3 rounded-xl bg-(--ap-surface) p-3">
         <FileText className="size-5 shrink-0 text-(--ap-violet)" aria-hidden="true" />
         <div className="min-w-0">
@@ -82,6 +83,7 @@ export function ApplicantPreview({ data, status }: { data: PreviewData; status: 
         <NeedsConfirmation>The offer letter template, wording, signatory and file format.</NeedsConfirmation>
         {view.needsConfirmation ? <NeedsConfirmation>What the applicant sees once an offer is expired or withdrawn.</NeedsConfirmation> : null}
       </div>
+      </> : null}
     </div>
   );
 }

@@ -1,8 +1,14 @@
 /** OffersService: the single door the hooks use. Delegates to the active adapter and adds NO business rules. To go live: change the one `adapter` line. */
 import type { OffersAdapter } from "./adapter";
+import { liveOffersAdapter } from "./live";
 import { mockOffersAdapter } from "./mock";
+import { teamAccessMode } from "../team-access/mode";
 
-const adapter: OffersAdapter = mockOffersAdapter; // DEV FIXTURE until the backend adapter exists
+/** True on live deployments: real offers (docs/contracts/offers.sql). */
+export const offersAreLive = () => teamAccessMode() === "live";
+const adapter: OffersAdapter = new Proxy({} as OffersAdapter, {
+  get: (_t, k) => ((offersAreLive() ? liveOffersAdapter : mockOffersAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeOffers: OffersAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const listOffers: OffersAdapter["listOffers"] = (q) => adapter.listOffers(q);
