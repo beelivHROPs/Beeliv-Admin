@@ -275,18 +275,33 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
     const term = q.search.trim().toLowerCase();
     const scoped = all.filter((row) => (!q.clientId || row.clientId === q.clientId) && (!q.outletId || row.outletId === q.outletId)
       && (!term || [row.staff.name, row.outlet, row.client, row.role].some((v) => v.toLowerCase().includes(term))));
+    // People on approved leave with no shift that day are on leave too (one row per day, only in the On leave view). Days
+    // they do have a shift are already in the list above, so nobody is counted twice.
+    const withShift = new Set(all.map((row) => `${row.staff.id}|${row.date}`));
+    const offDays: AttendanceRow[] = [];
+    for (const l of leave?.rows ?? []) {
+      if (l.status !== "approved" || (q.clientId && l.clientId !== q.clientId) || (q.outletId && l.outletId !== q.outletId)) continue;
+      if (term && ![l.staff.name, l.outlet, l.client, l.type].some((v) => v.toLowerCase().includes(term))) continue;
+      for (let d = l.startDate > q.from ? l.startDate : q.from, end = l.endDate < q.to ? l.endDate : q.to; d <= end; d = addDays(d, 1)) {
+        if (withShift.has(`${l.staff.id}|${d}`)) continue;
+        offDays.push({ id: `leave:${l.id}:${d}`, date: d, staff: l.staff, clientId: l.clientId, client: l.client, outletId: l.outletId, outlet: l.outlet, role: l.type, shiftLabel: "", shiftStart: "", shiftEnd: "", checkIn: null, checkOut: null, status: "on-leave", flags: [] });
+      }
+    }
     const inTab = (row: AttendanceRow, tab: AttendanceTab) => tab === "all" || (tab === "corrections" ? row.corrected === true : row.status === tab);
     const tabs: AttendanceTab[] = ["all", "present", "late", "absent", "on-leave", "corrections"];
-    const tabCounts = Object.fromEntries(tabs.map((t) => [t, scoped.filter((row) => inTab(row, t)).length])) as Record<AttendanceTab, number>;
-    const rows = scoped.filter((row) => inTab(row, q.tab));
+    const tabCounts = Object.fromEntries(tabs.map((t) => [t, scoped.filter((row) => inTab(row, t)).length + (t === "on-leave" ? offDays.length : 0)])) as Record<AttendanceTab, number>;
+    const rows = [...scoped.filter((row) => inTab(row, q.tab)), ...(q.tab === "on-leave" ? offDays : [])].sort((a, b) => b.date.localeCompare(a.date));
     const today = todayISO();
     const t = scoped.filter((row) => row.date === today);
+    // Today's card, whatever dates are chosen above it.
+    const offToday = new Set((leave?.rows ?? []).filter((l) => l.status === "approved" && l.startDate <= today && l.endDate >= today && (!q.clientId || l.clientId === q.clientId)
+      && (!q.outletId || l.outletId === q.outletId) && !withShift.has(`${l.staff.id}|${today}`)).map((l) => l.staff.id)).size;
     return {
       rows: rows.slice(0, q.pageSize), total: rows.length, tabCounts, facets,
       // Only "nothing to work with" when there are no outlets at all. An empty day or week keeps the board and the filters.
       workspaceEmpty: all.length === 0 && facets.outlets.length === 0,
       today: { date: today, scheduled: t.length, checkedIn: t.filter((r2) => r2.checkIn).length, notYet: t.filter((r2) => r2.status === "not-yet").length,
-        late: t.filter((r2) => r2.status === "late").length, absent: t.filter((r2) => r2.status === "absent").length, onLeave: t.filter((r2) => r2.status === "on-leave").length },
+        late: t.filter((r2) => r2.status === "late").length, absent: t.filter((r2) => r2.status === "absent").length, onLeave: t.filter((r2) => r2.status === "on-leave").length + offToday },
     };
   },
   async getAttendance(id): Promise<AttendanceDetail | null> {

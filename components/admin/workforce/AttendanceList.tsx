@@ -284,9 +284,9 @@ export function AttendanceList() {
               <AttendanceDetailsSheet
                 a={{
                   personId: openRow.staff.id, name: openRow.staff.name, role: openRow.role, dateLabel: fullDay(openRow.date),
-                  shift: clockRange(openRow.shiftStart, openRow.shiftEnd), checkIn: clockOf(openRow.checkIn), checkOut: clockOf(openRow.checkOut),
+                  shift: openRow.shiftStart ? clockRange(openRow.shiftStart, openRow.shiftEnd) : "On approved leave, no shift", checkIn: clockOf(openRow.checkIn), checkOut: clockOf(openRow.checkOut),
                   statusLabel: ATTENDANCE_LABEL[openRow.status], tone: TONE[openRow.status], client: openRow.client, outlet: openRow.outlet,
-                  fullHref: attendanceHref(openRow.id), staffHref: staffHref(openRow.staff.id),
+                  fullHref: openRow.id.startsWith("leave:") ? `/admin/workforce/leave?open=${openRow.id.split(":")[1]}&tab=approved` : attendanceHref(openRow.id), staffHref: staffHref(openRow.staff.id),
                   note: openRow.lastCorrection ? `Corrected by ${openRow.lastCorrection.by}: ${openRow.lastCorrection.reason}` : openRow.flags.includes("no-check-out") ? "Incomplete: no check-out was recorded. Correct the time if you know it." : openRow.earlyReason ? `Left early: ${openRow.earlyReason}` : undefined,
                 }}
                 onClose={() => setOpenRow(null)}
@@ -333,7 +333,7 @@ function Table({ rows, onOpen }: { rows: AttendanceRow[]; onOpen: (r: Attendance
           </div>
           <div role="cell" className="min-w-0 leading-tight">
             <span className="block text-[14px] font-semibold text-(--ap-ink)">{dayLabelOf(r.date)}</span>
-            <span className="mt-0.5 block text-[12px] text-(--ap-muted) tabular-nums">{clockRange(r.shiftStart, r.shiftEnd)}</span>
+            <span className="mt-0.5 block text-[12px] text-(--ap-muted) tabular-nums">{r.shiftStart ? clockRange(r.shiftStart, r.shiftEnd) : "No shift"}</span>
           </div>
           <div role="cell" className="min-w-0 leading-tight tabular-nums">
             <span className="block text-[14px] text-(--ap-ink-2)">{clockOf(r.checkIn) ?? <span className="text-(--ap-faint)">No check-in</span>}</span>
