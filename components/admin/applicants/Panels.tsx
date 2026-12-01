@@ -13,7 +13,9 @@ import type { ApplicantDetail, DocState } from "@/lib/admin/applicants/types";
 import { FoldCard } from "@/components/admin/Fold";
 import { AdminFileViewButton } from "@/components/admin/documentation/DemoFile";
 import { adminFileKey } from "@/lib/demo-files/keys";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { AnswersView } from "./Answers";
+import { LiveDocuments } from "./LiveDocuments";
 import { StageChip } from "./parts";
 
 function Card({ title, children, right, closed }: { title: string; children: ReactNode; right?: ReactNode; closed?: boolean }) {
@@ -160,6 +162,7 @@ const DOC_GROUPS = [
 ] as const;
 
 export function DocumentsPanel({ a }: { a: ApplicantDetail }) {
+  if (teamAccessMode() === "live") return <LiveDocuments applicationId={a.id} />;
   return (
     <div className="flex flex-col gap-4">
       {DOC_GROUPS.map((g) => {

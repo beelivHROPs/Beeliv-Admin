@@ -356,7 +356,10 @@ export const liveApplicantsAdapter: ApplicantsAdapter = {
       const expectedRevision = before.revision;
       const atApproval = before.lifecycle === "submitted" && before.stage === 4;
       if (input.action === "verify-documents") {
-        const r = await call<{ revision: number }>("verify", { applicationId: id, expectedRevision, ...(input.note?.trim() ? { note: input.note.trim() } : {}) });
+        const r = await call<{ revision: number }>("verify", { applicationId: id, expectedRevision, ...(input.note?.trim() ? { note: input.note.trim() } : {}) }).catch((e: unknown) => {
+          if ((e as { code?: string }).code === "documents_missing") throw new ExplainedError("documents_missing", "Verify the CV, passport photograph and valid ID in the Documents tab first. The applicant must also have signed the terms.");
+          throw e;
+        });
         revisions.set(id, r.revision);
       } else if (input.action === "approve-selection" || atApproval) {
         const decision = input.action === "approve-selection" ? "approve" : "decline";
