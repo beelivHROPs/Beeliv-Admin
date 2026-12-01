@@ -22,6 +22,11 @@ export type CaseRow = {
 };
 export type CaseMessage = { id: string; kind: "inbound" | "reply" | "note" | "system"; body: string; at: string; by: string };
 export type CaseList = { items: CaseRow[]; counts: Partial<Record<CaseView, number>>; canManage: boolean; canAssignOthers: boolean; more: boolean };
+export type CaseSource = {
+  kind: "enquiry" | "request"; name: string; email: string; phone: string; jobTitle: string; bestTime: string; business: string; outlet: string; location: string; needs: string[];
+  recruitment: { roles: string; headcount: string; location: string; startDate: string } | null; training: { topics: string; teamSize: string } | null; message: string;
+  role: string; headcount: string; department: string; startDate: string; reason: string; progress: string;
+};
 export type CaseFull = { row: CaseRow; messages: CaseMessage[]; people: Person[]; earlier: number };
 
 type Rec = Record<string, unknown>;
@@ -124,6 +129,26 @@ function mockMessages(d: InboxCaseDetail): CaseMessage[] {
     ...d.notes.map((n): CaseMessage => ({ id: n.id, kind: "note", body: n.body, at: n.createdAt, by: n.authorName })),
     ...d.activity.filter((a) => a.kind === "assigned" || a.kind === "status" || a.kind === "escalated").map((a): CaseMessage => ({ id: a.id, kind: "system", body: a.text, at: a.createdAt, by: a.actorName })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Live only: the details behind the first message. null = not available (the plain message is shown instead). */
+export async function caseSource(id: string): Promise<CaseSource | null> {
+  if (!inboxIsLive()) return null;
+  try {
+    const j = await call("source", { id });
+    if (j.kind !== "enquiry" && j.kind !== "request") return null;
+    const any = (v: unknown) => (typeof v === "number" ? String(v) : str(v));
+    const r = rec(j.recruitment), t = rec(j.training);
+    return {
+      kind: j.kind, name: str(j.name), email: str(j.email), phone: str(j.phone), jobTitle: str(j.jobTitle), bestTime: str(j.bestTime), business: str(j.business), outlet: str(j.outlet),
+      location: str(j.location), needs: arr(j.needs).map(str).filter(Boolean),
+      recruitment: j.recruitment ? { roles: str(r.roles), headcount: any(r.headcount), location: str(r.location), startDate: str(r.startDate) } : null,
+      training: j.training ? { topics: str(t.topics), teamSize: any(t.teamSize) } : null, message: str(j.message),
+      role: str(j.role), headcount: any(j.headcount), department: str(j.department), startDate: str(j.startDate), reason: str(j.reason), progress: str(j.progress),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Every write re-reads afterwards (also after a refusal), so the screen always shows what the server holds. */

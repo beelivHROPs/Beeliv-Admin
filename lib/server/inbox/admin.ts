@@ -56,6 +56,10 @@ export async function inboxAdmin(action: string, input: Rec): Promise<Rec> {
     case "get":
       only(input, ["id", "mark"]);
       return call("inbox_get", { p_case: uuid(input.id), p_mark: input.mark === true }, false);
+    // The structured fields behind the first message (docs/contracts/inbox-source.sql).
+    case "source":
+      only(input, ["id"]);
+      return call("inbox_source", { p_case: uuid(input.id) }, false);
     case "reply":
       only(input, ["id", "revision", "body", "resolve"]);
       return call("inbox_reply", { p_case: uuid(input.id), p_revision: revision(input.revision), p_body: text(input.body, 1000), p_resolve: input.resolve === true }, true);
