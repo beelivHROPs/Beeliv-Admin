@@ -189,7 +189,7 @@ function Inner({ id }: { id: string }) {
             <div className="mt-4">
               <ScoreList title="Interviews" items={a.interviews} />
             </div>
-            <p className="mt-3 text-[13px] text-(--ap-muted)">Scores are shown as HR recorded them. Scales and pass marks need Beeliv confirmation.</p>
+            <p className="mt-3 text-[13px] text-(--ap-muted)">Scores are shown as HR recorded them. </p>
           </Section>
 
           <Section title="Documents">

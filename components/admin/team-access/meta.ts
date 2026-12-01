@@ -18,7 +18,7 @@ export const INVITE_TONE: Record<InvitationStatus, ChipTone> = { pending: "warn"
 export const INVITE_ORDER: (InvitationStatus | "all")[] = ["all", "pending", "accepted", "expired", "revoked"];
 export const KIND_LABEL: Record<InvitationKind, string> = { internal: "Internal", client: "Client", staff: "Staff" };
 
-export const LEVEL_LABEL: Record<CapabilityLevel, string> = { yes: "Yes", scoped: "Within scope", no: "No", tbc: "Needs Beeliv confirmation" };
+export const LEVEL_LABEL: Record<CapabilityLevel, string> = { yes: "Yes", scoped: "Within scope", no: "No", tbc: "Not set" };
 export const LEVEL_SHORT: Record<CapabilityLevel, string> = { yes: "Yes", scoped: "Scoped", no: "No", tbc: "TBC" };
 export const LEVEL_TONE: Record<CapabilityLevel, ChipTone> = { yes: "ok", scoped: "info", no: "mute", tbc: "warn" };
 

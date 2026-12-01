@@ -230,7 +230,7 @@ export function QuestionEditor({
                   ) : null}
                 </div>
                 <p className="mt-1.5 text-[12px] text-(--ap-muted)">
-                  Until the key is confirmed, nothing is marked automatically: this question waits for a person.{multi ? " How several correct answers are scored needs Beeliv confirmation (for now all must match)." : ""}
+                  Until the key is confirmed, nothing is marked automatically: this question waits for a person.{multi ? " " : ""}
                 </p>
               </fieldset>
             ) : null}

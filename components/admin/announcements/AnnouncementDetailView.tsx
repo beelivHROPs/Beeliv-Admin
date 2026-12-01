@@ -240,12 +240,12 @@ function OverviewPanel({ d }: { d: AnnouncementDetail }) {
         <Facts
           items={[
             { label: "Audience", value: d.audienceLabel },
-            { label: "Channel", value: "In-app. Email needs Beeliv confirmation and is not sent in the demo." },
+            { label: "Channel", value: "In-app" },
             { label: "Goes live", value: d.publishAt ? formatIsoTime(d.publishAt) : "Not published yet" },
             { label: "Expires", value: d.expiresOn ? formatYmd(d.expiresOn) : "No expiry" },
             { label: "Pinned", value: d.pinned ? "Yes" : "No" },
             { label: "Acknowledgement", value: d.requiresAcknowledgement ? "Requested" : "Not requested" },
-            { label: "Also for applicants", value: d.includeApplicants ? "Yes (needs Beeliv confirmation)" : "No" },
+            { label: "Also for applicants", value: d.includeApplicants ? "Yes" : "No" },
             { label: "Last updated", value: formatIso(d.updatedAt) },
           ]}
         />

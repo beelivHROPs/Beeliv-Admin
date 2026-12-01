@@ -286,7 +286,7 @@ function Workload({ load, activeId, onPick }: { load: HrLoad[]; activeId: string
           );
         })}
       </div>
-      <p className={`mt-2 px-1 ${MUTED_NOTE}`}>Tap an officer to see only their clients. What counts as a heavy load needs Beeliv confirmation.</p>
+      <p className={`mt-2 px-1 ${MUTED_NOTE}`}>Tap an officer to see only their clients. </p>
     </section>
   );
 }

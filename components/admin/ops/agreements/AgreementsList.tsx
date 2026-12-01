@@ -105,7 +105,7 @@ function Inner() {
           </section>
         ))}
       </div>
-      <p className={`mt-4 max-w-[60ch] ${MUTED_NOTE} italic`}>The wording and the rule for asking people to accept a new version both need Beeliv confirmation. Acceptance counts are sample numbers in this preview.</p>
+      <p className={`mt-4 max-w-[60ch] ${MUTED_NOTE} italic`}> Acceptance counts are sample numbers in this preview.</p>
     </div>
   );
 }

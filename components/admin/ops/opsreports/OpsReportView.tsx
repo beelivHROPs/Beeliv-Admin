@@ -201,7 +201,7 @@ function Inner({ report }: { report: OpsReportId }) {
               </>
             )}
           </section>
-          <p className="text-[12px] text-(--ap-muted)">Updated {new Date(data.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. Counts only. What each figure includes needs Beeliv confirmation.</p>
+          <p className="text-[12px] text-(--ap-muted)">Updated {new Date(data.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. Counts only. </p>
         </div>
       )}
 

@@ -95,7 +95,7 @@ export function AudiencePicker<T extends AudienceValue>({
           <Group label="Outlets" options={outlets} selected={value.outletIds} onToggle={(id) => onChange({ ...value, outletIds: toggle(value.outletIds, id) })} />
           <Group label="Roles" options={roles} selected={value.roleIds} onToggle={(id) => onChange({ ...value, roleIds: toggle(value.roleIds, id) })} />
           {departments ? <Group label="Departments" options={departments} selected={value.departmentIds ?? []} onToggle={(id) => onChange({ ...value, departmentIds: toggle(value.departmentIds ?? [], id) })} /> : null}
-          <p className="text-[13px] text-(--ap-muted)">A person is included when they match every group you fill in (any one value within a group). This matching rule needs Beeliv confirmation.</p>
+          <p className="text-[13px] text-(--ap-muted)">A person is included when they match every group you fill in (any one value within a group). </p>
         </div>
       )}
       {extra}

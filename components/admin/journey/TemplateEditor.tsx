@@ -222,7 +222,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
           About the role
         </label>
         <textarea id="jt-about" className="ap-input" rows={4} value={s.about} maxLength={2000} onChange={(e) => set("about", e.target.value)} />
-        <p className="mt-1 text-[13px] text-(--ap-muted)">Optional. A new job gets this text only when you fill it in. Whether templates should hold description text at all needs Beeliv confirmation.</p>
+        <p className="mt-1 text-[13px] text-(--ap-muted)">Optional. A new job gets this text only when you fill it in. </p>
       </Section>
 
       {failure ? (

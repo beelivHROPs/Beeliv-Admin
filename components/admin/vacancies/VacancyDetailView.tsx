@@ -174,7 +174,7 @@ export function VacancyDetailView({ id }: { id: string }) {
               <span>{postedText(v)}</span>
               <span>{closesText(v)}</span>
             </div>
-            {v.status === "pending-approval" ? <p className="mt-3 text-[14px] text-(--ap-muted)">Waiting for approval. It is not visible to applicants yet. Who approves a vacancy needs Beeliv confirmation.</p> : null}
+            {v.status === "pending-approval" ? <p className="mt-3 text-[14px] text-(--ap-muted)">Waiting for approval. It is not visible to applicants yet. </p> : null}
           </div>
           <div className={`flex flex-wrap items-center gap-2.5 max-[600px]:flex-col max-[600px]:items-stretch min-[1100px]:max-w-[460px] min-[1100px]:justify-end`}>
             {v.canEdit || primary.length > 0 || secondary.length > 0 ? <span data-admin-detail="" hidden /> : null}

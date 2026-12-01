@@ -204,7 +204,7 @@ export function LeaveQueue() {
       </div>
 
       <ShowMore shown={page.rows.length} total={page.total} onMore={() => setQuery((q) => ({ ...q, pageSize: q.pageSize + SHOW_MORE_STEP }))} onClear={filtered ? clearAll : null} />
-      <p className="mt-3 text-[13px] text-(--ap-muted) max-[767px]:hidden">Who may approve or decline leave needs Beeliv confirmation.{page.canApprove ? "" : " Your account can view requests but not decide them."}</p>
+      <p className="mt-3 text-[13px] text-(--ap-muted) max-[767px]:hidden">{page.canApprove ? "" : " Your account can view requests but not decide them."}</p>
         </ListCard>
       )}
 
@@ -382,7 +382,7 @@ function ReviewSheet({ r, canApprove, busy, onClose, onApprove, onDecline }: { r
             <p className="mt-1 text-[14px] text-(--ap-ink-2)">{r.decisionNote}</p>
           </div>
         ) : null}
-        {r.status === "pending" && !canApprove ? <p className="text-[13px] text-(--ap-muted)">Your account cannot decide leave. Who may needs Beeliv confirmation.</p> : null}
+        {r.status === "pending" && !canApprove ? <p className="text-[13px] text-(--ap-muted)">Your account cannot decide leave. </p> : null}
         <div>
           <p className={`${DT} mb-2`}>Activity history</p>
           <HistoryList history={r.history} empty="No history yet." />

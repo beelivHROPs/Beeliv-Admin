@@ -72,7 +72,7 @@ export function AttendanceDetail({ id }: { id: string }) {
                 <Field label="Proposed check-out" value={d.pendingCorrection.proposedCheckOut ? formatClock(d.pendingCorrection.proposedCheckOut) : "No change"} />
                 <Field label="Requested" value={`${d.pendingCorrection.requestedBy}, ${stamp(d.pendingCorrection.at)}`} />
               </dl>
-              <p className="mt-3 text-[13px] text-(--ap-muted)">The recorded times stay as they are until the request is processed. Who processes it needs Beeliv confirmation.</p>
+              <p className="mt-3 text-[13px] text-(--ap-muted)">The recorded times stay as they are until the request is processed. </p>
             </section>
           ) : null}
 
@@ -97,7 +97,7 @@ export function AttendanceDetail({ id }: { id: string }) {
               ) : (
                 <p className="text-[14px] text-(--ap-muted)">{d.pendingCorrection ? "A correction is already waiting on this record." : "No actions are available for this record."}</p>
               )}
-              {d.directCorrection ? null : <p className="text-[13px] text-(--ap-muted)">Who may correct attendance needs Beeliv confirmation.</p>}
+              {d.directCorrection ? null : <p className="text-[13px] text-(--ap-muted)"></p>}
             </div>
           </section>
 

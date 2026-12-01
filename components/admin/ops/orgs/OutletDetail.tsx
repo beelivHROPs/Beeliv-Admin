@@ -85,7 +85,7 @@ function Inner({ clientId, outletId }: { clientId: string; outletId: string }) {
           </dl>
         </Block>
 
-        <Block title="Contacts" note="Contact fields shown to Operations need Beeliv confirmation.">
+        <Block title="Contacts" note="">
           <dl className="m-0">
             <Line label="Person in charge">{d.manager || <span className="text-(--ap-muted)">Not recorded</span>}</Line>
             <Line label="Phone">{d.phone || <span className="text-(--ap-muted)">Not recorded</span>}</Line>

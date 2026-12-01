@@ -182,7 +182,7 @@ export function AssignSheet({ clientId: fixedId, choices, onClose, onDone }: { c
               })}
             </div>
           </fieldset>
-          <p className={`mt-2 ${MUTED_NOTE}`}>Load is shown so you can balance the team. How much work counts as too much needs Beeliv confirmation.</p>
+          <p className={`mt-2 ${MUTED_NOTE}`}>Load is shown so you can balance the team. </p>
 
           <label htmlFor={`${uid}-n`} className="mt-4 mb-1.5 block text-[13px] font-semibold text-(--ap-ink-2)">
             Note <span className="font-normal text-(--ap-muted)">(optional)</span>

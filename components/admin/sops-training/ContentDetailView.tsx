@@ -23,7 +23,7 @@ import { BookOpen } from "@/components/staff/icons";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { Disc } from "@/components/admin/overview/Disc";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
-import { Initials } from "@/components/admin/overview/Sections";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { SHOW_MORE_STEP, ShowMore } from "@/components/admin/ShowMore";
 import { contentIsLive } from "@/lib/admin/sops-training/service";
 import { useContent, useContentConfig } from "@/lib/admin/sops-training/hooks";
@@ -264,13 +264,13 @@ function OverviewPanel({ d }: { d: ContentDetail }) {
           </ol>
         )}
         {d.kind === "training" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Quizzes and assessments are a later stage and are not part of this screen yet.</p> : null}
-        {d.kind === "agreement" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Placeholder wording. The final legal text needs Beeliv confirmation.</p> : null}
+        {d.kind === "agreement" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Placeholder wording. </p> : null}
       </Section>}
-      <Section title={d.kind === "sop" && contentIsLive() ? "Link" : "Attachments"}>
+      <Section title={d.kind === "sop" && contentIsLive() ? "PDF and video" : "Attachments"}>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">
           <li className="flex items-center gap-2.5">
             <FileText className="size-4 shrink-0 text-(--ap-violet)" aria-hidden="true" />
-            {d.pdf ? <span className="min-w-0 break-words">PDF link: <b>{d.pdf.url ?? d.pdf.fileName}</b>. Staff open it from the SOP.</span> : <span className="text-(--ap-muted)">No PDF attached.</span>}
+            {d.pdf?.openUrl ? <span className="min-w-0 break-words">PDF: <a href={d.pdf.openUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-(--ap-violet) underline">{d.pdf.fileName}</a></span> : d.pdf ? <span className="min-w-0 break-words">PDF link: <b>{d.pdf.url ?? d.pdf.fileName}</b>. Staff open it from the SOP.</span> : <span className="text-(--ap-muted)">No PDF attached.</span>}
           </li>
           <li className="flex items-center gap-2.5">
             <Video className="size-4 shrink-0 text-(--ap-violet)" aria-hidden="true" />
@@ -358,7 +358,7 @@ function AssigneeTable({ rows, kind }: { rows: Assignee[]; kind: ContentDetail["
       {rows.map((a) => (
         <div key={a.id} role="row" className={`grid ${ACOLS} items-center gap-x-3 border-b border-(--ap-line-2) px-4 py-2.5 last:border-b-0 hover:bg-(--ap-tint-soft)`}>
           <div role="cell" className="flex min-w-0 items-center gap-2.5">
-            <Initials name={a.name} size="size-9" />
+            <AdminAvatar name={a.name} personId={a.id} staffReference={a.staffId} size={36} />
             <Link href={staffHref(a.staffId)} className="min-w-0 truncate text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
               {a.name}
             </Link>
@@ -380,7 +380,7 @@ function AssigneeCards({ rows, kind }: { rows: Assignee[]; kind: ContentDetail["
       {rows.map((a) => (
         <li key={a.id} className="rounded-2xl border border-(--ap-line) p-3.5">
           <div className="flex items-center gap-2.5">
-            <Initials name={a.name} size="size-10" />
+            <AdminAvatar name={a.name} personId={a.id} staffReference={a.staffId} size={40} />
             <div className="min-w-0 flex-1 leading-tight">
               <Link href={staffHref(a.staffId)} className="block truncate text-[15px] font-bold text-(--ap-ink)">
                 {a.name}

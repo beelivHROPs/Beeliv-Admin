@@ -11,4 +11,4 @@ export const UnassignedChip = () => <StatusChip tone="warn">Unassigned</StatusCh
 export const rangeText = (p: Pick<StaffPlacement, "start" | "end">) => (p.end ? `${formatDate(p.start)} to ${formatDate(p.end)}` : `Since ${formatDate(p.start)}`);
 
 /** The wording for rules the spec does not state. Small and muted: it is pending information, not a problem. */
-export const RULES_NOTE = "Whether a reassignment needs approval, which dates are allowed and who is told needs Beeliv confirmation. For now it takes effect as soon as you confirm.";
+export const RULES_NOTE = "A reassignment takes effect as soon as you confirm.";

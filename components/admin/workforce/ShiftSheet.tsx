@@ -72,7 +72,7 @@ export function ShiftSheet({
   if (!section) errors.section = "Choose a section.";
   if (!start) errors.start = "Add a start time.";
   if (!end) errors.end = "Add an end time.";
-  if (start && end && end <= start) errors.end = "End must be after the start (overnight shifts need Beeliv confirmation).";
+  if (start && end && end <= start) errors.end = "End must be after the start.";
   if (breakMins === "" || !Number.isInteger(brk) || brk < 0) errors.break = "Enter the break in whole minutes (0 or more).";
   else if (start && end && end > start && brk >= mins(end) - mins(start)) errors.break = "The break must be shorter than the shift.";
   const invalid = Object.keys(errors).length > 0;
@@ -198,12 +198,11 @@ export function ShiftSheet({
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-(--ap-muted)">You can still save this shift. Whether conflicts should be blocked needs Beeliv confirmation.</p>
+              <p className="mt-1 text-(--ap-muted)">You can still save this shift. </p>
             </div>
           </div>
         ) : null}
         {shift ? <p className="text-[13px] text-(--ap-muted)">Created by {shift.createdBy}. Last edited by {shift.lastEditedBy}, {stamp(shift.lastEditedAt)}.</p> : null}
-        <p className="text-[13px] text-(--ap-muted)">Minimum rest time between shifts is not checked: the rule needs Beeliv confirmation.</p>
       </div>
     </Sheet>
   );

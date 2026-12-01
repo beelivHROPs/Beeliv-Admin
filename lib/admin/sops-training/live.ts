@@ -1,6 +1,6 @@
 /**
- * LIVE SOPs (POST /api/admin/sops/*, docs/contracts/sops.sql). SOPs are LINKS (locked decision): one https document or video,
- * no sections. Training and Agreements have no backend yet, so their tabs are empty and nothing can be created there.
+ * LIVE SOPs (POST /api/admin/sops/*, docs/contracts/sops.sql). An SOP is a PDF (uploaded or a link), a video link,
+ * or both (lead 2026-12-01); no sections. Training and Agreements have no backend yet, so their tabs are empty and nothing can be created there.
  * Reshapes the server's answers only; permission, scope, versions and audience are decided by the database.
  */
 import { errorFromReply, networkError } from "../../shared/error-messages";
@@ -25,6 +25,7 @@ const revisions = new Map<string, number>();
 const REASON: Record<string, string> = {
   stale: "Someone changed this SOP. Reload the page and try again.",
   incomplete: "Add the effective date and who it is for before publishing.",
+  file_missing: "The PDF didn't upload properly. Please choose it again (a normal PDF, up to 10 MB).",
   invalid_request: "Check the details. The link must start with https://.",
   invalid_transition: "That isn't possible in its current state. Reload the page.",
   not_found: "We can't find that SOP. It may have been removed.",
@@ -61,7 +62,7 @@ function toRow(raw: unknown): ContentRow {
     id: str(i.id), kind: "sop", title: str(i.title), category: str(i.category), version: `v${v}`, liveVersion: live !== null && live !== v ? `v${live}` : null, status, audienceLabel: audienceLabel(rec(i.audience)),
     required: i.required === true, effectiveDate: str(i.effectiveDate), dueDate: str(i.dueDate), updatedAt: str(i.updatedAt),
     counts: { assigned: num(c.assigned), done: num(c.done), inProgress: num(c.inProgress), overdue: num(c.overdue), reaccept: 0 },
-    hasPdf: i.linkKind === "document", hasVideo: i.linkKind === "video",
+    hasPdf: i.linkKind === "document", hasVideo: i.linkKind === "video" || !!str(i.video),
   };
 }
 
@@ -73,7 +74,8 @@ function toDetail(raw: unknown, canManage: boolean): ContentDetail {
   const ACT: Record<string, string> = { created: "Created", edited: "Edited", published: "Published", unpublished: "Unpublished", archived: "Archived", restored: "Restored as a draft" };
   return {
     ...row, summary: str(i.summary), departmentId: str(i.department), trainingType: "document", durationMinutes: typeof i.minutes === "number" ? i.minutes : null, sections: [],
-    pdf: i.linkKind === "document" ? { fileName: "Document", sizeBytes: 0, url: link } : null, video: i.linkKind === "video" ? { mode: "link", url: link } : null,
+    pdf: i.linkKind === "document" ? { fileName: str(i.fileName) || "Document", sizeBytes: 0, url: link, ...(str(i.fileUrl) ? { openUrl: str(i.fileUrl) } : {}) } : null,
+    video: i.linkKind === "video" ? { mode: "link", url: link } : str(i.video) ? { mode: "link", url: str(i.video) } : null,
     audience: { allStaff: a.allStaff === true, clientIds: strs(a.clientIds), outletIds: strs(a.outletIds), roleIds: strs(a.roleIds), departmentIds: strs(a.departmentIds) },
     versions: arr(i.versions).map((x) => { const v = rec(x); return { version: `v${num(v.version)}`, state: (["live", "draft", "superseded"] as const).find((s) => s === v.state) ?? "superseded", at: str(v.at), by: str(v.by) || "Beeliv", note: "" }; }),
     activity: arr(i.activity).map((x) => { const e = rec(x); return { id: str(e.id), at: str(e.at), actor: str(e.actor) || "Beeliv", action: `${ACT[str(e.action)] ?? "Changed"} (v${num(e.version)})`, from: null, to: null }; }),
@@ -98,7 +100,7 @@ function body(i: ContentInput): Rec {
   if (!/^https:\/\/\S+$/.test(link)) throw new ContentValidationError({ pdf: "Add the link to the document or video. It must start with https://." });
   return {
     title: i.title.trim(), category: i.category, summary: i.summary.trim(), department: i.departmentId, required: i.required, minutes: /^[1-9]\d{0,3}$/.test(i.durationMinutes.trim()) ? Number(i.durationMinutes) : null,
-    effectiveDate: i.effectiveDate || null, dueDate: i.dueDate || null, link, linkKind: i.pdf?.url?.trim() ? "document" : "video", audience: i.audience,
+    effectiveDate: i.effectiveDate || null, dueDate: i.dueDate || null, link, linkKind: i.pdf?.url?.trim() ? "document" : "video", video: i.pdf?.url?.trim() && video ? video : null, audience: i.audience,
   };
 }
 
@@ -109,6 +111,20 @@ async function write(action: string, payload: Rec): Promise<ContentDetail> {
   } finally {
     changed(); // also after a refusal, so the screen shows what the server holds
   }
+}
+
+/** Uploads one PDF straight to private storage. Returns what the form keeps as the SOP's document. */
+export async function uploadSopPdf(file: File): Promise<{ url: string; fileName: string }> {
+  const invalid = (text: string) => new ContentValidationError({ pdf: text });
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) throw invalid("Choose a PDF file.");
+  if (file.size > 10_485_760) throw invalid("That PDF is larger than 10 MB.");
+  if (file.size < 100) throw invalid("That file is empty.");
+  const name = file.name.slice(-160);
+  const r = await call("upload", { name, bytes: file.size });
+  const put = await fetch(str(r.uploadUrl), { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: file }).catch(() => null);
+  if (!put?.ok) throw invalid("The upload didn't finish. Check your connection and try again.");
+  const done = await call("uploaded", { id: str(r.id) });
+  return { url: str(done.link), fileName: str(done.name) || name };
 }
 
 const EMPTY = { all: 0, draft: 0, published: 0, archived: 0 };

@@ -24,7 +24,7 @@ function copy(t: ActionTarget, action: ContentAction): { title: string; descript
       if (newVersion) {
         points.unshift(`${t.version} replaces ${t.liveVersion}. Staff see ${t.version} from now on.`);
         if (kind === "agreement") points.unshift(`Everyone who accepted ${t.liveVersion} is asked to accept ${t.version} again.`);
-        else if (kind === "sop" && t.required) points.push("Earlier acknowledgements are kept against the older version. Whether staff must acknowledge a new version again needs Beeliv confirmation.");
+        else if (kind === "sop" && t.required) points.push("Earlier acknowledgements are kept against the older version. ");
       }
       return { title: `Publish ${t.title}${newVersion ? ` ${t.version}` : ""}?`, description: `This ${KIND_ONE[kind].toLowerCase()} becomes visible to its audience straight away.`, points, tone: "neutral", done: "was published." };
     }

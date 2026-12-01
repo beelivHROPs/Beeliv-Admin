@@ -192,7 +192,7 @@ export function SchedulingView() {
                 Created by {roster.createdBy}, {stamp(roster.createdAt)}. Last edited by {roster.lastEditedBy}, {stamp(roster.lastEditedAt)}.
                 {roster.lastPublishedAt ? ` Published by ${roster.lastPublishedBy}, ${stamp(roster.lastPublishedAt)}.` : " Never published."}
               </p>
-              <p className="mt-2 text-[13px] leading-relaxed text-(--ap-muted)">Staff and the Client see only published shifts. Who may create and publish schedules needs Beeliv confirmation.</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-(--ap-muted)">Staff and the Client see only published shifts. </p>
               {!roster.canPublishSchedule ? <p className="mt-2 text-[13px] leading-relaxed text-(--ap-ink-2)">Your account can prepare the roster but not publish it. Ask an HR Manager to publish.</p> : null}
               {!roster.canCreateSchedule ? <p className="mt-2 text-[13px] leading-relaxed text-(--ap-ink-2)">Your account can view this roster but not change it.</p> : null}
             </MoreMenu>

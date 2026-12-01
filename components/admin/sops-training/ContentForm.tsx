@@ -25,6 +25,7 @@ import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { BookOpen } from "@/components/staff/icons";
 import { Choice, FoldSection, MoreOptions, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
+import { SopPdfPicker } from "./SopPdfPicker";
 import { contentIsLive } from "@/lib/admin/sops-training/service";
 import { createContent, updateContent, useContent, useContentConfig } from "@/lib/admin/sops-training/hooks";
 import { ContentValidationError, type Audience, type ContentConfig, type ContentDetail, type ContentInput, type ContentKind, type FieldErrors, type PdfAttachment, type SaveIntent, type SectionInput, type TrainingType, type VideoSlot } from "@/lib/admin/sops-training/types";
@@ -47,6 +48,8 @@ interface FormState {
   dueDate: string;
   sections: SectionInput[];
   pdfUrl: string;
+  /** Set when the PDF was uploaded rather than linked. */
+  pdfName: string;
   videoMode: "none" | "link";
   videoUrl: string;
   audience: Audience;
@@ -55,7 +58,7 @@ interface FormState {
 let sectionSeq = 0;
 const newSection = (): SectionInput => ({ id: `new-s-${Date.now()}-${++sectionSeq}`, title: "", body: "" });
 
-const emptyState = (): FormState => ({ title: "", category: "", summary: "", departmentId: "", trainingType: "course", durationMinutes: "", required: false, effectiveDate: "", dueDate: "", sections: [newSection()], pdfUrl: "", videoMode: "none", videoUrl: "", audience: NO_AUDIENCE });
+const emptyState = (): FormState => ({ title: "", category: "", summary: "", departmentId: "", trainingType: "course", durationMinutes: "", required: false, effectiveDate: "", dueDate: "", sections: [newSection()], pdfUrl: "", pdfName: "", videoMode: "none", videoUrl: "", audience: NO_AUDIENCE });
 
 const fromDetail = (d: ContentDetail): FormState => ({
   title: d.title,
@@ -69,10 +72,13 @@ const fromDetail = (d: ContentDetail): FormState => ({
   dueDate: d.dueDate,
   sections: d.sections.length ? d.sections.map((s) => ({ ...s })) : [newSection()],
   pdfUrl: d.pdf?.url ?? "",
+  pdfName: isSopFile(d.pdf?.url) ? d.pdf?.fileName ?? "PDF" : "",
   videoMode: d.video?.mode === "link" ? "link" : "none",
   videoUrl: d.video?.mode === "link" ? d.video.url : "",
   audience: d.audience,
 });
+
+const isSopFile = (url: string | undefined) => !!url && url.startsWith("https://sop-file.beeliv.invalid/");
 
 /** A label for the link. A malformed %xx in a pasted link must never break saving. */
 function safeName(link: string): string {
@@ -84,13 +90,13 @@ function safeName(link: string): string {
   }
 }
 
-/** Live SOPs are links only (locked decision): no written sections, and the link is what staff open. */
+/** Live SOPs: a PDF (uploaded or linked), a video link, or both. No written sections. */
 const linkOnly = (kind: ContentKind) => kind === "sop" && contentIsLive();
 
 function toInput(kind: ContentKind, s: FormState): ContentInput {
   const video: VideoSlot | null = s.videoMode === "link" ? { mode: "link", url: s.videoUrl.trim() } : null;
   const pdfLink = s.pdfUrl.trim();
-  const pdf: PdfAttachment | null = pdfLink ? { fileName: safeName(pdfLink), sizeBytes: 0, url: pdfLink } : null;
+  const pdf: PdfAttachment | null = pdfLink ? { fileName: s.pdfName || safeName(pdfLink), sizeBytes: 0, url: pdfLink } : null;
   return { kind, title: s.title, category: s.category, summary: s.summary, departmentId: s.departmentId, trainingType: s.trainingType, durationMinutes: s.durationMinutes, required: s.required, effectiveDate: s.effectiveDate, dueDate: s.dueDate, sections: s.sections, pdf, video, audience: s.audience };
 }
 
@@ -105,7 +111,7 @@ function validate(kind: ContentKind, s: FormState, intent: SaveIntent): FieldErr
   if (kind !== "training" && intent === "publish" && !s.effectiveDate) f.effectiveDate = "Choose the effective date before publishing.";
   if (linkOnly(kind)) {
     const video = s.videoMode === "link" ? s.videoUrl.trim() : "";
-    if (!s.pdfUrl.trim() && !video) f.pdf = "Add the link to the document or video staff will open.";
+    if (!s.pdfUrl.trim() && !video) f.pdf = "Upload a PDF, or add a PDF or video link.";
     else if (s.pdfUrl.trim() && !/^https:\/\/\S+$/i.test(s.pdfUrl.trim())) f.pdf = "Enter a link that starts with https://.";
     else if (!s.pdfUrl.trim() && !/^https:\/\/\S+$/i.test(video)) f.video = "Enter a link that starts with https://.";
   }
@@ -322,14 +328,14 @@ function FormBody({ config, existing, kind, back, title }: { config: ContentConf
                 <input id="cf-required" type="checkbox" className="size-4" checked={s.required} onChange={(e) => set("required", e.target.checked)} />
                 {REQUIRED_LABEL[kind].field}
               </label>
-              {kind === "agreement" ? <p className="text-[13px] text-(--ap-muted)">Who must accept, and what happens if someone does not, needs Beeliv confirmation.</p> : null}
+              {kind === "agreement" ? null : null}
             </div>
             </MoreOptions>
           </div>
         </FoldSection>
 
         {linkOnly(kind) ? null : <FoldSection title={kind === "agreement" ? "Agreement wording" : "Content"} summary={`${s.sections.length} ${sectionWord}${s.sections.length === 1 ? "" : "s"}`}>
-          {kind === "agreement" ? <p className="mb-3 text-[13px] text-(--ap-muted)">Placeholder wording only. The final legal text needs Beeliv confirmation before an agreement is published.</p> : null}
+          {kind === "agreement" ? <p className="mb-3 text-[13px] text-(--ap-muted)">Placeholder wording only. </p> : null}
           <div data-ap-field className="flex flex-col gap-3">
             {s.sections.map((sec, i) => (
               <div key={sec.id} className="rounded-xl border border-(--ap-line-2) p-3.5">
@@ -361,7 +367,7 @@ function FormBody({ config, existing, kind, back, title }: { config: ContentConf
           {kind === "training" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Quizzes and assessments are a later stage and are not part of this form yet.</p> : null}
         </FoldSection>}
 
-        <FoldSection title={linkOnly(kind) ? "Link" : "Attachments (optional)"} summary={s.pdfUrl.trim() && s.videoMode === "link" && s.videoUrl.trim() ? "PDF and video link" : s.pdfUrl.trim() ? "PDF link" : s.videoMode === "link" && s.videoUrl.trim() ? "Video link" : "No link added"}>
+        <FoldSection title={linkOnly(kind) ? "PDF and video" : "Attachments (optional)"} summary={s.pdfName ? (s.videoMode === "link" && s.videoUrl.trim() ? "PDF file and video link" : "PDF file") : s.pdfUrl.trim() && s.videoMode === "link" && s.videoUrl.trim() ? "PDF and video link" : s.pdfUrl.trim() ? "PDF link" : s.videoMode === "link" && s.videoUrl.trim() ? "Video link" : "No link added"}>
           {/* Phones: type pills and ONE link field. */}
           <div className="flex flex-col gap-3 min-[768px]:hidden" data-ap-field>
             <div role="radiogroup" aria-label="Link type" className="flex flex-wrap gap-2">
@@ -379,9 +385,10 @@ function FormBody({ config, existing, kind, back, title }: { config: ContentConf
             </div>
             {linkKind === "pdf" ? (
               <div>
-                <input aria-label="PDF link" className="ap-input" inputMode="url" placeholder="https://" value={s.pdfUrl} onChange={(e) => set("pdfUrl", e.target.value)} {...bad("pdf")} />
+                {linkOnly(kind) ? <SopPdfPicker name={s.pdfName} onDone={(url, name) => setS((p) => ({ ...p, pdfUrl: url, pdfName: name }))} /> : null}
+                {s.pdfName ? null : <input aria-label="PDF link" className="ap-input" inputMode="url" placeholder="https://" value={s.pdfUrl} onChange={(e) => set("pdfUrl", e.target.value)} {...bad("pdf")} />}
                 <FieldError>{err("pdf")}</FieldError>
-                <p className="mt-1 text-[13px] text-(--ap-muted)">Paste a link to the PDF, for example from Google Drive.</p>
+                {s.pdfName ? null : <p className="mt-1 text-[13px] text-(--ap-muted)">{linkOnly(kind) ? "Or paste a link to the PDF, for example from Google Drive." : "Paste a link to the PDF, for example from Google Drive."}</p>}
               </div>
             ) : null}
             {linkKind === "video" ? (
@@ -395,9 +402,10 @@ function FormBody({ config, existing, kind, back, title }: { config: ContentConf
           <div className={`${GRID2} max-[767px]:hidden`}>
             <div className="min-w-0">
               <p className="mb-1.5 text-[14px] font-semibold text-(--ap-ink-2)">PDF</p>
-              <input aria-label="PDF link" className="ap-input" placeholder="https://" value={s.pdfUrl} onChange={(e) => set("pdfUrl", e.target.value)} {...bad("pdf")} />
+              {linkOnly(kind) ? <SopPdfPicker name={s.pdfName} onDone={(url, name) => setS((p) => ({ ...p, pdfUrl: url, pdfName: name }))} /> : null}
+              {s.pdfName ? null : <input aria-label="PDF link" className="ap-input" placeholder="https://" value={s.pdfUrl} onChange={(e) => set("pdfUrl", e.target.value)} {...bad("pdf")} />}
               <FieldError>{err("pdf")}</FieldError>
-              <p className="mt-1 text-[13px] text-(--ap-muted)">Paste a link to the PDF (for example from Google Drive). Staff open it from the SOP.</p>
+              {s.pdfName ? null : <p className="mt-1 text-[13px] text-(--ap-muted)">{linkOnly(kind) ? "Or paste a link to the PDF (for example from Google Drive)." : "Paste a link to the PDF (for example from Google Drive). Staff open it from the SOP."}</p>}
             </div>
             <div className="min-w-0" data-ap-field>
               <p className="mb-1.5 text-[14px] font-semibold text-(--ap-ink-2)">Video</p>

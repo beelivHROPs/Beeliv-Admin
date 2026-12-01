@@ -243,7 +243,7 @@ export function ClientRequestDetailView({ id }: { id: string }) {
             <p className="text-[15px] text-(--ap-ink-2)">
               <b>{CLIENT_SEES[d.status]}</b>
             </p>
-            <p className="mt-1.5 text-[13px] text-(--ap-muted)">The Client app has one closed state, so Fulfilled and Declined both read Closed to the client. Whether a decline reason is shared needs Beeliv confirmation.</p>
+            <p className="mt-1.5 text-[13px] text-(--ap-muted)">The Client app has one closed state, so Fulfilled and Declined both read Closed to the client. </p>
           </Section>
           <Section title="Activity">
             <ActivityList items={d.activity.map((h) => ({ id: h.id, actor: h.actor, at: h.at, action: h.action, from: h.from, to: h.to, reason: h.note ?? undefined }))} />

@@ -248,7 +248,6 @@ export function DocumentViewer({ id }: { id: string }) {
               />
               {!c.canVerify && !c.canRequestResubmission && !c.canReplace ? <p className="text-[14px] text-(--ap-muted)">No actions are available for this document in its current status.</p> : null}
               <p className="text-[13px] text-(--ap-muted)">{demoMeta ? "Opening and downloading are logged actions in the live system. This demo file stays in this browser." : "Secure open and download are logged actions, not available in the demo."}</p>
-              <p className="text-[12px] text-(--ap-muted)">Which actions an HR Officer and an HR Manager each have needs Beeliv confirmation.</p>
             </div>
           </section>
 

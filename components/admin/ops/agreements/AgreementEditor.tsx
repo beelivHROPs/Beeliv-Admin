@@ -305,7 +305,6 @@ function PublishSheet({ detail, onClose, onConflict, onDone }: { detail: Agreeme
             <span className="block text-[14.5px] text-(--ap-ink)">People must accept again</span>
             <span className={`block ${MUTED_NOTE}`}>{askAgain ? "Everyone who accepted an earlier version is told and must accept this one before they continue." : "People who accepted an earlier version are not asked again."}</span>
             <span className={`block ${MUTED_NOTE}`}>Switch this off only for typo-level corrections.</span>
-            <span className={`block ${MUTED_NOTE} italic`}>Needs Beeliv confirmation</span>
           </span>
           <Toggle on={askAgain} label="People must accept again" onChange={(v) => { setTouched(true); setReaccept(v); }} />
         </div>

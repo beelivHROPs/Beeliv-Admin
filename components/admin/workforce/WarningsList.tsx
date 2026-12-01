@@ -146,7 +146,6 @@ export function WarningsList() {
       </div>
 
       <ShowMore shown={page.rows.length} total={page.total} onMore={() => setQuery((q) => ({ ...q, pageSize: q.pageSize + SHOW_MORE_STEP }))} onClear={filtered ? clearAll : null} />
-      <p className="mt-3 text-[13px] text-(--ap-muted)">Who may issue a warning, and the warning ladder, need Beeliv confirmation.</p>
       </ListCard>
       {sheet}
     </div>
@@ -265,7 +264,7 @@ function IssueSheet({ options, onClose, onIssued, onFailed }: { options: Warning
   return (
     <Sheet
       title="Issue warning"
-      description="Who may issue a warning, and the warning ladder, need Beeliv confirmation."
+      description="The person is told straight away and can read it in the Staff app."
       busy={busy}
       onClose={onClose}
       wide

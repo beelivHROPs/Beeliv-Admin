@@ -203,7 +203,6 @@ function FormBody({ config, existing, back, title }: { config: AnnouncementConfi
                   <input id="af-applicants" type="checkbox" className="size-4" checked={s.includeApplicants} onChange={(e) => set("includeApplicants", e.target.checked)} />
                   Also show to applicants
                 </label>
-                <p className="text-[13px] text-(--ap-muted)">Whether announcements may reach applicants needs Beeliv confirmation. Leave off unless confirmed.</p>
               </div>
             }
           />
@@ -242,7 +241,6 @@ function FormBody({ config, existing, back, title }: { config: AnnouncementConfi
               <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-(--ap-muted)">
                 <input type="checkbox" className="size-4" checked={false} disabled readOnly /> Email
               </label>
-              <p className="text-[13px] text-(--ap-muted)">Email needs Beeliv confirmation and is not sent in the demo.</p>
             </div>
             <Field id="af-expires" label="Expires on" error={err("expiresOn")} hint="Optional. It stops showing to staff after this date." className="min-[768px]:order-5">
               <DatePicker id="af-expires" title="Expires on" value={s.expiresOn} min={todayYmd()} onChange={(v) => set("expiresOn", v)} invalid={!!err("expiresOn")} describedBy={err("expiresOn") ? "af-expires-err" : undefined} />
