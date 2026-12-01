@@ -20,6 +20,7 @@ import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { OutletDetail, OutletEdit } from "@/lib/admin/clients/types";
 import { OutletAdminMenu } from "@/components/admin/org-records/OrgActions";
 import { orgErrorMessage } from "@/lib/admin/org-records/transport";
+import { AssignHrButton, ClientHrProvider, hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel } from "./OrgPanels";
 import { OutletEditSheet } from "./OutletEditSheet";
 import { clientHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletSchedulingHref } from "./parts";
@@ -58,7 +59,8 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
     }
   }
 
-  const d = live.data;
+  const hr = useHrCoverage(true);
+  const d: OutletDetail | null = live.data ? { ...live.data, outlet: { ...live.data.outlet, assignedHr: hrOf(hr, clientId, outletId) }, hrUsers: hrPeople(hr, clientId, outletId) ?? [] } : null;
   return (
     <AdminState status={live.status === "empty" ? "ready" : live.status} title="Outlet" what="this outlet" retry={live.retry}>
       <Link href={d ? clientHref(clientId) : "/admin/clients"} className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum) max-[767px]:hidden">
@@ -69,7 +71,7 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
           <EmptyState icon={Store} title="Outlet not found" description="This outlet does not exist or its client is not assigned to you." />
         </div>
       ) : (
-        <div>
+        <ClientHrProvider live={hr} clientId={clientId}>
           {/* Phones: cover, one status, Client, a short counted list, ONE sticky primary action (Edit details). */}
           <PhoneDetailHead
             backHref={clientHref(clientId)}
@@ -118,6 +120,7 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
                 <button type="button" onClick={() => { setError(null); setEditing(true); }} className="ap-btn ap-btn-s h-11 px-5 text-[15px] font-semibold">
                   <Pencil className="size-4" aria-hidden="true" /> Edit details
                 </button>
+                <AssignHrButton hasHr={!!d.outlet.assignedHr.primary} className="ap-btn ap-btn-s h-11 px-5 text-[15px] font-semibold" />
                 <OutletAdminMenu clientId={clientId} outlet={d.outlet} />
               </div>
             </div>
@@ -143,7 +146,7 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
               }}
             />
           ) : null}
-        </div>
+        </ClientHrProvider>
       )}
     </AdminState>
   );
