@@ -3,9 +3,15 @@
  * adapter and adds NO business rules. To go live: change the one `adapter` line.
  */
 import type { ContentAdapter } from "./adapter";
+import { liveContentAdapter } from "./live";
 import { mockContentAdapter } from "./mock";
+import { teamAccessMode } from "../team-access/mode";
 
-const adapter: ContentAdapter = mockContentAdapter; // DEV FIXTURE until the backend adapter exists
+/** True on live deployments (real SOPs, links only; Training and Agreements have no backend yet). */
+export const contentIsLive = () => teamAccessMode() === "live";
+const adapter: ContentAdapter = new Proxy({} as ContentAdapter, {
+  get: (_t, k) => ((contentIsLive() ? liveContentAdapter : mockContentAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeContent: ContentAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const getConfig: ContentAdapter["getConfig"] = () => adapter.getConfig();

@@ -153,7 +153,6 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
   const one = useCase(sel);
   const frame = useRef<HTMLDivElement>(null);
   const listSize = useSize("bv-admin-inbox-list", 360, 240, 760);
-  const detailSize = useSize("bv-admin-inbox-details", 310, 240, 560);
   useEffect(() => holdSidebarCollapsed(), []);
   useEffect(() => {
     const t = window.setTimeout(() => setSearch(text.trim()), 300);
@@ -177,7 +176,7 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
   return (
     <div className={onPhonePage ? "max-[719px]:h-full" : ""}>
       <h1 className={`ap-serif m-0 mb-3 text-[30px] min-[720px]:[@media(max-height:780px)]:sr-only max-[719px]:text-[26px] ${onPhonePage ? "max-[719px]:sr-only" : ""}`}>Inbox</h1>
-      <div className={`grid overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface) max-[719px]:rounded-none max-[719px]:border-0 ${onPhonePage ? "max-[719px]:h-full" : ""} min-[720px]:h-[calc(100dvh/var(--ps-zoom,1)-170px)] min-[720px]:min-h-[360px] min-[720px]:[@media(max-height:780px)]:h-[calc(100dvh/var(--ps-zoom,1)-124px)] min-[720px]:grid-cols-[min(var(--inbox-list),calc(100%-340px))_minmax(0,1fr)] min-[720px]:grid-rows-[minmax(0,1fr)] ${details && one.data ? "min-[1280px]:grid-cols-[min(var(--inbox-list),calc(100%-680px))_minmax(0,1fr)_var(--inbox-details)]" : ""}`} style={{ "--inbox-list": `${listSize.width}px`, "--inbox-details": `${detailSize.width}px` } as CSSProperties} ref={frame}>
+      <div className={`grid overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface) max-[719px]:rounded-none max-[719px]:border-0 ${onPhonePage ? "max-[719px]:h-full" : ""} min-[720px]:h-[calc(100dvh/var(--ps-zoom,1)-170px)] min-[720px]:min-h-[360px] min-[720px]:[@media(max-height:780px)]:h-[calc(100dvh/var(--ps-zoom,1)-124px)] min-[720px]:grid-cols-[min(var(--inbox-list),calc(100%-340px))_minmax(0,1fr)] min-[720px]:grid-rows-[minmax(0,1fr)] ${details && one.data ? "min-[1280px]:grid-cols-[min(var(--inbox-list),calc(100%-680px))_minmax(0,1fr)_310px]" : ""}`} style={{ "--inbox-list": `${listSize.width}px` } as CSSProperties} ref={frame}>
         {/* LIST */}
         <section aria-label="Conversations" className={`relative min-h-0 min-w-0 flex-col border-r border-(--ap-line) min-[720px]:flex ${onPhonePage ? "hidden" : "flex max-[719px]:border-0"}`}>
           <div className="border-b border-(--ap-line-2) p-3.5 pb-2.5">
@@ -234,7 +233,6 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
             <div className="h-full overflow-y-auto p-4">
               <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} />
             </div>
-            <Divider label="Resize details" size={detailSize} edge="left" frame={frame} className="max-[1279px]:hidden" />
           </aside>
         ) : null}
       </div>

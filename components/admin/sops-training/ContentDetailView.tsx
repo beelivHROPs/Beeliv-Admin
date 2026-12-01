@@ -25,6 +25,7 @@ import { Disc } from "@/components/admin/overview/Disc";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { Initials } from "@/components/admin/overview/Sections";
 import { SHOW_MORE_STEP, ShowMore } from "@/components/admin/ShowMore";
+import { contentIsLive } from "@/lib/admin/sops-training/service";
 import { useContent, useContentConfig } from "@/lib/admin/sops-training/hooks";
 import type { Assignee, ContentAction, ContentDetail, TrackStatus } from "@/lib/admin/sops-training/types";
 import { useContentActions } from "./actions";
@@ -246,7 +247,8 @@ function OverviewPanel({ d }: { d: ContentDetail }) {
         <div className="mb-4 max-w-[70ch] text-[15px] leading-snug text-(--ap-ink-2)">{d.summary || <span className="text-(--ap-muted)">No summary added.</span>}</div>
         <Facts items={facts} />
       </Section>
-      <Section title={d.kind === "agreement" ? "Agreement wording" : "Sections"}>
+      {/* Live SOPs are links only, so there are no sections to show. */}
+      {d.kind === "sop" && contentIsLive() ? null : <Section title={d.kind === "agreement" ? "Agreement wording" : "Sections"}>
         {d.sections.length === 0 ? (
           <p className="text-[14px] text-(--ap-muted)">No sections yet.</p>
         ) : (
@@ -263,8 +265,8 @@ function OverviewPanel({ d }: { d: ContentDetail }) {
         )}
         {d.kind === "training" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Quizzes and assessments are a later stage and are not part of this screen yet.</p> : null}
         {d.kind === "agreement" ? <p className="mt-3 text-[13px] text-(--ap-muted)">Placeholder wording. The final legal text needs Beeliv confirmation.</p> : null}
-      </Section>
-      <Section title="Attachments">
+      </Section>}
+      <Section title={d.kind === "sop" && contentIsLive() ? "Link" : "Attachments"}>
         <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[14px]">
           <li className="flex items-center gap-2.5">
             <FileText className="size-4 shrink-0 text-(--ap-violet)" aria-hidden="true" />
