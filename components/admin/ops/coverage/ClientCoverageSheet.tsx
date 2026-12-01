@@ -105,12 +105,14 @@ export function ClientCoverageSheet({ client, coverage, startAssigning = false, 
     }
   }
 
+  const emailOf = (id: string) => coverage.officers.find((x) => x.personId === id)?.email ?? "";
   const officerRow = (o: { personId: string; name: string; allOutlets: boolean; outlets: string[] }, note?: string) => (
     <li key={o.personId} className="flex items-center gap-3 border-t border-(--ap-line-2) py-2.5 first:border-t-0">
       <AdminAvatar name={o.name} size={34} />
       <div className="min-w-0 flex-1 leading-tight">
         <b className="block truncate text-[14px]">{o.name}</b>
         <span className="mt-0.5 block truncate text-[12.5px] text-(--ap-muted)">{scopeText(o)}{note ? ` · ${note}` : ""}</span>
+        {emailOf(o.personId) ? <a href={`mailto:${emailOf(o.personId)}`} className="mt-0.5 block truncate text-[12.5px] font-semibold text-(--ap-violet) hover:underline">{emailOf(o.personId)}</a> : null}
       </div>
       {canAssign ? (
         <button type="button" disabled={busy} onClick={() => void remove(o)} className="shrink-0 rounded-lg px-2 py-1.5 text-[12.5px] font-bold text-(--ap-rose) hover:bg-(--ap-rose-bg) disabled:opacity-50">

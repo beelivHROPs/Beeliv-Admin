@@ -22,6 +22,7 @@ import { Store } from "@/components/client/icons";
 import { AdminState, useUrlParams } from "@/components/admin/staff/parts";
 import { useClientsList } from "@/lib/admin/clients/hooks";
 import { CLIENT_SORTS, type ClientRow, type ClientsPage, type OrgStatus } from "@/lib/admin/clients/types";
+import { hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { HrNames, NO_HR_LINE, NoHrChip, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
 
 export function ClientsList() {
@@ -35,7 +36,10 @@ export function ClientsList() {
   const live = useClientsList({ search: q, status, sort, limit: batch.limit });
   const [shown, setShown] = useState<ClientsPage | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
-  const page = live.data ?? shown;
+  const base = live.data ?? shown;
+  const hr = useHrCoverage(true);
+  // HR comes from HR coverage, so this list and the HR coverage page always agree.
+  const page = base ? { ...base, rows: base.rows.map((r) => ({ ...r, assignedHr: hrOf(hr, r.id), hrNames: (hrPeople(hr, r.id) ?? [{ name: "Not available" }]).map((p) => p.name) })) } : null;
 
   const [text, setText] = useState(q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -28,6 +28,7 @@ import { StatusChip } from "@/components/client/StatusChip";
 import { formatDateTime } from "@/lib/admin/sort";
 import { useClient } from "@/lib/admin/clients/hooks";
 import type { ClientDetail } from "@/lib/admin/clients/types";
+import { AssignHrButton, ClientHrProvider, hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel } from "./OrgPanels";
 import { CLIENTS_HREF, clientRequestsHref, clientVacanciesHref, createVacancyForHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletHref } from "./parts";
 
@@ -67,7 +68,18 @@ export function ClientDetailView({ id }: { id: string }) {
   );
 }
 
-function Body({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
+/** The HR shown everywhere on this page comes from HR coverage, the same source as the HR coverage page. */
+function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
+  const hr = useHrCoverage(true);
+  const withHr: ClientDetail = { ...c, assignedHr: hrOf(hr, c.id), hrUsers: hrPeople(hr, c.id) ?? [], outlets: c.outlets.map((o) => ({ ...o, assignedHr: hrOf(hr, c.id, o.id) })) };
+  return (
+    <ClientHrProvider live={hr} clientId={c.id}>
+      <PageBody c={withHr} {...rest} />
+    </ClientHrProvider>
+  );
+}
+
+function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
   const router = useRouter();
   const panel = {
     overview: <Overview c={c} go={setTab} />,
@@ -138,6 +150,7 @@ function Body({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tabId: 
               Create vacancy
             </Link>
           </Can>
+          <AssignHrButton hasHr={!!c.assignedHr.primary} />
           <ActionsMenu
             items={[
               { label: "View requests", onSelect: () => router.push(clientRequestsHref(c.id)) },

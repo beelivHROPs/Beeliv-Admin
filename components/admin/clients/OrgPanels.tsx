@@ -20,9 +20,10 @@ import { EmptyState } from "@/components/applicant/primitives";
 import { formatDateTime } from "@/lib/admin/sort";
 import type { ActivityEntry, ClientStaffRow, HrAssignmentEntry } from "@/lib/admin/clients/types";
 import { VacancyStatusChip } from "@/components/admin/vacancies/parts";
-import { formatDateShort } from "@/lib/applicant/time";
+import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import { useVacancies } from "@/lib/admin/vacancies/hooks";
 import { StatusChip } from "@/components/client/StatusChip";
+import { AssignHrButton, useClientHr } from "./ClientHr";
 import { clientVacanciesHref, createVacancyForHref, NO_HR_LINE, NoHrChip, vacancyHref } from "./parts";
 
 const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_24px]";
@@ -244,16 +245,40 @@ export function PageTabs<K extends string>({ label, tabs, value, onChange, idBas
   );
 }
 
-/** Assigned HR (primary and additional) with who assigned them and when. Read-only: assigning is done by Operations. */
+/** One assigned HR person: who they are, how to reach them, what they cover. Opens the HR coverage panel where it can be read. */
+function HrPersonRow({ h, entry }: { h: { id: string; name: string; primary: boolean }; entry?: HrAssignmentEntry }) {
+  const { open, available, details } = useClientHr();
+  const d = details(h.id);
+  const line = [d?.scope, d?.since ? `since ${formatDate(d.since)}` : "", d ? `${d.clients} ${d.clients === 1 ? "client" : "clients"}` : ""].filter(Boolean).join(" · ");
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-(--ap-line-2) px-3.5 py-3">
+      <AdminAvatar name={h.name} personId={h.id === "you" ? undefined : h.id} size={40} />
+      <div className="min-w-0 flex-1 leading-snug">
+        <span className="flex flex-wrap items-center gap-2">
+          <b className="text-[15px]">{h.name}</b>
+          <StatusChip tone={h.primary ? "plum" : "mute"}>{h.primary ? "HR in charge" : "Also covers"}</StatusChip>
+        </span>
+        {d?.email ? <a href={`mailto:${d.email}`} className="mt-0.5 block text-[13.5px] font-semibold break-all text-(--ap-violet) hover:underline">{d.email}</a> : null}
+        {line ? <span className="mt-0.5 block text-[13px] text-(--ap-muted)">{line}</span> : null}
+        {entry ? <span className="mt-0.5 block text-[13px] text-(--ap-muted)">Assigned by {entry.assignedBy}, {formatDateTime(entry.at)}</span> : null}
+      </div>
+      {available && d ? (
+        <button type="button" onClick={open} className="ap-btn ap-btn-s ap-btn-sm shrink-0" aria-label={`View details of ${h.name}`}>
+          View details
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+/** Assigned HR (primary and additional) with who assigned them and when. The Head of Operations assigns from here; everyone else reads. */
 export function AssignedHrCard({ hrUsers, history, what }: { hrUsers: { id: string; name: string; primary: boolean }[]; history: HrAssignmentEntry[]; what: string }) {
-  const hasPrimary = hrUsers.some((h) => h.primary);
+  const hasPrimary = hrUsers.length > 0;
   return (
     <Card
       title="Assigned HR"
       right={
-        <button type="button" disabled title="Assigning HR is done by Operations" aria-label="Change assigned HR. Assigning HR is done by Operations." className="ap-btn ap-btn-s ap-btn-sm">
-          Change assigned HR
-        </button>
+        <AssignHrButton hasHr={hrUsers.length > 0} className="ap-btn ap-btn-s ap-btn-sm" />
       }
     >
       {!hasPrimary ? (
@@ -263,25 +288,14 @@ export function AssignedHrCard({ hrUsers, history, what }: { hrUsers: { id: stri
         </div>
       ) : null}
       {hrUsers.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {hrUsers.map((h) => {
-            const entry = history.find((x) => x.id === h.id);
-            return (
-              <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-                <b className="text-[15px]">{h.name}</b>
-                <StatusChip tone={h.primary ? "plum" : "mute"}>{h.primary ? "Primary" : "Additional"}</StatusChip>
-                {entry ? (
-                  <span className="text-(--ap-muted)">
-                    assigned by {entry.assignedBy}, {formatDateTime(entry.at)}
-                  </span>
-                ) : null}
-              </li>
-            );
-          })}
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {hrUsers.map((h) => (
+            <HrPersonRow key={h.id} h={h} entry={history.find((x) => x.id === h.id)} />
+          ))}
         </ul>
       ) : null}
       <p className="mt-3 text-[12px] text-(--ap-muted)">
-        Assigning HR is done by Operations (who may assign needs Beeliv confirmation). One {what} can have several authorised HR users.
+        Only the Head of Operations assigns HR. One {what} can have several authorised HR users.
       </p>
     </Card>
   );
