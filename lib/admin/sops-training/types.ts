@@ -35,6 +35,8 @@ export interface PdfAttachment {
   fileName: string;
   sizeBytes: number;
   url?: string;
+  /** Live uploaded file: a short-lived private link for viewing it. */
+  openUrl?: string;
 }
 
 /** Optional video slot ("just in case they want videos"): an upload or a link. */
