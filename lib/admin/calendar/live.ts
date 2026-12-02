@@ -71,6 +71,9 @@ async function leave(from: string, to: string): Promise<CalendarEvent[]> {
 }
 
 async function vacancies(from: string, to: string): Promise<CalendarEvent[]> {
+  // Jobs read real records only when the jobs switch is on (same check as Home and the Jobs page); otherwise the jobs service
+  // would answer with its sample fixture, and sample data never shows on live.
+  if (process.env.NEXT_PUBLIC_VACANCIES_BACKEND_ENABLED !== "true") return [];
   const page = await listVacancies({ search: "", tab: "open", status: "", department: "", clientId: "", recruiterId: "", sort: "closing", page: 1, pageSize: 300 });
   return page.rows.filter((v) => v.closesOn && v.closesOn >= from && v.closesOn <= to).map((v) => ({
     id: `vacancy:${v.id}`, typeId: "vacancy", title: `Closes: ${v.title}`, subtitle: v.outlet ? `${v.outlet.name} · ${v.client.name}` : v.client.name, ...allDay(v.closesOn, v.closesOn),
