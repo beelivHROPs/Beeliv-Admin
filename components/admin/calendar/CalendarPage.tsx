@@ -8,6 +8,7 @@
  * Reused: PageHeading, EmptyState, Client FilterSelect, ErrorPanel, RestrictedPanel.
  */
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight, Plus } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -15,6 +16,8 @@ import { FilterSelect } from "@/components/client/records-filters";
 import { RestrictedPanel } from "@/components/admin/interviews/ui";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useCalendar } from "@/lib/admin/calendar/hooks";
+import { knownPlan, type Plan } from "@/lib/admin/calendar/plans";
+import { getPlanSetup } from "@/lib/admin/calendar/service";
 import { usePilotMenu } from "@/lib/pilot/context";
 import { isPilotHiddenRoute } from "@/lib/pilot/menu";
 import { playAdminSound } from "@/lib/admin/sound";
@@ -27,6 +30,7 @@ import { useNow } from "./hooks";
 import { onDay, prepare } from "./model";
 import { DayAgenda, SideCards, SimpleMonth, TinyLegend } from "./SimpleCalendar";
 import { TimelineSide } from "./TimelineView";
+import { PlanSheet, type PlanDraft } from "./PlanSheet";
 
 // ?schedule=1 makes the Interviews page open its "Schedule interview" pop-up on arrival.
 const SCHEDULE_HREF = "/admin/recruitment/interviews?schedule=1";
@@ -50,6 +54,9 @@ export function CalendarPage() {
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [open, setOpen] = useState<Date | null>(null);
   const [dir, setDir] = useState(0);
+  const router = useRouter();
+  const planId = useSearchParams().get("plan");
+  const [draft, setDraft] = useState<PlanDraft | null>(null);
 
   const monthStart = startOfMonth(date);
   const range = { from: addDays(monthStart, -14).toISOString(), to: addDays(new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1), 46).toISOString() };
@@ -63,6 +70,18 @@ export function CalendarPage() {
   const [had, setHad] = useState(false);
   if (data && data.events.length > 0 && !had) setHad(true);
 
+  // A plan opens from its link (?plan=id) on any event card, or from "Add plan" / an empty time slot (draft).
+  const openPlan: Plan | null = planId ? knownPlan(planId) : null;
+  const closePlan = () => {
+    setDraft(null);
+    if (planId) router.replace("/admin/calendar", { scroll: false });
+  };
+  const planSheet = openPlan || draft ? <PlanSheet key={openPlan?.id ?? `${draft?.start}`} plan={openPlan} draft={openPlan ? null : draft} setup={getPlanSetup()} onClose={closePlan} /> : null;
+  const addPlan = (day: Date) => {
+    const d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9);
+    setDraft({ start: d.toISOString(), end: new Date(d.getTime() + 3_600_000).toISOString() });
+  };
+
   if (live.status === "restricted") return <RestrictedPanel title="Calendar" what="The calendar" />;
   if (live.status === "error") {
     return (
@@ -74,18 +93,27 @@ export function CalendarPage() {
   }
   if (!data) return <CalendarSkeleton />;
 
+  const planBtn = (
+    <button type="button" onClick={() => addPlan(view === "month" ? open ?? today : date)} className="ap-btn ap-btn-s h-11">
+      <Plus className="size-4" aria-hidden="true" /> Add plan
+    </button>
+  );
   const scheduleBtn = (
-    <Link href={SCHEDULE_HREF} className="ap-btn ap-btn-p h-11 text-white!">
-      <Plus className="size-4" aria-hidden="true" /> Schedule interview
-    </Link>
+    <div className="flex flex-wrap gap-2">
+      {planBtn}
+      <Link href={SCHEDULE_HREF} className="ap-btn ap-btn-p h-11 text-white!">
+        <Plus className="size-4" aria-hidden="true" /> Schedule interview
+      </Link>
+    </div>
   );
 
   if (data.events.length === 0 && !had && live.status !== "loading") {
     return (
       <>
         <PageHeading title="Calendar" right={scheduleBtn} />
+        {planSheet}
         <div className="ap-card rounded-[20px] p-6 min-[768px]:p-8">
-          <EmptyState icon={Calendar} title="Nothing on the calendar yet" description="Interviews, shifts, leave, vacancy closing dates and deadlines appear here once they are scheduled." action={<Link href={SCHEDULE_HREF} className="ap-btn ap-btn-s ap-btn-sm">Go to Interviews</Link>} />
+          <EmptyState icon={Calendar} title="Nothing on the calendar yet" description="Plans, interviews, shifts, leave, job closing dates and new starters appear here once they are added." action={<Link href={SCHEDULE_HREF} className="ap-btn ap-btn-s ap-btn-sm">Go to Interviews</Link>} />
         </div>
       </>
     );
@@ -110,7 +138,8 @@ export function CalendarPage() {
 
   return (
     <div>
-      <PageHeading title="Calendar" right={<div className="max-[767px]:hidden">{scheduleBtn}</div>} />
+      <PageHeading title="Calendar" right={<><div className="min-[768px]:hidden">{planBtn}</div><div className="max-[767px]:hidden">{scheduleBtn}</div></>} />
+      {planSheet}
       <PhoneCalendar today={today} events={data.events} types={data.types} scheduleHref={SCHEDULE_HREF} />
       <div className={`max-[767px]:hidden ${view === "month" ? "grid gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_340px] min-[1200px]:items-start" : view === "week" || view === "day" ? "grid gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_320px] min-[1200px]:items-start" : ""}`}>
       <section aria-label="Calendar" className="ap-card min-w-0 rounded-[20px] p-4.5 min-[768px]:p-5">
@@ -151,7 +180,7 @@ export function CalendarPage() {
           {view === "month" ? (
             <SimpleMonth month={date} selected={selectedDay} today={today} events={data.events} types={data.types} onSelect={(d) => { playAdminSound("select"); setOpen(d); }} dir={dir} />
           ) : (
-            <AdminCalendar chrome="none" events={data.events} types={data.types} view={view} date={date} onViewChange={setView} onDateChange={setDate} emptyAction={<Link href={SCHEDULE_HREF} className="ap-btn ap-btn-p h-11 text-white!"><Plus className="size-4" aria-hidden="true" /> Schedule interview</Link>} />
+            <AdminCalendar chrome="none" events={data.events} types={data.types} view={view} date={date} onViewChange={setView} onDateChange={setDate} onSlotCreate={(s, e) => setDraft({ start: s.toISOString(), end: e.toISOString() })} emptyAction={<Link href={SCHEDULE_HREF} className="ap-btn ap-btn-p h-11 text-white!"><Plus className="size-4" aria-hidden="true" /> Schedule interview</Link>} />
           )}
         </div>
         {view === "month" ? <DayAgenda day={selectedDay} today={today} events={data.events} types={data.types} scheduleHref={SCHEDULE_HREF} /> : null}
