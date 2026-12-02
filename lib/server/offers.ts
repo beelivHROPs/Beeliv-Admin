@@ -2,6 +2,7 @@ import "server-only";
 import { adminClient, sessionClient } from "./auth/session";
 import { AuthFailure } from "./auth/service";
 import { limitAuth } from "./auth/rate";
+import { signBeforeSend } from "./offer-letter";
 
 /**
  * Offers (docs/contracts/offers.sql). The offer_* functions are service_role only and re-check the session, role, scope,
@@ -62,6 +63,11 @@ export async function offersAdmin(action: string, input: Rec): Promise<Rec> {
     }
     case "action": {
       const a = (["submit", "approve", "send", "withdraw", "resend"] as const).find((x) => x === input.action) ?? bad();
+      // Sending signs the offer letter first with the sender's saved signature (offer-letter.sql).
+      if (a === "send") {
+        const refused = await signBeforeSend(uuid(input.id));
+        if (refused) return refused;
+      }
       return call("admin", "offer_admin_action", { p_id: uuid(input.id), p_revision: rev(input.revision), p_action: a, p_note: input.note ? text(input.note, 1, 500) : null, p_expires: optDay(input.expiresOn) }, true);
     }
     case "confirm": return call("admin", "offer_admin_confirm", { p_id: uuid(input.id), p_revision: rev(input.revision), p_outlet: uuid(input.outletId), p_role: text(input.role, 1, 80), p_start: day(input.startDate) }, true);

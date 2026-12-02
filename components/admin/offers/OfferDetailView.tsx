@@ -47,6 +47,7 @@ export function OfferDetailView({ id }: { id: string }) {
   const live = useOffer(id);
   const url = useUrlParams();
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(() => {
+    if (url.get("terms") === "failed") return { kind: "error", text: "The offer was saved, but its extra terms were not. Edit the draft to add them again." };
     const t = SAVED_TEXT[url.get("saved")];
     return t ? { kind: "ok", text: t } : null;
   });
@@ -250,6 +251,9 @@ export function OfferDetailView({ id }: { id: string }) {
         <div role={notice.kind === "error" ? "alert" : "status"} className="ap-card mb-4 flex items-center gap-3 rounded-2xl p-3.5">
           <Disc icon={notice.kind === "ok" ? Check : Exclaim} tone={notice.kind === "ok" ? "ok" : "urgent"} />
           <p className="min-w-0 flex-1 text-[15px] font-semibold text-(--ap-ink)">{notice.text}</p>
+          {notice.kind === "error" && notice.text.startsWith("Draw your signature first") ? (
+            <Link href="/admin/settings#s-signature" className="ap-btn ap-btn-s ap-btn-sm shrink-0">Draw signature</Link>
+          ) : null}
           <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message" className="ap-hit flex size-10 shrink-0 items-center justify-center rounded-lg text-(--ap-muted) hover:bg-(--ap-line-2)">
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -364,6 +368,11 @@ export function OfferDetailView({ id }: { id: string }) {
               status={o.status}
               data={{ role: o.role, outlet: o.outlet, client: o.client, location: o.location, employmentType: o.employmentType, startDate: o.startDate, reportingTo: o.reportingTo, expiresAt: o.expiresAt, letterFileName: o.letterFileName, pay: o.pay }}
             />
+            {o.status !== "withdrawn" ? (
+              <Link href={`/admin/recruitment/offers/${o.id}/letter`} className="ap-btn ap-btn-s mt-3 h-11 w-full">
+                View letter / Download PDF
+              </Link>
+            ) : null}
           </Section>
           {SHOW_PROTOTYPE_CONTROLS && (o.status === "pending-approval" || o.status === "sent" || o.status === "viewed") ? <DevControls o={o} busy={busy} run={run} /> : null}
         </aside>

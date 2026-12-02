@@ -37,6 +37,7 @@ const REASON: Record<string, string> = {
   outlet_inactive: "That client or outlet isn't active. Choose another outlet.",
   already_placed: "This person is already placed at an outlet. End that placement first.",
   inviter_unavailable: "The Head of Operations who approved them is no longer active. Ask an HR Manager to confirm this one.",
+  no_signature: "Draw your signature first (Settings, My signature). It is printed on the offer letter when you send.",
 };
 
 async function call(action: string, body: Rec): Promise<Rec> {

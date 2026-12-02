@@ -2,6 +2,7 @@
 
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { LiveSettingsBody } from "./LiveSettingsBody";
+import { OfferLetterSettings } from "./OfferLetterSettings";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Eye, FileText, Image, LockKeyhole, LogOut, MapPin, Bell, Settings, UserRound, type LucideIcon } from "@/components/applicant/icons";
@@ -174,6 +175,8 @@ function SampleSettingsBody() {
               />
             </Only>
           </SettingsGroup>
+          {/* Offer letter: signature and letterhead details (offer-letter.sql); in-memory on localhost. */}
+          {openId ? null : <OfferLetterSettings />}
           <SettingsGroup heading="Preferences" openId={openId} ids={PHONE_GROUPS[1][1]}>
             <Only id="s-notif" open={openId}>
               <NotificationsSection prefs={d.notifications} onSaved={(n) => setEdits((e) => ({ ...e, notifications: n }))} />

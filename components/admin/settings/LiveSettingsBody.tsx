@@ -8,6 +8,7 @@ import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useLiveAdminProfile } from "@/lib/admin/ops/identity";
 import { AdminAvatar } from "../AdminAvatar";
 import { AppearanceSection } from "./sections";
+import { OfferLetterSettings } from "./OfferLetterSettings";
 
 /** Live settings never load the fixture account, its devices, scopes or agreements. */
 export function LiveSettingsBody() {
@@ -28,6 +29,7 @@ export function LiveSettingsBody() {
         </FormGrid> : <p className="ap-sm" role="status">Your account details are unavailable. Refresh the page to try again.</p>}
         <p className="ap-sm mt-4">Managed by your Beeliv sign-in. Contact Beeliv if your details need updating.</p>
       </SectionCard>
+      <OfferLetterSettings />
       <AccountSecurityActions onSignOut={() => void signOut()} />
       <AppearanceSection />
     </div>

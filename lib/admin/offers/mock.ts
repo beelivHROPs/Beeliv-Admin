@@ -198,7 +198,7 @@ function build(seed: Seed): OfferDetail {
     location: nameOf(OUTLETS, vac.outletId) + ", " + nameOf(CLIENTS, vac.clientId),
     reportingTo: "Outlet Manager",
     pay: pay(seed.base),
-    letterFileName: "Employment-offer-letter-PLACEHOLDER.pdf",
+    letterFileName: "", // the real letter is its own page (View letter), built from the offer
     approval: reached >= 2 ? { state: "approved", by: OPS, at: history.find((h) => h.action.startsWith("Approved"))?.at ?? null } : reached === 1 ? { state: "waiting", by: null, at: null } : null,
     sentAt,
     viewedAt: seed.status === "viewed" || seed.status === "accepted" ? isoOffset(d0 + 1, 15) : null,
