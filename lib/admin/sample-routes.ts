@@ -27,6 +27,7 @@ const REAL_PREFIXES = [
   "/admin/settings", // live shows LiveSettingsBody (signed-in profile, password, MFA, appearance); never the sample account
   "/admin/notifications", // live shows the approved empty list (no live notification source yet); never sample notifications
   "/admin/clients/payroll", // pay periods per client (payroll.sql, lib/admin/payroll/live.ts); live only, never sample figures
+  "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/search", // live search reads only real-data sources (LIVE_SOURCES in components/admin/search/adminSearchProvider.ts)
 ] as const;
 

@@ -192,11 +192,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // Operations badges: approvals waiting (sample only; there is no live approvals source yet) and clients with no HR in
   // charge (live: hr_coverage_list; prototype: the in-memory sample).
   const isOps = navRole === "operations";
-  const opsSummary = useOpsSummary().data;
+  const opsSummary = useOpsSummary(isOps).data;
   const coverage = useHrCoverage(isOps).data;
   const counts: ShellNavCounts = {
     ...(navCounts ?? { inbox: 0, documentation: 0 }),
-    approvals: isOps && !authLive && opsSummary ? opsSummary.waitingSelections + opsSummary.waitingOffers : 0,
+    approvals: isOps && opsSummary ? opsSummary.waitingSelections + opsSummary.waitingOffers : 0,
     hrCoverage: isOps ? clientsWithoutHr(coverage) : 0,
   };
   // An open Inbox conversation is a full-screen chat on phones: no top bar, no bottom nav, no page scroll.
