@@ -20,6 +20,7 @@ const REAL_PREFIXES = [
   "/admin/ops/staff", // Operations staff placements (org records, live)
   // NOT "/admin/ops/assignments" (Clients & HR): HR-officer-to-client assignment has no live source yet
   // (lib/admin/ops/assignments-service.ts is fixture-only), so live shows the Coming soon screen.
+  "/admin/calendar", // interviews, shifts, leave, job closing and start dates from their live modules (lib/admin/calendar/live.ts)
   "/admin/recruitment/offers", // offers (offers.sql, lib/admin/offers/live.ts)
   "/admin/sops-training", // SOPs (sops.sql, lib/admin/sops-training/live.ts); Training and Agreements stay empty on live
   "/admin/inbox", // client staff requests only (day2-warnings-requests.sql, lib/admin/inbox/live.ts); other sources stay empty
