@@ -6,8 +6,9 @@ import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import type { ApplicantRow } from "@/lib/admin/applicants/types";
 
 /** Person avatar (initials in lists; clicking opens the photo dialog). Renders through AdminAvatar. */
-export function InitialsAvatar({ name, size = 40, photoUrl, viewable = true }: { name: string; size?: number; photoUrl?: string | null; viewable?: boolean }) {
-  return <AdminAvatar name={name} photoUrl={photoUrl} size={size} viewable={viewable} />;
+/** `applicationId`: on live the applicant's passport photograph is found by it (applicant-photos.sql). */
+export function InitialsAvatar({ name, size = 40, photoUrl, viewable = true, applicationId }: { name: string; size?: number; photoUrl?: string | null; viewable?: boolean; applicationId?: string }) {
+  return <AdminAvatar name={name} photoUrl={photoUrl} placementId={applicationId} size={size} viewable={viewable} />;
 }
 
 /** Short chip wording per locked stage (presentation only; the full name is in the title and the rail). */

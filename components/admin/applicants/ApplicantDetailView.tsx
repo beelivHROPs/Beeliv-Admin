@@ -342,8 +342,8 @@ function Header({ a, busy, error, onAction, onSchedule }: { a: ApplicantDetail; 
       {hasActions ? <span data-admin-detail="" hidden /> : null}
       <div className="flex flex-col gap-5 max-[767px]:gap-3 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
         <div className="flex min-w-0 items-start gap-4 max-[767px]:gap-3">
-          <span className="shrink-0 min-[768px]:hidden"><InitialsAvatar name={a.name} size={56} /></span>
-          <span className="max-[767px]:hidden"><InitialsAvatar name={a.name} size={64} /></span>
+          <span className="shrink-0 min-[768px]:hidden"><InitialsAvatar name={a.name} applicationId={a.id} size={56} /></span>
+          <span className="max-[767px]:hidden"><InitialsAvatar name={a.name} applicationId={a.id} size={64} /></span>
           <div className="min-w-0">
             <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{a.name}</h1>
             <p className="mt-1 text-[14px] break-all text-(--ap-muted) max-[767px]:hidden">{a.reference}</p>

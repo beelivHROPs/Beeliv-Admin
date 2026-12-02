@@ -218,7 +218,7 @@ function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0`}>
           <div role="cell" className="flex min-w-0 items-center gap-3">
-            <InitialsAvatar name={r.name} size={36} />
+            <InitialsAvatar name={r.name} applicationId={r.id} size={36} />
             <div className="min-w-0 leading-tight">
               <Link href={applicantHref(r.id)} className="block text-[15px] font-bold [overflow-wrap:anywhere] text-(--ap-ink) hover:text-(--ap-violet)">
                 {r.name}
@@ -276,7 +276,7 @@ function ApplicantCards({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
       {rows.map((r) => (
         <li key={r.id} className={CARD_ITEM}>
           <div className="flex items-center gap-2.5">
-            <InitialsAvatar name={r.name} size={36} />
+            <InitialsAvatar name={r.name} applicationId={r.id} size={36} />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="flex items-center gap-2">
                 <Link href={applicantHref(r.id)} className="min-w-0 truncate text-[15px] font-bold text-(--ap-ink)">
