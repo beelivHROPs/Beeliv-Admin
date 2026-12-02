@@ -8,9 +8,9 @@
  * while any of its older routes is open (every old route keeps working).
  */
 import type { LucideIcon } from "@/components/applicant/icons";
-import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, Settings, ShieldCheck, UsersRound } from "@/components/applicant/icons";
+import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, ShieldCheck, UsersRound } from "@/components/applicant/icons";
 import { Activity, BarChart3, ShieldAlert, Store, Wallet } from "@/components/client/icons";
-import { BookOpen, Megaphone } from "@/components/staff/icons";
+import { BookOpen } from "@/components/staff/icons";
 
 /** Sidebar badge sources. approvals / hrCoverage only appear on the Operations menu. */
 export type NavCountKey = "inbox" | "documentation" | "approvals" | "hrCoverage";
@@ -121,10 +121,8 @@ export const HR_NAV: AdminNavGroup[] = [
       { href: "/admin/workforce/scheduling", label: "Scheduling", icon: Calendar },
       { href: "/admin/workforce/warnings", label: "Warnings", icon: ShieldAlert },
       { href: "/admin/sops-training", label: "SOPs & Training", icon: BookOpen, section: "Content" },
-      { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
       { href: "/admin/reports", label: "Reports", icon: BarChart3, section: "Insights" },
       { href: "/admin/team-access", label: "Team & Access", icon: ShieldCheck, section: "Setup" },
-      { href: "/admin/lists", label: "Lists & Rules", icon: Settings },
     ],
   },
 ];
@@ -162,19 +160,19 @@ const hrItem = (href: string): AdminNavItem => {
 /** Head of Operations only: the Beeliv account clients pay into (lives on the Payroll page). */
 export const OPS_PAYMENT_ACCOUNT: AdminNavItem = { href: "/admin/clients/payroll#account", label: "Payment account", icon: Wallet };
 /** The Ops-only "Command" screens (also the phone More sheet's Operations group). */
+// Lead 2026-12-02: Announcements, Lists & Rules and Activity are off every menu (not needed now). Their pages stay; add back here.
 export const OPS_COMMAND_ITEMS: AdminNavItem[] = [
   { href: "/admin/ops", label: "Home", icon: LayoutDashboard },
   { href: "/admin/ops/approvals", label: "Approvals", icon: FileCheck2, countKey: "approvals" },
   { href: "/admin/ops/hr-coverage", label: "HR coverage", icon: UsersRound, countKey: "hrCoverage" },
-  { href: "/admin/ops/activity", label: "Activity", icon: Activity },
 ];
 export const OPS_NAV: AdminNavGroup[] = [
   { label: "Command", quiet: true, items: OPS_COMMAND_ITEMS },
   { label: "Work", quiet: true, items: ["/admin/inbox", "/admin/people", "/admin/jobs", "/admin/clients", "/admin/calendar"].map(hrItem) },
   { label: "Workforce", quiet: true, items: ["/admin/staff/assignments", "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings"].map(hrItem) },
-  { label: "Content", quiet: true, items: ["/admin/sops-training", "/admin/announcements"].map(hrItem) },
+  { label: "Content", quiet: true, items: ["/admin/sops-training"].map(hrItem) },
   { label: "Insights", quiet: true, items: ["/admin/reports"].map(hrItem) },
-  { label: "Setup", quiet: true, items: [hrItem("/admin/team-access"), OPS_PAYMENT_ACCOUNT, hrItem("/admin/lists")] },
+  { label: "Setup", quiet: true, items: [hrItem("/admin/team-access"), OPS_PAYMENT_ACCOUNT] },
 ];
 export const OPS_NAV_ITEMS: AdminNavItem[] = OPS_NAV.flatMap((g) => g.items);
 const ALL_NAV_ITEMS: AdminNavItem[] = [...HR_NAV_ITEMS, ...OPS_NAV_ITEMS];
