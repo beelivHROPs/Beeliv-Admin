@@ -12,7 +12,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { Disc } from "@/components/admin/overview/Disc";
 import { ChevronLeft, Exclaim, Plus, Trash2 } from "@/components/applicant/icons";
@@ -23,6 +23,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { createOffer, updateOfferDraft, useOffer, useOfferFacets } from "@/lib/admin/offers/hooks";
 import type { OfferDetail, OfferFacets, OfferInput, PayLine } from "@/lib/admin/offers/types";
 import { offersAreLive } from "@/lib/admin/offers/service";
+import { getAdminLetter, saveExtraTerms } from "@/lib/admin/offers/letter";
 import { ApplicantPreview } from "./ApplicantPreview";
 import { offerHref, OFFERS_HREF } from "./meta";
 import { FoldSection as Section, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
@@ -154,6 +155,17 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof OfferInput>(k: K, v: OfferInput[K]) => setF((p) => ({ ...p, [k]: v }));
   const locked = !!existing;
+  // Optional extra terms printed on the offer letter (offer-letter.sql). Saved right after the offer itself.
+  const [terms, setTerms] = useState({ text: "", saved: "", revision: 0, ready: !existing });
+  useEffect(() => {
+    if (!existing) return;
+    let gone = false;
+    getAdminLetter(existing.id).then(
+      (l) => { if (!gone) setTerms({ text: l?.letter.extraTerms ?? "", saved: l?.letter.extraTerms ?? "", revision: l?.letter.letterRevision ?? 0, ready: true }); },
+      () => { if (!gone) setTerms((t) => ({ ...t, ready: true })); },
+    );
+    return () => { gone = true; };
+  }, [existing]);
   const prefilled = !existing && !!initialApplicantId && facets.applicants.some((a) => a.id === initialApplicantId);
 
   function pickApplicant(id: string) {
@@ -184,7 +196,15 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
     try {
       const clean = { ...f, pay: f.pay.filter((p) => p.label.trim() && p.value.trim()) };
       const saved = existing ? await updateOfferDraft(existing.id, clean) : await createOffer(clean);
-      router.push(`${offerHref(saved.id)}?saved=${existing ? "updated" : "draft"}`);
+      let termsFailed = false;
+      if (terms.text.trim() !== terms.saved.trim()) {
+        try {
+          await saveExtraTerms(saved.id, terms.revision, terms.text);
+        } catch {
+          termsFailed = true;
+        }
+      }
+      router.push(`${offerHref(saved.id)}?saved=${existing ? "updated" : "draft"}${termsFailed ? "&terms=failed" : ""}`);
     } catch (e) {
       setError(explainCaught(e, "We could not save the offer. Nothing was changed. Please try again."));
       setBusy(false);
@@ -309,13 +329,21 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
           </button>
         </Section>
 
-        {/* The designed letter is its own later step; live offers carry the details below without a file. */}
-        {offersAreLive() ? null : <Section title="Offer letter">
-          <p className="text-[14px] leading-snug text-(--ap-ink-2)">The letter is generated from a template once Beeliv supplies it. Until then the offer carries a placeholder file name and no letter text.</p>
-          <div className="mt-3">
-            <NeedsConfirmation>Template wording, signatory and format.</NeedsConfirmation>
-          </div>
-        </Section>}
+        {/* Offer letter (offer-letter.sql): built from the details above; HR may add extra terms, printed under the terms table. */}
+        <Section title="Offer letter">
+          <label htmlFor={`${uid}-terms`} className={FIELD_LABEL}>Extra terms (optional)</label>
+          <textarea
+            id={`${uid}-terms`}
+            className="ap-input mt-1.5"
+            rows={4}
+            maxLength={2000}
+            disabled={!terms.ready}
+            value={terms.text}
+            onChange={(e) => setTerms((t) => ({ ...t, text: e.target.value }))}
+            placeholder="e.g. probation period, notice, working hours. Printed on the letter exactly as typed."
+          />
+          <p className="mt-1.5 text-[13px] text-(--ap-muted)">{terms.text.length} / 2000. Your drawn signature is added to the letter when you send the offer.</p>
+        </Section>
 
         {touched && missing.length ? (
           <p role="alert" className="flex items-center gap-3 rounded-2xl bg-(--ap-rose-bg) p-3.5 text-[14px] font-semibold text-(--ap-ink)">
@@ -341,7 +369,7 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
         <Section title="What the applicant sees" startClosed noNumber summary="Preview">
           <ApplicantPreview
             status="sent"
-            data={{ role: f.role, outlet, client, location: f.location, employmentType: f.employmentType, startDate: f.startDate, reportingTo: f.reportingTo, expiresAt: f.expiresAt || null, letterFileName: offersAreLive() ? "" : "Employment-offer-letter-PLACEHOLDER.pdf", pay: f.pay }}
+            data={{ role: f.role, outlet, client, location: f.location, employmentType: f.employmentType, startDate: f.startDate, reportingTo: f.reportingTo, expiresAt: f.expiresAt || null, letterFileName: "", pay: f.pay }}
           />
           <p className="mt-2.5 text-[13px] text-(--ap-muted)">Preview as it will look once the offer is sent.</p>
         </Section>
