@@ -6,7 +6,9 @@ export { formatIsoDate } from "@/components/admin/vacancies/meta";
 
 export const OPS_HOME_HREF = "/admin/ops";
 export const APPROVALS_HREF = "/admin/ops/approvals";
-export const approvalHref = (id: string) => `${APPROVALS_HREF}/${id}`;
+/** Live rows open the page that owns the decision: the applicant (selection) or the offer. */
+export const approvalHref = (id: string) =>
+  id.startsWith("sel:") ? `/admin/recruitment/applicants/${id.slice(4)}` : id.startsWith("ofr:") ? `/admin/recruitment/offers/${id.slice(4)}` : `${APPROVALS_HREF}/${id}`;
 export const approvalsListHref = (params: { tab?: ApprovalTab; type?: ApprovalKind }) => {
   const sp = new URLSearchParams();
   if (params.tab && params.tab !== "waiting") sp.set("tab", params.tab);

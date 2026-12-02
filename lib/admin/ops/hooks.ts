@@ -50,8 +50,9 @@ export function useLoad<T>(load: () => Promise<T | null>, deps: string, isEmpty:
 
 export const useApprovals = (q: ApprovalQuery): Live<ApprovalsPage> => useLoad(() => service.listApprovals(q), JSON.stringify(q), (d) => d === null || d.workspaceEmpty);
 export const useApproval = (id: string): Live<ApprovalDetail> => useLoad(() => service.getApproval(id), id, (d) => d === null);
-export const useOpsSummary = (): Live<OpsSummary> =>
-  useLoad(() => service.getOpsSummary(), "summary", (d) => d === null || d.waitingSelections + d.waitingOffers + d.sentBack + d.approved === 0);
+/** `enabled` false loads nothing (the shell asks only for Operations: on live this reads real applicant and offer lists). */
+export const useOpsSummary = (enabled = true): Live<OpsSummary> =>
+  useLoad(() => (enabled ? service.getOpsSummary() : Promise.resolve(null)), `summary:${enabled}`, (d) => d === null || d.waitingSelections + d.waitingOffers + d.sentBack + d.approved === 0);
 
 export const useOpsCompany = (): Live<OpsCompany> => useLoad(() => service.getOpsCompany(), "company", (d) => d === null);
 

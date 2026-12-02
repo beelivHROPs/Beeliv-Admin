@@ -165,7 +165,7 @@ function WhenText({ r }: { r: ApprovalRow }) {
 function ApplicantCell({ r }: { r: ApprovalRow }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AdminAvatar name={r.applicant.name} photoUrl={r.applicant.photoUrl} size={40} />
+      <AdminAvatar name={r.applicant.name} photoUrl={r.applicant.photoUrl} placementId={r.applicant.id} size={40} />
       <div className="min-w-0 flex-1 leading-tight">
         <Link href={approvalHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
           {r.applicant.name}

@@ -7,8 +7,8 @@
  * LIVE (teamAccessMode() === "live"): attendance (listAttendance -> live workforce adapter), payroll (lib/admin/payroll/live.ts),
  * applicants (liveApplicantsAdapter), open jobs (live vacancies, only when the vacancies backend flag is on), compliance
  * (staff-documentation hr-queue totals), HR coverage (hr_coverage_list) and the Home summary (/api/admin/summary).
- * Approvals and Activity have NO live source yet (lib/admin/ops/service.ts and activity-service.ts are fixtures), so on
- * live those cards are null.
+ * Approvals read real waiting selections and offers (lib/admin/ops/live.ts). Activity has NO live source yet, so on
+ * live that card is null.
  * PROTOTYPE: the same calls return the in-memory sample sources (consistent with the other Admin mocks).
  */
 import { listAttendance } from "@/lib/admin/workforce/service";
@@ -162,7 +162,8 @@ export async function loadOpsHome(): Promise<OpsHomeData> {
     settle(compliance(live)),
     settle(summary(live)),
     // No live approvals / activity source yet: null on live (calm empty state), sample in the prototype.
-    live ? Promise.resolve(null) : settle(listApprovals({ search: "", tab: "waiting", kind: "", clientId: "" }).then((p) => p.rows)),
+    // Live: real waiting selections and offers (lib/admin/ops/live.ts); localhost: the sample fixture.
+    settle(listApprovals({ search: "", tab: "waiting", kind: "", clientId: "" }).then((p) => p.rows)),
     live ? Promise.resolve(null) : settle(listActivity({ search: "", action: "", actorId: "", entityType: "", range: "" }).then((p) => p.rows.slice(0, 4))),
   ]);
   return {
