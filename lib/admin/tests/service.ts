@@ -4,8 +4,13 @@
  */
 import type { TestsAdapter } from "./adapter";
 import { mockTestsAdapter } from "./mock";
+import { liveTestsAdapter } from "./live";
+import { teamAccessMode } from "../team-access/mode";
 
-const adapter: TestsAdapter = mockTestsAdapter; // DEV FIXTURE until the backend adapter exists
+/** Live sites: real forms and submissions (./live.ts, docs/contracts/forms.sql). Localhost preview: the sample store. */
+const adapter: TestsAdapter = new Proxy({} as TestsAdapter, {
+  get: (_t, k) => ((teamAccessMode() === "live" ? liveTestsAdapter : mockTestsAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeTests: TestsAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const listForms: TestsAdapter["listForms"] = (q) => adapter.listForms(q);
