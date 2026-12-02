@@ -10,6 +10,7 @@
  * Reused: FilterTabs, SearchField + FilterSelect, StatusChip, confirmAction,
  * NoticeBanner (interviews), ShowMore, Disc, AdminAvatar, EmptyState.
  */
+import { usesAnnualLeave } from "@/lib/shared/leave-types";
 import { useState } from "react";
 import { NoticeBanner, type Notice } from "@/components/admin/interviews/ui";
 import { Disc } from "@/components/admin/overview/Disc";
@@ -85,7 +86,7 @@ export function LeaveQueue() {
       tone: "neutral",
       title: `Approve ${r.type.toLowerCase()} for ${r.staff.name}?`,
       description: `${leaveRange(r.startDate, r.endDate)} (${r.days} ${r.days === 1 ? "day" : "days"}).`,
-      points: ["The staff member is told the request was approved.", "Your name and the time are written to the history."],
+      points: [...(overBalance(r) ? [overBalance(r) as string] : []), "The staff member is told the request was approved.", "Your name and the time are written to the history."],
       confirmLabel: "Approve",
     });
     if (!ok) return;
@@ -252,13 +253,17 @@ const rowOpen = (r: LeaveRow, onReview: (id: string) => void) => ({
 });
 const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_92px]";
 
-/** Live: only Annual leave has a balance (sick and emergency leave never count), so other types say nothing about it. */
-const balanceApplies = (r: LeaveRow) => teamAccessMode() !== "live" || r.type === "Annual leave";
+/** Live: Annual, Personal and Other use the allowance; sick and emergency leave never do, so they say nothing about it. */
+const balanceApplies = (r: LeaveRow) => teamAccessMode() !== "live" || usesAnnualLeave(r.type);
 
 function Balance({ r }: { r: LeaveRow }) {
   if (!balanceApplies(r)) return null;
   return r.balance ? <>{r.balance.remaining} {r.balance.unit} left</> : <span className="text-(--ap-faint)">Balance not shown</span>;
 }
+
+/** Said before approving more days than the person has left. HR can still approve. */
+const overBalance = (r: LeaveRow): string | null =>
+  teamAccessMode() === "live" && usesAnnualLeave(r.type) && r.balance && r.days > r.balance.remaining ? `This request is ${daysText(r.days)} but ${r.staff.name} has ${daysText(r.balance.remaining)} of annual leave left.` : null;
 
 /** Review drawer: "N days left of A · this request T days" when the allowance is known (live), otherwise the list wording. */
 function BalanceDetail({ r }: { r: LeaveRow }) {
@@ -372,6 +377,9 @@ function ReviewSheet({ r, canApprove, busy, onClose, onApprove, onDecline }: { r
           <Fact label="Decided by" value={r.decidedBy ?? "Not decided"} />
           <Fact label="Attachment" value={r.attachmentName ?? "None"} />
         </dl>
+        {r.status === "pending" && overBalance(r) ? (
+          <p role="note" className="rounded-xl bg-(--ap-warn-bg) px-3.5 py-2.5 text-[14px] font-semibold text-(--ap-warn)">{overBalance(r)}</p>
+        ) : null}
         <div>
           <p className={DT}>Reason given</p>
           <p className="mt-1 text-[14px] text-(--ap-ink-2)">{r.reason ?? "No reason given."}</p>

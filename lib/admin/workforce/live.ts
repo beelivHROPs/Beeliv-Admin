@@ -3,6 +3,7 @@
  * (/api/admin/workforce/*, docs/contracts/workforce-shifts-attendance.sql), leave (workforce-leave.sql) and warnings
  * (day2-warnings-requests.sql, part A). Attendance corrections and unpublish are not connected yet: those calls reject plainly.
  */
+import { usesAnnualLeave } from "../../shared/leave-types";
 import type { AdapterEvent } from "../adapter";
 import { RestrictedError } from "../adapter";
 import type { WorkforceAdapter } from "./adapter";
@@ -126,7 +127,6 @@ function lagosIso(date: string, time: string, after?: string | null): string | n
 const clockLabel = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).format(new Date(iso)) : "Not recorded");
 
 /* ---------- leave (workforce-leave.sql; balance: leave-balance.sql) ---------- */
-const ANNUAL = "Annual leave";
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 type BalanceCore = Omit<AnnualLeaveBalance, "defaultDays" | "canEdit">;
 /** The server's {year, allowance, taken, pending, left, custom}; null when missing or malformed (older replies have none). */
@@ -155,9 +155,9 @@ function leaveRow(raw: unknown): LeaveRow | null {
     history: arr(l.history).map(rec).filter((h): h is Rec => !!h).map((h) => ({ id: str(h.id), action: str(h.action), actor: str(h.actor), at: str(h.at), previous: null, next: null, note: str(h.note) || null })),
   };
 }
-/** Annual leave only: sick and emergency leave never count against (or show) the balance. */
+/** Annual, Personal and Other use the annual allowance; sick and emergency leave never do. */
 function rowBalance(type: string, raw: unknown): LeaveRow["balance"] {
-  const b = type === ANNUAL ? balanceOf(raw) : null;
+  const b = usesAnnualLeave(type) ? balanceOf(raw) : null;
   return b ? { remaining: b.left, used: b.taken, unit: unitOf(b.left), allowance: b.allowance } : null;
 }
 /** Reads and changes go through the shared plain-English messages (lib/shared/error-messages.ts). */

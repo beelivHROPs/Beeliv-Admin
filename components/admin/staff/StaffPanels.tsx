@@ -6,6 +6,7 @@
  * with sample rows. Every list shows 5 rows, then Show more. Restricted values stay masked exactly as the data
  * layer returns them.
  */
+import { usesAnnualLeave } from "@/lib/shared/leave-types";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { SensitiveNote, SensitiveValue } from "@/components/admin/SensitiveValue";
@@ -677,9 +678,9 @@ function LeaveSummarySheet({ r, annual, onClose }: { r: StaffLeaveHistory["reque
             <b className="mt-2 block text-[18px]">{r.type}</b>
             <span className="text-[14px] text-(--ap-ink-2)">{dates} &middot; {r.days} {r.days === 1 ? "day" : "days"}</span>
           </div>
-          {r.type === "Annual leave" && annual ? (
+          {usesAnnualLeave(r.type) && annual ? (
             <p className="mt-3 text-[14px] text-(--ap-ink-2)"><b className="text-(--ap-ink)">{annual.left} days left</b> of {annual.allowance} this year.</p>
-          ) : r.type !== "Annual leave" ? (
+          ) : !usesAnnualLeave(r.type) ? (
             <p className="mt-3 text-[14px] text-(--ap-muted)">{r.type} does not count against the yearly allowance.</p>
           ) : null}
           <p className="mt-3 text-[14px] text-(--ap-muted)">The full request shows the reason, who decided it and the note, plus who else is off on those days.</p>
