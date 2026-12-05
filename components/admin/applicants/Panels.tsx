@@ -16,6 +16,7 @@ import { adminFileKey } from "@/lib/demo-files/keys";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { AnswersView } from "./Answers";
 import { LiveDocuments } from "./LiveDocuments";
+import { LiveProfile } from "./LiveProfile";
 import { StageChip } from "./parts";
 
 function Card({ title, children, right, closed }: { title: string; children: ReactNode; right?: ReactNode; closed?: boolean }) {
@@ -52,6 +53,8 @@ const DOC_TONE: Record<DocState, { label: string; tone: "warn" | "ok" | "info" |
 export function OverviewPanel({ a }: { a: ApplicantDetail }) {
   return (
     <div className="flex flex-col gap-4">
+      {/* Live: what the applicant filled in on their Profile (applicant-profile-views.sql). */}
+      {teamAccessMode() === "live" ? <LiveProfile applicationId={a.id} /> : null}
       <Card title="About">
         <Facts
           items={[
