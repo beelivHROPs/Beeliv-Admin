@@ -4,10 +4,15 @@
  */
 import type { ListsAdapter } from "./adapter";
 import { mockListsAdapter } from "./mock";
+import { liveListsAdapter } from "./live";
+import { teamAccessMode } from "../team-access/mode";
 import { addItem, getLists, moveItem, removeItem, setItemActive, updateItem } from "./store";
 import type { DraftOf, ListKey, SaveResult } from "./types";
 
-const adapter: ListsAdapter = mockListsAdapter; // DEV FIXTURE until the backend adapter exists
+/** Live sites: Beeliv's own lists in the database (./live.ts). Localhost preview: the samples. */
+const adapter: ListsAdapter = new Proxy({} as ListsAdapter, {
+  get: (_t, k) => ((teamAccessMode() === "live" ? liveListsAdapter : mockListsAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const loadLists = () => adapter.load();
 

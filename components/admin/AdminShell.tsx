@@ -46,7 +46,7 @@ import { soundForKinds } from "@/lib/notifications/catalog";
 import { InviteSheet } from "@/components/admin/team-access/InviteSheets";
 import type { InvitationKind } from "@/lib/admin/team-access/types";
 import { HOME_RECIPES, homeRoleFor } from "./overview/home-recipes";
-import { ADMIN_ROLE_CLASS, administrationItemsFor, HR_NAV_ITEMS, OPS_COMMAND_ITEMS, OPS_PAYMENT_ACCOUNT, isNavActive, MOBILE_PRIMARY_HREFS, navGroupsFor, activeNavItem, activeNavChild, visibleNavChildren, type AdminNavChild, type AdminNavGroup, type AdminNavItem, type ShellNavCounts } from "./nav";
+import { ADMIN_ROLE_CLASS, administrationItemsFor, HR_NAV_ITEMS, OPS_COMMAND_ITEMS, isNavActive, MOBILE_PRIMARY_HREFS, navGroupsFor, activeNavItem, activeNavChild, visibleNavChildren, type AdminNavChild, type AdminNavGroup, type AdminNavItem, type ShellNavCounts } from "./nav";
 import { useOpsSummary } from "@/lib/admin/ops/hooks";
 import { clientsWithoutHr, useHrCoverage } from "@/lib/admin/ops/hr-coverage";
 import { canOpenRoute, isRestrictedRoute, useAccessRole } from "@/lib/admin/role-access";
@@ -135,7 +135,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const homeRecipe = HOME_RECIPES[homeRoleFor(useAdminIdentity(), hrSession?.hrLevel)];
   const adminItems = pilotFilter(administrationItemsFor(navRole), pilot).filter((i) => !homeRecipe.moreHide.some((p) => i.href === p || i.href.startsWith(`${p}/`)));
   // Operations: the Command screens plus the Payment account (the rest of its menu is the HR menu, shown in the groups below).
-  const opsItems = navRole === "operations" ? pilotFilter([...OPS_COMMAND_ITEMS, OPS_PAYMENT_ACCOUNT], pilot) : [];
+  const opsItems = navRole === "operations" ? pilotFilter([...OPS_COMMAND_ITEMS], pilot) : [];
   // Live: the real bell (docs/contracts/notifications.sql). Prototype: sample notifications. Menu badges stay sample-only.
   const sampleNotes = useNotifications().data;
   const sampleCounts = useNavCounts().data;

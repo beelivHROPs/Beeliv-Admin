@@ -30,6 +30,7 @@ const REAL_PREFIXES = [
   "/admin/recruitment/client-review", // candidates shared with clients (candidate-admin-list.sql); rows open the applicant page
   "/admin/recruitment/documentation", // documents of applicants at the Documentation stage (lib/admin/documentation/live.ts)
   "/admin/reports", // recruitment reports over real applications, interviews, offers and jobs (lib/admin/reports/live.ts)
+  "/admin/lists", // Lists & Rules: Beeliv's own lists in the database (admin-lists.sql, lib/admin/lists/live.ts)
   "/admin/ops/hr-coverage", // HR in charge per client and assigning HR (hr_coverage_list / hr_assign, lib/admin/ops/hr-coverage.ts)
   "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)
@@ -42,6 +43,7 @@ const HOMES = ["/admin", "/admin/ops"] as const;
 /** Sample-only pages that sit UNDER a real prefix: they still show "Coming soon" on live (lead 2026-12-06: no demo anywhere). */
 const SAMPLE_ONLY = [
   "/admin/reports/glance", // "Business at a glance" has no live source yet (lib/admin/glance is a fixture)
+  "/admin/lists/job-templates", // job templates are still a fixture (lib/admin/journey-templates)
 ] as const;
 
 const clean = (p: string): string => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
