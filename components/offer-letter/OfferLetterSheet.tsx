@@ -18,7 +18,8 @@ const CSS = `
 .ol-sheet .ol-co { text-align:right; font-size:13px; color:var(--ol-muted); line-height:1.5; white-space:pre-line; }
 .ol-sheet .ol-co b { color:var(--ol-plum); font-size:14px; }
 .ol-sheet .ol-meta { display:flex; justify-content:space-between; margin:26px 0 8px; font-size:13px; color:var(--ol-muted); }
-.ol-sheet h2 { font-family:var(--font-newsreader, 'Newsreader'), Georgia, serif; font-weight:600; font-size:30px; line-height:1.15; color:var(--ol-plum); margin:18px 0; letter-spacing:-.01em; }
+/* The real Newsreader serif is --font-serif-d (app/layout.tsx); --font-newsreader is a sans font despite its name. */
+.ol-sheet h2 { font-family:var(--font-serif-d), 'Newsreader', Georgia, 'Times New Roman', serif; font-weight:600; font-size:30px; line-height:1.15; color:var(--ol-plum); margin:18px 0; letter-spacing:-.01em; }
 .ol-sheet p { margin:0 0 14px; }
 .ol-sheet .ol-terms { margin:22px 0; border:1px solid var(--ol-line); border-radius:12px; overflow:hidden; }
 .ol-sheet .ol-terms > div { display:grid; grid-template-columns:210px 1fr; gap:16px; padding:11px 18px; border-top:1px solid var(--ol-line); }

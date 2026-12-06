@@ -46,12 +46,13 @@ export interface AdminLetter {
 
 /* ---- localhost preview (memory only) ---- */
 const preview = {
-  signature: null as string | null,
+  // Localhost preview only: a ready-drawn sample signature, so a signed letter can be seen without drawing one first.
+  signature: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 80'%3E%3Cpath d='M12 56c14-30 28-42 36-36s-10 34-2 36 22-30 30-26-4 22 4 22 16-18 24-16 2 14 10 14 18-22 30-20M140 52c10-8 22-14 30-8s-6 16 4 14 30-16 44-12' fill='none' stroke='%231d1726' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" as string | null,
   settings: { address: "", rcNumber: "", revision: 0 },
   terms: new Map<string, { terms: string; revision: number }>(),
 };
 const PREVIEW_NAME = "Funke Sample";
-const PREVIEW_TITLE = "HR Manager";
+const PREVIEW_TITLE = "HR Officer"; // matches the preview identity (Funke Sample, HR Officer)
 
 export async function getLetterMe(): Promise<LetterMe> {
   if (!offersAreLive()) return { name: PREVIEW_NAME, title: PREVIEW_TITLE, signature: preview.signature, canSettings: true, settings: { ...preview.settings } };
