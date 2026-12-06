@@ -25,6 +25,8 @@ export function hasAccess(access: AccessContext | null): boolean {
 }
 export function destinationFor(access: AccessContext, next?: unknown): string {
   const fallback = access.app === "client" ? "/client" : access.app === "admin" ? access.role === "head_of_operations" ? "/admin/ops" : "/admin" : access.entitlements.includes("applicant") ? "/applicant" : "/staff";
+  // The Head of Operations' home is the Operations Home: a plain "/admin" destination (the default after sign-in) goes there.
+  if (access.app === "admin" && access.role === "head_of_operations" && typeof next === "string" && /^\/admin\/?(?:[?#].*)?$/.test(next)) return "/admin/ops";
   if (!hasAccess(access) || typeof next !== "string" || next.length > 2000 || !next.startsWith("/") || next.startsWith("//") || /[\\\u0000-\u0020]/.test(next)) return fallback;
   if (/%(?:2f|5c|00|0a|0d)/i.test(next)) return fallback;
   let parsed: URL;

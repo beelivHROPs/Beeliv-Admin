@@ -30,6 +30,7 @@ const REAL_PREFIXES = [
   "/admin/recruitment/client-review", // candidates shared with clients (candidate-admin-list.sql); rows open the applicant page
   "/admin/recruitment/documentation", // documents of applicants at the Documentation stage (lib/admin/documentation/live.ts)
   "/admin/reports", // recruitment reports over real applications, interviews, offers and jobs (lib/admin/reports/live.ts)
+  "/admin/ops/hr-coverage", // HR in charge per client and assigning HR (hr_coverage_list / hr_assign, lib/admin/ops/hr-coverage.ts)
   "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)
   "/admin/search", // live search reads only real-data sources (LIVE_SOURCES in components/admin/search/adminSearchProvider.ts)
