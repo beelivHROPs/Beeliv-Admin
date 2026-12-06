@@ -36,6 +36,11 @@ const REAL_PREFIXES = [
 /** Home pages are replaced by a real "start here" page in a live deployment, so they need no banner. */
 const HOMES = ["/admin", "/admin/ops"] as const;
 
+/** Sample-only pages that sit UNDER a real prefix: they still show "Coming soon" on live (lead 2026-12-06: no demo anywhere). */
+const SAMPLE_ONLY = [
+  "/admin/reports/glance", // "Business at a glance" has no live source yet (lib/admin/glance is a fixture)
+] as const;
+
 const clean = (p: string): string => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 const under = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
 
@@ -44,6 +49,7 @@ export function isSampleAdminRoute(pathname: string, vacanciesLive = false, inte
   const path = clean(pathname);
   if (!under(path, "/admin")) return false;
   if ((HOMES as readonly string[]).includes(path)) return false;
+  if (SAMPLE_ONLY.some((p) => under(path, p))) return true;
   if (REAL_PREFIXES.some((p) => under(path, p))) return false;
   // Clients and outlets are live; client REQUESTS are not yet.
   if (under(path, "/admin/clients") && !under(path, "/admin/clients/requests")) return false;
