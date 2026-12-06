@@ -327,7 +327,7 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
         filters={[{ key: "kind", label: "Invitation type", value: kind || ANY, onChange: (v) => setKind(v === ANY ? "" : (v as InvitationKind)), options: [{ value: ANY, label: "All types" }, ...(Object.keys(KIND_LABEL) as InvitationKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))] }]}
         sort={null}
       />
-      <div className={`@container transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`}>
+      <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
         {tabRows.length === 0 ? (
           <div className="py-6">
             <EmptyState

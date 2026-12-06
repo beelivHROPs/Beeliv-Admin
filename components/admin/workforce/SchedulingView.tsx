@@ -229,7 +229,7 @@ export function SchedulingView() {
         <span>{statusLine.text}</span>
       </p>
 
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {roster.shifts.length === 0 ? (
           <EmptyCard
             icon={Calendar}

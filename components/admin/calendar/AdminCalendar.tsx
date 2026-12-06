@@ -362,7 +362,7 @@ export function AdminCalendar(props: AdminCalendarProps) {
             {sidePanelExtra}
           </aside>
         ) : null}
-        <div className={`min-w-0 transition-opacity motion-reduce:transition-none ${loading ? "opacity-60" : ""}`}>
+        <div className={`min-w-0 transition-opacity motion-reduce:transition-none ${loading ? "bv-refreshing" : ""}`}>
           {empty && all.length > 0 ? <p className="mb-3 rounded-xl bg-(--ap-tint-soft) px-3 py-2 text-[13px] text-(--ap-muted)">Every event type is hidden. Turn a type back on to see events.</p> : null}
           {body}
         </div>

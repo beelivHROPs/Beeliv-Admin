@@ -73,7 +73,7 @@ export function ClientsList() {
                 search={{ value: text, onChange: onSearch, label: "Search clients", placeholder: "Search client, reference or HR" }}
                 sort={{ value: sort, options: CLIENT_SORTS, onChange: (v) => url.set({ sort: v === "name" ? undefined : v }) }}
               />
-              <div className={`@container transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`}>
+              <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
                 {page.total === 0 ? (
                   <div className="py-6">
                     <EmptyState

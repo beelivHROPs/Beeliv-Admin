@@ -124,7 +124,7 @@ export function WhoIsOff({ onViewRequest }: { onViewRequest: (id: string) => voi
         <SearchBar className="" search={{ value: search.text, onChange: search.onChange, label: "Find a person", placeholder: "Find a person" }} />
       </div>
 
-      <div className={`mt-3 transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`mt-3 transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {live.status === "error" || live.status === "restricted" ? (
           <p className="py-6 text-center text-[14px] text-(--ap-muted)">
             We could not load leave for this period.{" "}

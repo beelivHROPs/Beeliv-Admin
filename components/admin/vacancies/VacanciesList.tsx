@@ -304,7 +304,7 @@ export function VacanciesList() {
           </div>
         </div>
 
-        <div className={`@container mt-6 transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+        <div className={`@container mt-6 transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
           {rows.length === 0 ? (
             anyNarrowing ? (
               <NoResults

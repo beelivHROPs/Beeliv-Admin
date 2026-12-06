@@ -166,7 +166,7 @@ export function ApplicantsList() {
       )}
       <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
       </div>
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           anyNarrowing ? (
             <NoResults

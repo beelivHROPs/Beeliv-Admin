@@ -603,6 +603,52 @@ html.bv-body-scroll body {
   --ap-lh-body: 1.45;
 }
 
+/* Reloading a list after a filter / tab / search change (lead 2026-12-06: no faded old list; just the ring, the same as Find Jobs).
+   The old rows are hidden (not faded) at the same height, so nothing jumps, and one spinner shows in their place.
+   Add `bv-refreshing` to the list wrapper while it reloads. Uses the app accent (--ap-violet), so it follows each app and
+   dark mode. Reduced motion: a slower spin. */
+.bv-refreshing {
+  position: relative;
+  min-height: 220px;
+}
+.bv-refreshing > * {
+  visibility: hidden;
+}
+.bv-refreshing::before,
+.bv-refreshing::after {
+  content: "";
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+/* The exact Find Jobs ring (components/shared/jobs/JobsExplorer.tsx): 24px viewBox, r 9, stroke 3, a faint full circle
+   (20% of the accent) and a quarter arc with round caps that turns. Drawn as masks so it takes each app's accent colour. */
+.bv-refreshing::before {
+  background-color: color-mix(in srgb, var(--ap-violet, #5b087b) 20%, transparent);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E");
+}
+.bv-refreshing::after {
+  background-color: var(--ap-violet, #5b087b);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 12a9 9 0 0 0-9-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 12a9 9 0 0 0-9-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation: bv-spin 1s linear infinite;
+}
+@keyframes bv-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-refreshing::after { animation: none; }
+}
+
 /* ==========================================================================
    ONE shared skeleton shimmer (all apps + the public site).
    A solid, low-contrast tile (--sk-base) with a slow 1.6s highlight sweep

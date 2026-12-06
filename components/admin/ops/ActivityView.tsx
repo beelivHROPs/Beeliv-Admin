@@ -162,7 +162,7 @@ function Inner() {
           onClearFilters={clearAll}
           resultCount={page.total}
         />
-        <div className={`transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+        <div className={`transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
           {page.total === 0 ? (
             <NoResults noun="events" filters={flat} search={query.search} onClear={clearAll} onClearSearch={() => onSearch("")} />
           ) : (

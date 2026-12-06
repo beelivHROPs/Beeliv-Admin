@@ -289,8 +289,10 @@ export const liveWorkforceAdapter: WorkforceAdapter = {
     }
     const inTab = (row: AttendanceRow, tab: AttendanceTab) => tab === "all" || (tab === "corrections" ? row.corrected === true : row.status === tab);
     const tabs: AttendanceTab[] = ["all", "present", "late", "absent", "on-leave", "corrections"];
-    const tabCounts = Object.fromEntries(tabs.map((t) => [t, scoped.filter((row) => inTab(row, t)).length + (t === "on-leave" ? offDays.length : 0)])) as Record<AttendanceTab, number>;
-    const rows = [...scoped.filter((row) => inTab(row, q.tab)), ...(q.tab === "on-leave" ? offDays : [])].sort((a, b) => b.date.localeCompare(a.date));
+    // Leave days with no shift belong to "All" too (lead 2026-12-06: "All 0" next to "On leave 1" was wrong).
+    const withOff = (t: AttendanceTab) => t === "on-leave" || t === "all";
+    const tabCounts = Object.fromEntries(tabs.map((t) => [t, scoped.filter((row) => inTab(row, t)).length + (withOff(t) ? offDays.length : 0)])) as Record<AttendanceTab, number>;
+    const rows = [...scoped.filter((row) => inTab(row, q.tab)), ...(withOff(q.tab) ? offDays : [])].sort((a, b) => b.date.localeCompare(a.date));
     const today = todayISO();
     const t = scoped.filter((row) => row.date === today);
     // Today's card, whatever dates are chosen above it.

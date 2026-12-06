@@ -127,7 +127,7 @@ export function LiveStaffDocumentsView() {
             search={{ value: text, onChange: onSearch, label: "Search staff documents", placeholder: "Search staff, reference or document" }}
             sort={null}
           />
-          <div className={`@container transition-opacity ${loading ? "opacity-60" : ""}`}>
+          <div className={`@container transition-opacity ${loading ? "bv-refreshing" : ""}`}>
             {error ? <p role="alert" className="py-3 text-sm text-(--ap-rose)">{error}</p> : null}
             {rows.length === 0 ? (
               <div className="py-6">

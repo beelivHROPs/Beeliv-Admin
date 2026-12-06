@@ -186,7 +186,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
         resultCount={page.total}
         sort={null}
       />
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           narrowed ? (
             <NoResults

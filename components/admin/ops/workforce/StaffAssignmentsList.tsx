@@ -141,7 +141,7 @@ function Inner() {
         onClearFilters={() => url.set({ client: undefined })}
       />
 
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           <div className={`${GROUP} py-6`}>
             {query.show === "unassigned" && !narrowed ? (
