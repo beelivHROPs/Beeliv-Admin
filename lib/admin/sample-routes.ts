@@ -27,6 +27,8 @@ const REAL_PREFIXES = [
   "/admin/settings", // live shows LiveSettingsBody (signed-in profile, password, MFA, appearance); never the sample account
   "/admin/notifications", // live shows the approved empty list (no live notification source yet); never sample notifications
   "/admin/clients/payroll", // pay periods per client (payroll.sql, lib/admin/payroll/live.ts); live only, never sample figures
+  "/admin/recruitment/client-review", // candidates shared with clients (candidate-admin-list.sql); rows open the applicant page
+  "/admin/recruitment/documentation", // documents of applicants at the Documentation stage (lib/admin/documentation/live.ts)
   "/admin/reports", // recruitment reports over real applications, interviews, offers and jobs (lib/admin/reports/live.ts)
   "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)

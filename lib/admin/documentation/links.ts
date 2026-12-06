@@ -6,7 +6,8 @@
 const BASE = "/admin/recruitment/documentation";
 
 export const DOCUMENTATION_HREF = BASE;
-export const documentHref = (id: string) => `${BASE}/${id}`;
+/** Live rows ("app:<application id>:<slot>") open the applicant page, where documents are reviewed. */
+export const documentHref = (id: string) => (id.startsWith("app:") ? `/admin/recruitment/applicants/${id.split(":")[1]}` : `${BASE}/${id}`);
 
 /**
  * Staff 360 route: PLACEHOLDER contract (the Staff directory build owns the real

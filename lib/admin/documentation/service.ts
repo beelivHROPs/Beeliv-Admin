@@ -5,7 +5,13 @@
 import type { DocumentationAdapter } from "./adapter";
 import { mockDocumentationAdapter } from "./mock";
 
-const adapter: DocumentationAdapter = mockDocumentationAdapter; // DEV FIXTURE until the backend adapter exists
+import { liveDocumentationAdapter } from "./live";
+import { teamAccessMode } from "../team-access/mode";
+
+/** Live sites: real records (./live.ts). Localhost preview: the sample fixture. */
+const adapter: DocumentationAdapter = new Proxy({} as DocumentationAdapter, {
+  get: (_t, k) => ((teamAccessMode() === "live" ? liveDocumentationAdapter : mockDocumentationAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeDocumentation: DocumentationAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const listDocuments: DocumentationAdapter["listDocuments"] = (q) => adapter.listDocuments(q);
