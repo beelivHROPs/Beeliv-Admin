@@ -6,6 +6,8 @@ import { Calendar, ChevronRight, UserRound } from "@/components/applicant/icons"
 import { listInvitations } from "@/lib/auth/service";
 import type { InvitationListItem } from "@/lib/auth/invitation-management-wire";
 import { useLiveAdminProfile } from "@/lib/admin/ops/identity";
+import { useAccessRole } from "@/lib/admin/role-access";
+import { useRouter } from "next/navigation";
 import { Flat, FlatEmpty, FLAT_BOX, rowLine } from "./Flat";
 import { BannerButton, HeroBanner, useHasBanner } from "./BannerControl";
 import { PipelineFlat, VacanciesFlat, TalentFlat, ActivityFlat } from "./HomeDesktop";
@@ -82,6 +84,13 @@ async function readCards(): Promise<LiveCards> {
 }
 
 export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
+  // The Head of Operations' home is the Operations Home (/admin/ops): opening /admin forwards there (lead 2026-12-06).
+  const accessRole = useAccessRole();
+  const router = useRouter();
+  const toOps = variant === "hr" && accessRole === "operations";
+  useEffect(() => {
+    if (toOps) router.replace("/admin/ops");
+  }, [toOps, router]);
   const profile = useLiveAdminProfile();
   const [cards, setCards] = useState<LiveCards>(EMPTY_CARDS);
   useEffect(() => { let off = false; void readCards().then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, []);
@@ -101,6 +110,7 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
   const metric = (key: HomeMetricKey) => state.summary?.[key];
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
+  if (toOps) return null;
   return <div>
     <h1 className="sr-only">Home</h1>
     <div className="mb-3 flex items-center justify-between gap-3">
