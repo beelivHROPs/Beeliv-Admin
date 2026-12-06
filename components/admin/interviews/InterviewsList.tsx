@@ -169,7 +169,7 @@ export function InterviewsList() {
           ]}
           sort={{ value: filters.sort, options: INTERVIEW_SORTS, onChange: setSort }}
         />
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {view === "week" ? (
           <InterviewWeek rows={page.rows} weekStart={weekStart} onShift={(n) => setWeekStart((w) => addDays(w, 7 * n))} onToday={() => setWeekStart(mondayOf(new Date()))} />
         ) : page.total === 0 ? (

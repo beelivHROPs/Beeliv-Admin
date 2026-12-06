@@ -258,7 +258,7 @@ export function AttendanceList() {
       <ActiveChips chips={scopeChips} onClearAll={clearFilters} className="mb-4 max-[767px]:hidden" />
       </div>
 
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           filtered ? (
             <InCard

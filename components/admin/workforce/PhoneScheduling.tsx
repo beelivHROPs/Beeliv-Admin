@@ -132,7 +132,7 @@ export function PhoneScheduling({
   const hasWeekActions = showPublish || canCopy || canUnpublish;
 
   return (
-    <div data-sched-phone="" className={`flex flex-col pb-28 min-[768px]:hidden ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+    <div data-sched-phone="" className={`flex flex-col pb-28 min-[768px]:hidden ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
       <SearchBar
         className="mb-3"
         search={{ value: q, onChange: (v) => { setQ(v); setMore(false); }, label: "Search shifts", placeholder: "Search by name or role" }}

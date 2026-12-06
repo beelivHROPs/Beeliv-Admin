@@ -145,7 +145,7 @@ function Inner({ report }: { report: OpsReportId }) {
           <div className="ap-shimmer h-48 rounded-[14px]" />
         </div>
       ) : (
-        <div className={`flex max-w-[980px] flex-col gap-6 transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+        <div className={`flex max-w-[980px] flex-col gap-6 transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
           {report === "placements" ? (
             <div role="group" aria-label="Group placements" className="flex w-fit gap-0.5 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-0.5">
               {GROUP_OPTIONS.map((o) => (

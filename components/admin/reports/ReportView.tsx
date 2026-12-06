@@ -181,7 +181,7 @@ export function ReportView({ report }: { report: ReportId }) {
           <div className="ap-shimmer h-[260px] rounded-2xl" />
         </div>
       ) : (
-        <div className={`flex flex-col gap-4 transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+        <div className={`flex flex-col gap-4 transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
           {/* Phones: ONE trend line, then two key figures, then a short counted list. Desktop keeps every chart and KPI. */}
           {phoneTrend ? (
             <section aria-label={phoneTrend.title} className="rounded-[22px] border border-(--ap-line) bg-(--ap-surface) p-4 shadow-[0_1px_2px_rgba(41,32,82,.05),0_14px_28px_-14px_rgba(41,32,82,.22)] min-[768px]:hidden">

@@ -176,7 +176,7 @@ export function CalendarPage() {
           </div>
         </div>
 
-        <div className={live.status === "loading" ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={live.status === "loading"}>
+        <div className={live.status === "loading" ? "bv-refreshing" : ""} aria-busy={live.status === "loading"}>
           {view === "month" ? (
             <SimpleMonth month={date} selected={selectedDay} today={today} events={data.events} types={data.types} onSelect={(d) => { playAdminSound("select"); setOpen(d); }} dir={dir} />
           ) : (

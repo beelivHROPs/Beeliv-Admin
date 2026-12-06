@@ -120,7 +120,7 @@ export function ResultsView({ formId }: { formId: string }) {
             search={{ value: searchText, onChange: onSearch, label: "Search submissions", placeholder: "Search by name" }}
             sort={{ value: sort, options: SORTS, onChange: (v) => url.set({ sort: v === "newest" ? undefined : v }) }}
           />
-          <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+          <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
             {page.total === 0 ? (
               <div className="py-6">
                 <EmptyState

@@ -104,7 +104,7 @@ export function HrCoverageView() {
 
               {!data.canAssign ? <p className="mt-3 text-[13px] text-(--ap-muted)">Only the Head of Operations can assign HR officers. You can see who covers each client.</p> : null}
 
-              <div className={`@container mt-5 transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`}>
+              <div className={`@container mt-5 transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
                 {rows.length === 0 ? (
                   <div className={EMPTY_CARD}>
                     <EmptyState

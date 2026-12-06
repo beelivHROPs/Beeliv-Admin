@@ -75,7 +75,7 @@ function PreviewStaffDocumentsView() {
                 search={{ value: text, onChange: onSearch, label: "Search staff documents", placeholder: "Search staff, reference, document or client" }}
                 sort={{ value: sort, options: STAFF_DOC_SORTS, onChange: (v) => url.set({ sort: v === "newest" ? undefined : v }) }}
               />
-              <div className={`@container transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`}>
+              <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
                 {rows.length === 0 ? (
                   <div className="py-6">
                     <EmptyState

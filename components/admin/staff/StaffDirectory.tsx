@@ -133,7 +133,7 @@ export function StaffDirectory() {
             )}
             <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
             </div>
-          <div className={`@container transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`} aria-busy={live.status === "loading"}>
+          <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`} aria-busy={live.status === "loading"}>
             {page.total === 0 ? (
               <div className="py-6">
                 <EmptyState

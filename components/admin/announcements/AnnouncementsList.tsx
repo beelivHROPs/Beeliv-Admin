@@ -131,7 +131,7 @@ export function AnnouncementsList() {
         sort={null}
       />
 
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           <div className="py-6">
             <EmptyState

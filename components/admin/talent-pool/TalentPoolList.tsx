@@ -246,7 +246,7 @@ export function TalentPoolList() {
       {deskScope ?? <DeskPills label="Talent pool" pills={TAB_LABELS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key], active: query.tab === t.key, onClick: () => patch({ tab: t.key }) }))} />}
       <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
       </div>
-      <div className={`@container transition-opacity ${refreshing ? "opacity-60" : ""}`} aria-busy={refreshing}>
+      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
         {page.total === 0 ? (
           <div className="py-6">
             <EmptyState

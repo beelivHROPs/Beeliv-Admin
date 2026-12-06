@@ -129,7 +129,7 @@ export function AssignmentsView() {
                 filters={[{ key: "client", label: "Client", value: query.clientId || ANY, onChange: (v) => url.set({ client: v === ANY ? undefined : v }), options: withAny("All clients", page.facets.clients.map((c) => ({ value: c.id, label: c.name }))) }]}
                 sort={{ value: sort, options: SORTS, onChange: (v) => url.set({ sort: v === "newest" ? undefined : v }) }}
               />
-              <div className={`@container transition-opacity ${live.status === "loading" ? "opacity-60" : ""}`}>
+              <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
                 {page.rows.length === 0 ? (
                   <div className="py-6">
                     <EmptyState
