@@ -2,7 +2,13 @@
 import type { ClientReviewAdapter } from "./adapter";
 import { mockClientReviewAdapter } from "./mock";
 
-const adapter: ClientReviewAdapter = mockClientReviewAdapter; // DEV FIXTURE until the backend adapter exists
+import { liveClientReviewAdapter } from "./live";
+import { teamAccessMode } from "../team-access/mode";
+
+/** Live sites: real records (./live.ts). Localhost preview: the sample fixture. */
+const adapter: ClientReviewAdapter = new Proxy({} as ClientReviewAdapter, {
+  get: (_t, k) => ((teamAccessMode() === "live" ? liveClientReviewAdapter : mockClientReviewAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeClientReview: ClientReviewAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const listSubmissions: ClientReviewAdapter["listSubmissions"] = (q) => adapter.listSubmissions(q);

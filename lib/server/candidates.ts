@@ -36,6 +36,8 @@ async function call(app: "admin" | "client", fn: string, args: Rec, write: boole
 }
 
 export async function candidatesAdmin(action: string, input: Rec): Promise<Rec> {
+  // Every candidate shared with a client, for the Client review list (docs/contracts/candidate-admin-list.sql).
+  if (action === "list") return call("admin", "candidate_admin_list", {}, false);
   const p_application = uuid(input.applicationId);
   switch (action) {
     case "get": return call("admin", "candidate_admin_get", { p_application }, false);
