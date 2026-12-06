@@ -39,8 +39,33 @@ function hydrate() {
   }
 }
 
+/** Live: the lists come from the database (lib/admin/lists/live.ts), never from this browser or the samples. */
+let live = false;
+export const EMPTY_LISTS: ListsData = {
+  departments: [], roles: [], leaveTypes: [], interviewStages: [], scoringCriteria: [], warningTypes: [], warningLevels: [], requiredDocuments: [],
+  history: Object.fromEntries((Object.keys(SEED_LISTS.history) as ListKey[]).map((k) => [k, null])) as ListsData["history"],
+};
+export function replaceLists(next: Partial<ListsData> | null) {
+  live = true;
+  hydrated = true;
+  const base: ListsData = { ...EMPTY_LISTS, history: { ...EMPTY_LISTS.history } };
+  if (next && typeof next === "object") {
+    (Object.keys(EMPTY_LISTS) as (keyof ListsData)[]).forEach((k) => {
+      if (k === "history") return;
+      if (Array.isArray(next[k])) (base as Record<string, unknown>)[k] = next[k];
+    });
+    if (next.history && typeof next.history === "object") base.history = { ...base.history, ...next.history };
+  }
+  data = base;
+  listeners.forEach((l) => l());
+}
+
 function commit(next: ListsData) {
   data = next;
+  if (live) {
+    listeners.forEach((l) => l());
+    return;
+  }
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
