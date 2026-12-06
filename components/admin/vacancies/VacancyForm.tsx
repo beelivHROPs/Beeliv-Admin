@@ -123,12 +123,15 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
   const [s, setS] = useState<FormState>(() => {
     if (existing) return stateFromDetail(existing);
     const base = emptyState(config);
+    // From a client staff request: role, department and openings arrive too (Create job from this request).
+    const fromReq = { title: (sp.get("title") ?? "").slice(0, 120), department: (sp.get("department") ?? "").slice(0, 80), openings: /^\d{1,3}$/.test(sp.get("openings") ?? "") ? (sp.get("openings") as string) : "" };
+    const filled = { ...base, ...(fromReq.title ? { title: fromReq.title } : {}), ...(fromReq.department ? { department: fromReq.department } : {}), ...(fromReq.openings ? { openings: fromReq.openings } : {}) };
     const client = config.clients.find((c) => c.id === sp.get("client"));
-    if (!client) return base;
+    if (!client) return filled;
     const wantedId = sp.get("outlet");
     const wantedName = sp.get("outletName");
     const outlet = client.outlets.find((o) => o.id === wantedId) ?? client.outlets.find((o) => !!wantedName && o.name === wantedName) ?? (client.outlets.length === 1 ? client.outlets[0] : undefined);
-    return { ...base, clientId: client.id, outletId: outlet?.id ?? "" };
+    return { ...filled, clientId: client.id, outletId: outlet?.id ?? "" };
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState<SaveIntent | null>(null);
@@ -188,6 +191,12 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
     try {
       const d = existing ? await updateVacancy(existing.id, toInput(s), intent, existing.revision) : await createVacancy(toInput(s), intent);
       const saved = intent === "publish" ? "published" : intent === "submit-for-approval" ? "submitted" : existing ? "updated" : "draft";
+      // Opened from a client staff request: link the new job to it (its status then moves by itself). A failed link never
+      // loses the saved job; HR can still update the request by hand.
+      const fromRequest = sp.get("fromRequest");
+      if (!existing && fromRequest && /^[0-9a-f-]{36}$/i.test(fromRequest)) {
+        await fetch("/api/admin/requests/link-job", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: fromRequest, vacancyId: d.id }) }).catch(() => null);
+      }
       router.push(`/admin/recruitment/vacancies/${d.id}?saved=${saved}`);
     } catch (e) {
       if (e instanceof VacancyValidationError) {

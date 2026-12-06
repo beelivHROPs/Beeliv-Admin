@@ -154,6 +154,16 @@ function RequestDetails({ detail, info }: { detail: InboxCaseDetail; info: Workf
       <Field label="Status">
         {info.canManage ? <RequestStatusForm key={`${info.requestId}:${info.revision}`} caseId={detail.id} info={info} /> : <Chip tone={REQUEST_CHIP[info.status]}>{REQUEST_STATUS_LABEL[info.status]}</Chip>}
       </Field>
+      {/* Create job from this request: the job form opens pre-filled and the saved job is linked to the request, so the
+          request's status then moves by itself (docs/contracts/request-job-link.sql). Hidden until jobs are live. */}
+      {info.canManage && info.status !== "closed" && info.clientId && (process.env.NEXT_PUBLIC_VACANCIES_BACKEND_ENABLED === "true" || process.env.NODE_ENV !== "production") ? (
+        <Link
+          href={`/admin/recruitment/vacancies/new?${new URLSearchParams({ client: info.clientId, outlet: info.outletId, outletName: info.outletName, title: info.role, department: info.department, openings: String(info.count || 1), fromRequest: info.requestId })}`}
+          className="ap-btn ap-btn-p h-11 w-full text-white!"
+        >
+          Create job from this request
+        </Link>
+      ) : null}
       {info.message ? <Field label="Latest message to the client"><span className="whitespace-pre-wrap">{info.message}</span></Field> : null}
       <section aria-labelledby="case-activity">
         <h3 id="case-activity" className="mb-2 text-[13px] font-bold tracking-wide text-(--ap-muted) uppercase">

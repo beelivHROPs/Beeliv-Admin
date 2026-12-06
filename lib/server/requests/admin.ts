@@ -55,6 +55,14 @@ export async function requestsAdmin(action: string, input: Rec) {
       if (d.ok !== true) return d;
       return { ok: true, revision: Number.isSafeInteger(d.revision) ? d.revision : null };
     }
+    case "link-job": {
+      // Create job from this request (docs/contracts/request-job-link.sql): link the job HR just created to the request.
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const requestId = typeof input.requestId === "string" && UUID_RE.test(input.requestId) ? input.requestId.toLowerCase() : null;
+      const vacancyId = typeof input.vacancyId === "string" && UUID_RE.test(input.vacancyId) ? input.vacancyId.toLowerCase() : null;
+      if (!requestId || !vacancyId || Object.keys(input).length !== 2) throw new AuthFailure("invalid_request", 400);
+      return call("staff_request_link_job", { p_request: requestId, p_vacancy: vacancyId });
+    }
     default: throw new AuthFailure("invalid_request", 404);
   }
 }

@@ -187,6 +187,9 @@ export interface WorkforceRequestHistoryEntry {
  */
 export interface WorkforceRequestInfo {
   requestId: string;
+  /** For "Create job from this request" (pre-fills the job form). */
+  clientId: string;
+  outletId: string;
   revision: number;
   status: WorkforceRequestStatus;
   requestedBy: string;
