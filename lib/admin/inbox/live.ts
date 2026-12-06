@@ -50,7 +50,7 @@ export function toRequestInfo(raw: unknown, canManage: boolean): WorkforceReques
   const status = r ? statusOf(r.status) : null;
   if (!r || !status || !str(r.id)) return null;
   return {
-    requestId: str(r.id), revision: Number.isSafeInteger(r.revision) ? (r.revision as number) : 1, status, requestedBy: str(r.requestedBy),
+    requestId: str(r.id), clientId: str(r.clientId), outletId: str(r.outletId), revision: Number.isSafeInteger(r.revision) ? (r.revision as number) : 1, status, requestedBy: str(r.requestedBy),
     clientName: str(r.clientName), outletName: str(r.outletName), role: str(r.role), department: str(r.department), count: Number(r.count) || 0,
     resumptionDate: str(r.resumptionDate), reason: str(r.reason), notes: str(r.notes), message: str(r.message) || null,
     history: arr(r.history).map(history).filter((x): x is WorkforceRequestHistoryEntry => !!x), canManage,
