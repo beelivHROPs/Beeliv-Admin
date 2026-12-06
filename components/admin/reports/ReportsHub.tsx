@@ -14,7 +14,6 @@ import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { BarChart3 } from "@/components/client/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useReportList } from "@/lib/admin/reports/hooks";
-import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { ReportEntry } from "@/lib/admin/reports/types";
 import { reportHref } from "./meta";
 
@@ -62,8 +61,6 @@ export function ReportsHub() {
   return (
     <div>
       {heading}
-      {/* "Business at a glance" has no live source yet: hidden on live (lead 2026-12-06: no demo anywhere). */}
-      {teamAccessMode() === "live" ? null : (
       <Link href="/admin/reports/glance" className="ap-card ap-card-hover mb-6 flex items-center gap-4 rounded-2xl p-4.5">
         <Disc icon={BarChart3} tone="brand" />
         <div className="min-w-0 flex-1">
@@ -72,7 +69,6 @@ export function ReportsHub() {
         </div>
         <ArrowRight className="size-4 text-(--ap-violet)" aria-hidden="true" />
       </Link>
-      )}
       <h2 className="ap-serif mb-3 text-[18px] leading-tight">Recruitment reports</h2>
       <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1280px]:grid-cols-3">
         {rec.map((r) => (
