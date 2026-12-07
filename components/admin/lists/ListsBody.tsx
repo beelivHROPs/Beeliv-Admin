@@ -41,8 +41,7 @@ export function ListsBody() {
     <div>
       <PageHeading title="Lists & Rules" />
       <p className="-mt-1 mb-4 text-[13px] text-(--ap-muted)">{teamAccessMode() === "live" ? "Add the lists Beeliv uses. They start empty." : "These start as samples. Edit them to match how Beeliv works."}</p>
-      {/* Job templates have no live source yet: hidden on live (no demo anywhere). */}
-      {teamAccessMode() === "live" ? null : <Can cap="journeyTemplates.manage">
+      <Can cap="journeyTemplates.manage">
         <Link href="/admin/lists/job-templates" className="ap-card mb-4 flex items-center justify-between gap-3 rounded-[20px] px-4.5 py-3.5 hover:bg-(--ap-tint-soft) min-[768px]:px-5">
           <span className="min-w-0">
             <span className="block text-[15px] font-semibold text-(--ap-ink)">Job templates</span>
@@ -50,7 +49,7 @@ export function ListsBody() {
           </span>
           <ChevronRight className="size-4 shrink-0 text-(--ap-muted)" aria-hidden="true" />
         </Link>
-      </Can>}
+      </Can>
 
       <div className="sticky top-[72px] z-30 mb-4 min-[768px]:hidden">
         <FilterDropdown

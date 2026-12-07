@@ -34,6 +34,7 @@ const REAL_PREFIXES = [
   "/admin/ops/hr-coverage", // HR in charge per client and assigning HR (hr_coverage_list / hr_assign, lib/admin/ops/hr-coverage.ts)
   "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)
+  "/admin/lists/job-templates", // job templates in the database (job-templates.sql, lib/admin/journey-templates/live.ts)
   "/admin/search", // live search reads only real-data sources (LIVE_SOURCES in components/admin/search/adminSearchProvider.ts)
 ] as const;
 
@@ -42,7 +43,6 @@ const HOMES = ["/admin", "/admin/ops"] as const;
 
 /** Sample-only pages that sit UNDER a real prefix: they still show "Coming soon" on live (lead 2026-12-06: no demo anywhere). */
 const SAMPLE_ONLY = [
-  "/admin/lists/job-templates", // job templates are still a fixture (lib/admin/journey-templates)
 ] as const;
 
 const clean = (p: string): string => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
