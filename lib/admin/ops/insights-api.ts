@@ -1,0 +1,16 @@
+/** Browser side of /api/admin/ops-insights/* (docs/contracts/ops-activity-setup.sql). Read only. */
+import { RestrictedError } from "../adapter";
+
+export type Rec = Record<string, unknown>;
+export const rec = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
+export const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+export async function opsInsights(action: "activity" | "setup" | "agreements"): Promise<Rec> {
+  const res = await fetch(`/api/admin/ops-insights/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {
+    throw new Error("We couldn't reach Beeliv. Check your connection and try again.");
+  });
+  const j = rec(await res.json().catch(() => null));
+  if (j.ok === true) return j;
+  if (["no_access", "unauthenticated", "mfa_required"].includes(str(j.reason))) throw new RestrictedError();
+  throw new Error("This could not be loaded. Please try again.");
+}

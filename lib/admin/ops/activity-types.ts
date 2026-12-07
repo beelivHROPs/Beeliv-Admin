@@ -9,10 +9,10 @@
 import type { ISODateTime } from "../types";
 
 /** What happened. Past tense, one word. */
-export type ActivityAction = "approved" | "sent-back" | "rejected" | "invited" | "assigned" | "published" | "verified" | "revealed" | "viewed";
+export type ActivityAction = "approved" | "sent-back" | "rejected" | "invited" | "assigned" | "published" | "verified" | "revealed" | "viewed" | "created" | "updated" | "sent" | "closed";
 
 /** What it happened to. */
-export type ActivityEntityType = "approval" | "invitation" | "client" | "vacancy" | "document" | "agreement";
+export type ActivityEntityType = "approval" | "invitation" | "client" | "vacancy" | "document" | "agreement" | "application" | "offer" | "request" | "leave" | "sop" | "payroll" | "schedule" | "hr";
 
 export interface ActivityEvent {
   id: string;

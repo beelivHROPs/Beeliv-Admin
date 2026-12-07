@@ -1,8 +1,13 @@
 /** Agreements service: the single door the hooks use. No business rules here. To go live: change the one `adapter` line. */
 import type { AgreementsAdapter } from "./adapter";
 import { mockAgreementsAdapter } from "./mock";
+import { liveAgreementsAdapter } from "./live";
+import { teamAccessMode } from "../team-access/mode";
 
-const adapter: AgreementsAdapter = mockAgreementsAdapter; // DEV FIXTURE until the backend adapter exists
+/** Live sites: the published agreements, read only (./live.ts). Localhost preview: the sample fixture. */
+const adapter: AgreementsAdapter = new Proxy({} as AgreementsAdapter, {
+  get: (_t, k) => ((teamAccessMode() === "live" ? liveAgreementsAdapter : mockAgreementsAdapter) as unknown as Record<string | symbol, unknown>)[k],
+});
 
 export const subscribeAgreements: AgreementsAdapter["subscribe"] = (l) => adapter.subscribe(l);
 export const listAgreementDocuments: AgreementsAdapter["listDocuments"] = () => adapter.listDocuments();

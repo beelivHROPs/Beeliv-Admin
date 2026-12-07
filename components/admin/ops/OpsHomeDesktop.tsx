@@ -368,7 +368,7 @@ function ClientTable({ rows, className = "" }: { rows: OpsClientRow[]; className
 
 /* ---------- recent activity ---------- */
 
-const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed" };
+const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed", created: "created", updated: "updated", sent: "sent", closed: "closed" };
 
 function whenText(iso: string): string {
   const d = new Date(iso);

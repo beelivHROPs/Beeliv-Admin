@@ -166,6 +166,7 @@ export const OPS_COMMAND_ITEMS: AdminNavItem[] = [
   { href: "/admin/ops", label: "Home", icon: LayoutDashboard },
   { href: "/admin/ops/approvals", label: "Approvals", icon: FileCheck2, countKey: "approvals" },
   { href: "/admin/ops/hr-coverage", label: "HR coverage", icon: UsersRound, countKey: "hrCoverage" },
+  { href: "/admin/ops/activity", label: "Activity", icon: Activity },
 ];
 export const OPS_NAV: AdminNavGroup[] = [
   { label: "Command", quiet: true, items: OPS_COMMAND_ITEMS },

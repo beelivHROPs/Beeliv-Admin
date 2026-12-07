@@ -1,0 +1,24 @@
+import "server-only";
+import { adminClient, sessionClient } from "./auth/session";
+import { AuthFailure } from "./auth/service";
+import { limitAuth } from "./auth/rate";
+
+/** Ops Activity, Setup checklist and published agreements (docs/contracts/ops-activity-setup.sql). Read only. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FN = { activity: "ops_activity_list", setup: "ops_setup_status", agreements: "admin_agreements_published" } as const;
+
+export async function opsInsights(action: string): Promise<Record<string, unknown>> {
+  if (!(action in FN)) throw new AuthFailure("invalid_request", 404);
+  const client = await sessionClient("admin");
+  const [{ data: identity, error: e1 }, { data: proof, error: e2 }] = await Promise.all([client.auth.getUser(), client.auth.getClaims()]);
+  const user = identity.user, claims = proof?.claims;
+  if (e1 || e2 || !user?.email_confirmed_at || claims?.sub !== user.id || typeof claims.session_id !== "string" || !UUID.test(claims.session_id)) throw new AuthFailure("unauthenticated", 401);
+  if (claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
+  await limitAuth("admin", "org_read", `ops-insights:${user.id}`);
+  const { data, error } = await adminClient("admin").rpc(FN[action as keyof typeof FN], { p_actor_uid: user.id, p_session_id: claims.session_id });
+  if (error) throw new AuthFailure("unavailable", 503);
+  const d = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+  if (d.ok === true) return d;
+  if (d.reason === "no_access") throw new AuthFailure("no_access", 403);
+  return { ok: false, reason: "unavailable" };
+}

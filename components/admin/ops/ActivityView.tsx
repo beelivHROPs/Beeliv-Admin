@@ -23,11 +23,11 @@ import { useActivity } from "@/lib/admin/ops/activity-hooks";
 import type { ActivityAction, ActivityEntityType, ActivityEvent, ActivityQuery, ActivityRange } from "@/lib/admin/ops/activity-types";
 import { Facts, OpsOnly, Restricted } from "./parts";
 
-const ACTION_LABEL: Record<ActivityAction, string> = { approved: "Approved", "sent-back": "Sent back", rejected: "Rejected", invited: "Invited", assigned: "Assigned", published: "Published", verified: "Verified", revealed: "Revealed", viewed: "Viewed" };
+const ACTION_LABEL: Record<ActivityAction, string> = { approved: "Approved", "sent-back": "Sent back", rejected: "Rejected", invited: "Invited", assigned: "Assigned", published: "Published", verified: "Verified", revealed: "Revealed", viewed: "Viewed", created: "Created", updated: "Updated", sent: "Sent", closed: "Closed" };
 /** Verb used inside the sentence "Adaeze approved ...". */
-const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed" };
-const TYPE_LABEL: Record<ActivityEntityType, string> = { approval: "Approvals", invitation: "Invitations", client: "Clients", vacancy: "Vacancies", document: "Documents", agreement: "Agreements" };
-const TYPE_ONE: Record<ActivityEntityType, string> = { approval: "Approval", invitation: "Invitation", client: "Client", vacancy: "Vacancy", document: "Document", agreement: "Agreement" };
+const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed", created: "created", updated: "updated", sent: "sent", closed: "closed" };
+const TYPE_LABEL: Record<ActivityEntityType, string> = { approval: "Approvals", invitation: "Invitations", client: "Clients", vacancy: "Jobs", document: "Documents", agreement: "Agreements", application: "Applications", offer: "Offers", request: "Staff requests", leave: "Leave", sop: "SOPs", payroll: "Payroll", schedule: "Schedules", hr: "HR coverage" };
+const TYPE_ONE: Record<ActivityEntityType, string> = { approval: "Approval", invitation: "Invitation", client: "Client", vacancy: "Job", document: "Document", agreement: "Agreement", application: "Application", offer: "Offer", request: "Staff request", leave: "Leave", sop: "SOP", payroll: "Payroll", schedule: "Schedule", hr: "HR coverage" };
 const RANGE_LABEL: Record<Exclude<ActivityRange, "">, string> = { today: "Today", "7d": "Last 7 days", "30d": "Last 30 days" };
 
 const isAction = (v: string): v is ActivityAction => v in ACTION_LABEL;
