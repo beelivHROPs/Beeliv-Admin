@@ -12,12 +12,26 @@ const TONE = {
   bad: "bg-(--ap-rose-bg) text-(--ap-rose)",
   info: "bg-(--ap-info-bg) text-(--ap-info)",
   plum: "bg-(--ap-tint) text-(--ap-violet)",
-  mute: "bg-(--ap-line-2) text-(--ap-muted)",
+  mute: "bg-(--ap-mute-bg,var(--ap-line-2)) text-(--ap-mute,var(--ap-muted))",
 } as const;
+/** The small leading dot (status system 2026-12-07). */
+const DOT: Record<keyof typeof TONE, string> = {
+  ok: "bg-(--ap-ok-dot,var(--ap-ok))",
+  warn: "bg-(--ap-warn-dot,var(--ap-warn))",
+  bad: "bg-(--ap-rose-dot,var(--ap-rose))",
+  info: "bg-(--ap-info-dot,var(--ap-info))",
+  plum: "bg-(--ap-violet)",
+  mute: "bg-(--ap-mute-dot,var(--ap-faint))",
+};
 export type ChipTone = keyof typeof TONE;
 
 export function StatusChip({ tone, children }: { tone: ChipTone; children: ReactNode }) {
-  return <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold whitespace-nowrap ${TONE[tone]}`}>{children}</span>;
+  return (
+    <span className={`inline-flex h-6 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12px] font-bold whitespace-nowrap ${TONE[tone]}`}>
+      <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${DOT[tone]}`} />
+      {children}
+    </span>
+  );
 }
 
 const ATTENDANCE_TONE: Record<AttendanceStatus, ChipTone> = { present: "ok", late: "warn", absent: "bad", "on-leave": "info" };

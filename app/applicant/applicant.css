@@ -51,14 +51,22 @@
   --ap-lilac: #efe6f7;
   --ap-line: #eae2f1;
   --ap-line-2: #f3f0f6;
-  --ap-ok: #15803d;
-  --ap-ok-bg: #dcfce7;
-  --ap-warn: #8a5a00;
-  --ap-warn-bg: #fff0b3;
-  --ap-rose: #be123c;
-  --ap-rose-bg: #ffe4e6;
-  --ap-info: #5b087b;
-  --ap-info-bg: #f1e7f6;
+  /* One status system for every app (2026-12-07): fuller colour, dark readable text, a dot per tone. */
+  --ap-ok: #075c2b;
+  --ap-ok-bg: #bdf2cf;
+  --ap-ok-dot: #16a34a;
+  --ap-warn: #5c3d00;
+  --ap-warn-bg: #ffe07a;
+  --ap-warn-dot: #d97706;
+  --ap-rose: #8a0f1e;
+  --ap-rose-bg: #ffc9cf;
+  --ap-rose-dot: #e11d48;
+  --ap-info: #250044;
+  --ap-info-bg: color-mix(in srgb, #5b087b 20%, #fff);
+  --ap-info-dot: #5b087b;
+  --ap-mute: #3f3a48;
+  --ap-mute-bg: #e4e0ea;
+  --ap-mute-dot: #8a8494;
   --ap-gold: #e0a82e;
   --ap-shadow: 0 1px 2px rgba(37, 0, 68, 0.04), 0 10px 30px rgba(37, 0, 68, 0.06);
   --ap-radius-card: 16px; /* one card radius (hierarchy review B3) */
@@ -371,8 +379,8 @@
     color: var(--ap-violet);
   }
   .ap-chip-mute {
-    background: var(--ap-line-2);
-    color: var(--ap-muted);
+    background: var(--ap-mute-bg);
+    color: var(--ap-mute);
   }
 
   /* Progress bar */
@@ -653,20 +661,33 @@
     font-weight: 600;
   }
   .ap-chip-warn {
-    background: #fff0b3;
-    color: #8a5a00;
+    background: var(--ap-warn-bg);
+    color: var(--ap-warn);
+    --ap-chip-dot: var(--ap-warn-dot);
   }
   .ap-chip-ok {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--ap-ok-bg);
+    color: var(--ap-ok);
+    --ap-chip-dot: var(--ap-ok-dot);
   }
   .ap-chip-info {
-    background: #f1e7f6;
-    color: #5b087b;
+    background: var(--ap-info-bg);
+    color: var(--ap-info);
+    --ap-chip-dot: var(--ap-info-dot);
   }
   .ap-chip-mute {
-    background: #f3f1f5;
-    color: #57545f;
+    background: var(--ap-mute-bg);
+    color: var(--ap-mute);
+    --ap-chip-dot: var(--ap-mute-dot);
+  }
+  /* Status dot: a status chip leads with a small dot in its tone, unless it already shows an icon. */
+  .ap-chip:is(.ap-chip-ok, .ap-chip-warn, .ap-chip-info, .ap-chip-mute):not(:has(svg, img))::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--ap-chip-dot, currentColor);
   }
 
   /* Upload progress bar (wireframe .upl .pb) */

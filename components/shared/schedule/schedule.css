@@ -26,11 +26,11 @@
 .dt-body { min-width: 0; flex: 1; }
 .dt-body b { display: block; font-size: 15px; font-weight: 700; color: var(--ap-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-body span { display: block; font-size: 13px; color: var(--ap-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-pill { flex: none; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
-.dt-pill.ok { background: #e3f6ea; color: #17803d; }
-.dt-pill.wait { background: #fdf0d8; color: #9a5a06; }
-.dt-pill.bad { background: #fde8ea; color: #b4232c; }
-:is(.dark, [data-admin-theme="dark"]) .dt-pill.bad { background: rgba(180, 35, 44, 0.28); color: #f5a3a8; }
+.dt-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 3px 10px 3px 8px; border-radius: 999px; }
+.dt-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--dt-dot, currentColor); }
+.dt-pill.ok { background: var(--ap-ok-bg, #bdf2cf); color: var(--ap-ok, #075c2b); --dt-dot: var(--ap-ok-dot, #16a34a); }
+.dt-pill.wait { background: var(--ap-warn-bg, #ffe07a); color: var(--ap-warn, #5c3d00); --dt-dot: var(--ap-warn-dot, #d97706); }
+.dt-pill.bad { background: var(--ap-rose-bg, #ffc9cf); color: var(--ap-rose, #8a0f1e); --dt-dot: var(--ap-rose-dot, #e11d48); }
 .dt-btn { width: 100%; border: 0; text-align: left; cursor: pointer; font: inherit; }
 /* wrap: names and titles may take two lines (no ellipsis); phone type scale. */
 .dt-wrap .dt-body b { white-space: normal; overflow: visible; text-overflow: clip; font-size: 16px; overflow-wrap: anywhere; }

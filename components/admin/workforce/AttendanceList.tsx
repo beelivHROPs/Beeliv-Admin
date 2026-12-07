@@ -59,14 +59,24 @@ const AttendanceMark = ({ status }: { status: AttendanceStatus }) => <StatusMark
 
 /** Desktop / tablet status pill: mint, sand, rose, grey, lavender (same hues as the phone pills; dark mode has its own). */
 const PILL: Record<AttendanceStatus, string> = {
-  present: "bg-[#e3f6ea] text-[#17803d] [html[data-admin-theme=dark]_&]:bg-[#12302a] [html[data-admin-theme=dark]_&]:text-[#7fdcb6]",
-  late: "bg-[#fdf0d8] text-[#9a5a06] [html[data-admin-theme=dark]_&]:bg-[#33261a] [html[data-admin-theme=dark]_&]:text-[#f0c27a]",
-  absent: "bg-[#fde8ea] text-[#b4232c] [html[data-admin-theme=dark]_&]:bg-[#36172a] [html[data-admin-theme=dark]_&]:text-[#f4a9c6]",
-  "on-leave": "bg-[#efe8f6] text-[#5b3f86] [html[data-admin-theme=dark]_&]:bg-[#2c2140] [html[data-admin-theme=dark]_&]:text-[#cbb8ee]",
-  "not-yet": "bg-[#f0edf2] text-[#6b6270] [html[data-admin-theme=dark]_&]:bg-[#2a1d27] [html[data-admin-theme=dark]_&]:text-[#cdbfd0]",
+  present: "bg-(--ap-ok-bg) text-(--ap-ok)",
+  late: "bg-(--ap-warn-bg) text-(--ap-warn)",
+  absent: "bg-(--ap-rose-bg) text-(--ap-rose)",
+  "on-leave": "bg-(--ap-info-bg) text-(--ap-info)",
+  "not-yet": "bg-(--ap-mute-bg) text-(--ap-mute)",
+};
+const PILL_DOT: Record<AttendanceStatus, string> = {
+  present: "bg-(--ap-ok-dot)",
+  late: "bg-(--ap-warn-dot)",
+  absent: "bg-(--ap-rose-dot)",
+  "on-leave": "bg-(--ap-info-dot)",
+  "not-yet": "bg-(--ap-mute-dot)",
 };
 const StatusPill = ({ status }: { status: AttendanceStatus }) => (
-  <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[status]}`}>{ATTENDANCE_LABEL[status]}</span>
+  <span className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[status]}`}>
+    <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${PILL_DOT[status]}`} />
+    {ATTENDANCE_LABEL[status]}
+  </span>
 );
 
 /** Solid icon tiles for the five summary cards. */

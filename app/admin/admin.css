@@ -57,6 +57,10 @@ html.admin-app .applicant-shell {
   --ap-violet: var(--admin-primary);
   --ap-violet-2: var(--admin-support);
   --ap-plum: var(--admin-deep);
+  /* Info status in this app's own colour (status system 2026-12-07). */
+  --ap-info: var(--admin-deep);
+  --ap-info-bg: color-mix(in srgb, var(--admin-primary) 20%, #fff);
+  --ap-info-dot: var(--admin-primary);
   --ap-plum-2: var(--admin-deep-2);
   --ap-gradient: linear-gradient(135deg, var(--admin-support) 0%, var(--admin-primary) 55%, var(--admin-deep) 100%);
   --ap-ink: #1f1a20;
@@ -265,14 +269,21 @@ html[data-admin-theme="dark"] .applicant-shell {
   --ap-lilac: #33242d;
   --ap-line: #36212b;
   --ap-line-2: #2a2026;
-  --ap-ok: #4ade80;
-  --ap-ok-bg: #12301f;
-  --ap-warn: #fbbf24;
-  --ap-warn-bg: #35270b;
-  --ap-rose: #fb7185;
-  --ap-rose-bg: #3a1420;
-  --ap-info: #93c5fd;
-  --ap-info-bg: #162447;
+  --ap-ok: #86efac;
+  --ap-ok-bg: #0f3d24;
+  --ap-ok-dot: #22c55e;
+  --ap-warn: #fcd34d;
+  --ap-warn-bg: #3d2e05;
+  --ap-warn-dot: #f59e0b;
+  --ap-rose: #fda4af;
+  --ap-rose-bg: #4a1020;
+  --ap-rose-dot: #f43f5e;
+  --ap-info: var(--ap-violet);
+  --ap-info-bg: color-mix(in srgb, var(--ap-violet) 18%, var(--ap-bg));
+  --ap-info-dot: var(--ap-violet);
+  --ap-mute: #cfc9d9;
+  --ap-mute-bg: #2a2633;
+  --ap-mute-dot: #8a8494;
   --ap-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
   background: var(--ap-bg);
   color: var(--ap-ink);
@@ -416,8 +427,8 @@ html[data-admin-theme="dark"] .applicant-shell {
     color: var(--ap-info);
   }
   & .ap-chip-mute {
-    background: var(--ap-line-2);
-    color: var(--ap-muted);
+    background: var(--ap-mute-bg);
+    color: var(--ap-mute);
   }
   & .ap-chip-violet {
     background: var(--ap-tint);
@@ -801,27 +812,23 @@ body:has(main [data-admin-detail]) .ap-bnav {
   }
   /* Status = one pastel pill (mint / sand / rose), 12px bold. */
   html.admin-app .ad-mark {
-    padding: 3px 10px;
+    padding: 3px 10px 3px 8px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 800;
-    gap: 0;
+    gap: 6px;
   }
   html.admin-app .ad-mark-dot {
-    display: none;
+    width: 7px;
+    height: 7px;
   }
-  html.admin-app .ad-mark[data-tone="ok"] { background: #e3f6ea; color: #17803d; }
-  html.admin-app .ad-mark[data-tone="warn"] { background: #fdf0d8; color: #9a5a06; }
-  html.admin-app .ad-mark[data-tone="bad"] { background: #fde8ea; color: #b4232c; }
+  /* Status system (2026-12-07): colours come from the shared status tokens, light and dark. */
+  html.admin-app .ad-mark[data-tone="ok"] { background: var(--ap-ok-bg, #bdf2cf); color: var(--ap-ok, #075c2b); }
+  html.admin-app .ad-mark[data-tone="warn"] { background: var(--ap-warn-bg, #ffe07a); color: var(--ap-warn, #5c3d00); }
+  html.admin-app .ad-mark[data-tone="bad"] { background: var(--ap-rose-bg, #ffc9cf); color: var(--ap-rose, #8a0f1e); }
   html.admin-app .ad-mark[data-tone="info"],
-  html.admin-app .ad-mark[data-tone="plum"] { background: #efe8f6; color: #5b3f86; }
-  html.admin-app .ad-mark[data-tone="mute"] { background: #f0edf2; color: #6b6270; }
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="ok"] { background: #12302a; color: #7fdcb6; }
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="warn"] { background: #33261a; color: #f0c27a; }
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="bad"] { background: #36172a; color: #f4a9c6; }
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="info"],
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="plum"],
-  html[data-admin-theme="dark"].admin-app .ad-mark[data-tone="mute"] { background: #2a1d27; color: #cdbfd0; }
+  html.admin-app .ad-mark[data-tone="plum"] { background: var(--ap-info-bg, #f3dce5); color: var(--ap-info, #49152f); }
+  html.admin-app .ad-mark[data-tone="mute"] { background: var(--ap-mute-bg, #e4e0ea); color: var(--ap-mute, #3f3a48); }
   /* Pastel count cards (CountCards in components/admin/PhoneHero.tsx). */
   html.admin-app .ad-count-mint {
     background: #dff5ec;
@@ -964,13 +971,12 @@ body:has(main [data-admin-detail]) .ap-bnav {
     font-size: 11.5px;
     font-weight: 800;
     white-space: nowrap;
+    gap: 5px;
   }
-  .pd-pill[data-tone="ok"] { background: #e3f6ea; color: #17803d; }
-  .pd-pill[data-tone="wt"] { background: #fdf0d8; color: #9a5a06; }
-  .pd-pill[data-tone="bad"] { background: #fde8ea; color: #b4232c; }
-  html[data-admin-theme="dark"] .pd-pill[data-tone="ok"] { background: var(--ap-ok-bg); color: var(--ap-ok); }
-  html[data-admin-theme="dark"] .pd-pill[data-tone="wt"] { background: var(--ap-warn-bg); color: var(--ap-warn); }
-  html[data-admin-theme="dark"] .pd-pill[data-tone="bad"] { background: var(--ap-rose-bg); color: var(--ap-rose); }
+  .pd-pill[data-tone]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--pd-dot, currentColor); }
+  .pd-pill[data-tone="ok"] { background: var(--ap-ok-bg, #bdf2cf); color: var(--ap-ok, #075c2b); --pd-dot: var(--ap-ok-dot, #16a34a); }
+  .pd-pill[data-tone="wt"] { background: var(--ap-warn-bg, #ffe07a); color: var(--ap-warn, #5c3d00); --pd-dot: var(--ap-warn-dot, #d97706); }
+  .pd-pill[data-tone="bad"] { background: var(--ap-rose-bg, #ffc9cf); color: var(--ap-rose, #8a0f1e); --pd-dot: var(--ap-rose-dot, #e11d48); }
 }
 
 /* Avatar colours, phones only: initials circles use ONE consistent palette (same name = same colour everywhere in Admin),
@@ -1239,20 +1245,14 @@ body:has(main [data-admin-detail]) .ap-bnav {
 
 /* ---- Desktop/tablet premium lists (>= 768px): inside .ad-dtable a status mark becomes the one status pill (mint / sand / rose / lavender / grey). Phones untouched. ---- */
 @media (min-width: 768px) {
-  .ad-dtable .ad-mark { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; gap: 0; }
-  .ad-dtable .ad-mark-dot { display: none; }
-  .ad-dtable .ad-mark[data-tone="ok"] { background: #e3f6ea; color: #17803d; }
-  .ad-dtable .ad-mark[data-tone="warn"] { background: #fdf0d8; color: #9a5a06; }
-  .ad-dtable .ad-mark[data-tone="bad"] { background: #fde8ea; color: #b4232c; }
+  .ad-dtable .ad-mark { padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; gap: 6px; }
+  .ad-dtable .ad-mark-dot { width: 7px; height: 7px; }
+  .ad-dtable .ad-mark[data-tone="ok"] { background: var(--ap-ok-bg, #bdf2cf); color: var(--ap-ok, #075c2b); }
+  .ad-dtable .ad-mark[data-tone="warn"] { background: var(--ap-warn-bg, #ffe07a); color: var(--ap-warn, #5c3d00); }
+  .ad-dtable .ad-mark[data-tone="bad"] { background: var(--ap-rose-bg, #ffc9cf); color: var(--ap-rose, #8a0f1e); }
   .ad-dtable .ad-mark[data-tone="info"],
-  .ad-dtable .ad-mark[data-tone="plum"] { background: #efe8f6; color: #5b3f86; }
-  .ad-dtable .ad-mark[data-tone="mute"] { background: #f0edf2; color: #6b6270; }
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="ok"] { background: #12302a; color: #7fdcb6; }
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="warn"] { background: #33261a; color: #f0c27a; }
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="bad"] { background: #36172a; color: #f4a9c6; }
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="info"],
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="plum"],
-  html[data-admin-theme="dark"] .ad-dtable .ad-mark[data-tone="mute"] { background: #2a1d27; color: #cdbfd0; }
+  .ad-dtable .ad-mark[data-tone="plum"] { background: var(--ap-info-bg, #f3dce5); color: var(--ap-info, #49152f); }
+  .ad-dtable .ad-mark[data-tone="mute"] { background: var(--ap-mute-bg, #e4e0ea); color: var(--ap-mute, #3f3a48); }
 }
 
 /* ---- Desktop/tablet premium list card (>= 768px): header row sticky in small caps, 56px rows with 16px side padding, names and titles wrap (no ellipsis). Phones untouched. ---- */

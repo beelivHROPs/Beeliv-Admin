@@ -8,12 +8,12 @@ import type { ReactNode } from "react";
 import type { ChipTone } from "@/components/client/StatusChip";
 
 const DOT: Record<ChipTone, string> = {
-  ok: "bg-(--ap-ok)",
-  warn: "bg-(--ap-warn)",
-  bad: "bg-(--ap-rose)",
-  info: "bg-(--ap-info)",
+  ok: "bg-(--ap-ok-dot,var(--ap-ok))",
+  warn: "bg-(--ap-warn-dot,var(--ap-warn))",
+  bad: "bg-(--ap-rose-dot,var(--ap-rose))",
+  info: "bg-(--ap-info-dot,var(--ap-info))",
   plum: "bg-(--ap-violet)",
-  mute: "bg-(--ap-faint)",
+  mute: "bg-(--ap-mute-dot,var(--ap-faint))",
 };
 const WORD: Record<ChipTone, string> = {
   ok: "text-(--ap-ink-2)",

@@ -14,14 +14,26 @@ import type { StaffDetail, StaffStatus } from "@/lib/admin/staff/types";
 
 export type PillTone = "ok" | "wt" | "bad" | "info" | "mute";
 const PILL: Record<PillTone, string> = {
-  ok: "bg-[#e3f6ea] text-[#17803d] [html[data-admin-theme=dark]_&]:bg-[#12302a] [html[data-admin-theme=dark]_&]:text-[#7fdcb6]",
-  wt: "bg-[#fdf0d8] text-[#9a5a06] [html[data-admin-theme=dark]_&]:bg-[#33261a] [html[data-admin-theme=dark]_&]:text-[#f0c27a]",
-  bad: "bg-[#fde8ea] text-[#b4232c] [html[data-admin-theme=dark]_&]:bg-[#36172a] [html[data-admin-theme=dark]_&]:text-[#f4a9c6]",
-  info: "bg-[#efe8f6] text-[#5b3f86] [html[data-admin-theme=dark]_&]:bg-[#2c2140] [html[data-admin-theme=dark]_&]:text-[#cbb8ee]",
-  mute: "bg-[#f0edf2] text-[#6b6270] [html[data-admin-theme=dark]_&]:bg-[#2a1d27] [html[data-admin-theme=dark]_&]:text-[#cdbfd0]",
+  ok: "bg-(--ap-ok-bg) text-(--ap-ok)",
+  wt: "bg-(--ap-warn-bg) text-(--ap-warn)",
+  bad: "bg-(--ap-rose-bg) text-(--ap-rose)",
+  info: "bg-(--ap-info-bg) text-(--ap-info)",
+  mute: "bg-(--ap-mute-bg) text-(--ap-mute)",
+};
+const PILL_DOT: Record<PillTone, string> = {
+  ok: "bg-(--ap-ok-dot)",
+  wt: "bg-(--ap-warn-dot)",
+  bad: "bg-(--ap-rose-dot)",
+  info: "bg-(--ap-info-dot)",
+  mute: "bg-(--ap-mute-dot)",
 };
 export function Pill({ tone, children, className = "" }: { tone: PillTone; children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[tone]} ${className}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[tone]} ${className}`}>
+      <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${PILL_DOT[tone]}`} />
+      {children}
+    </span>
+  );
 }
 
 /* ---------- the ONE status of a staff member ---------- */
