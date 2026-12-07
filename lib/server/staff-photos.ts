@@ -2,6 +2,7 @@ import "server-only";
 import { adminClient, sessionClient } from "./auth/session";
 import { AuthFailure } from "./auth/service";
 import { limitAuth } from "./auth/rate";
+import { signProfilePhotos } from "./profile-photos";
 
 /**
  * Staff profile pictures (docs/contracts/staff-photos.sql): a staff member's picture is their Passport photograph
@@ -92,8 +93,9 @@ export async function adminStaffPhotos(): Promise<StaffPhoto[]> {
   if (claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
   await limitAuth("admin", "org_read", `photos:${user.id}`);
   // Applicants first, so a person who is also staff shows their staff picture.
-  const [applicants, staff] = await Promise.all([signApplicantPhotos("admin", user.id, claims.session_id as string), signStaffPhotos("admin", user.id, claims.session_id as string)]);
-  return [...applicants, ...staff];
+  // Own profile photos last (profile-photos.sql): a person's chosen photo wins over their passport photograph.
+  const [applicants, staff, own] = await Promise.all([signApplicantPhotos("admin", user.id, claims.session_id as string), signStaffPhotos("admin", user.id, claims.session_id as string), signProfilePhotos("admin", user.id, claims.session_id as string)]);
+  return [...applicants, ...staff, ...own.map(({ self: _self, ...p }) => p)];
 }
 
 /**
