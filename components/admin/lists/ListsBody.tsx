@@ -1,5 +1,6 @@
 "use client";
 
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import Link from "next/link";
 import { useState } from "react";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
@@ -39,7 +40,7 @@ export function ListsBody() {
   return (
     <div>
       <PageHeading title="Lists & Rules" />
-      <p className="-mt-1 mb-4 text-[13px] text-(--ap-muted)">These start as samples. Edit them to match how Beeliv works.</p>
+      <p className="-mt-1 mb-4 text-[13px] text-(--ap-muted)">{teamAccessMode() === "live" ? "Add the lists Beeliv uses. They start empty." : "These start as samples. Edit them to match how Beeliv works."}</p>
       <Can cap="journeyTemplates.manage">
         <Link href="/admin/lists/job-templates" className="ap-card mb-4 flex items-center justify-between gap-3 rounded-[20px] px-4.5 py-3.5 hover:bg-(--ap-tint-soft) min-[768px]:px-5">
           <span className="min-w-0">

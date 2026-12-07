@@ -8,7 +8,7 @@
  * while any of its older routes is open (every old route keeps working).
  */
 import type { LucideIcon } from "@/components/applicant/icons";
-import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, ShieldCheck, UsersRound } from "@/components/applicant/icons";
+import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, Settings, ShieldCheck, UsersRound } from "@/components/applicant/icons";
 import { Activity, BarChart3, ShieldAlert, Store, Wallet } from "@/components/client/icons";
 import { BookOpen } from "@/components/staff/icons";
 
@@ -123,6 +123,7 @@ export const HR_NAV: AdminNavGroup[] = [
       { href: "/admin/sops-training", label: "SOPs & Training", icon: BookOpen, section: "Content" },
       { href: "/admin/reports", label: "Reports", icon: BarChart3, section: "Insights" },
       { href: "/admin/team-access", label: "Team & Access", icon: ShieldCheck, section: "Setup" },
+      { href: "/admin/lists", label: "Lists & Rules", icon: Settings },
     ],
   },
 ];
@@ -160,7 +161,7 @@ const hrItem = (href: string): AdminNavItem => {
 /** Head of Operations only: the Beeliv account clients pay into (lives on the Payroll page). */
 export const OPS_PAYMENT_ACCOUNT: AdminNavItem = { href: "/admin/clients/payroll#account", label: "Payment account", icon: Wallet };
 /** The Ops-only "Command" screens (also the phone More sheet's Operations group). */
-// Lead 2026-12-02: Announcements, Lists & Rules and Activity are off every menu (not needed now). Their pages stay; add back here.
+// Lead 2026-12-02: Announcements and Activity are off every menu (not needed now). Lists & Rules came back 2026-12-06 (live).
 export const OPS_COMMAND_ITEMS: AdminNavItem[] = [
   { href: "/admin/ops", label: "Home", icon: LayoutDashboard },
   { href: "/admin/ops/approvals", label: "Approvals", icon: FileCheck2, countKey: "approvals" },
@@ -172,7 +173,8 @@ export const OPS_NAV: AdminNavGroup[] = [
   { label: "Workforce", quiet: true, items: ["/admin/staff/assignments", "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings"].map(hrItem) },
   { label: "Content", quiet: true, items: ["/admin/sops-training"].map(hrItem) },
   { label: "Insights", quiet: true, items: ["/admin/reports"].map(hrItem) },
-  { label: "Setup", quiet: true, items: [hrItem("/admin/team-access"), OPS_PAYMENT_ACCOUNT] },
+  // Payment account lives on the Payroll page (lead 2026-12-06: no separate menu item).
+  { label: "Setup", quiet: true, items: [hrItem("/admin/team-access"), hrItem("/admin/lists")] },
 ];
 export const OPS_NAV_ITEMS: AdminNavItem[] = OPS_NAV.flatMap((g) => g.items);
 const ALL_NAV_ITEMS: AdminNavItem[] = [...HR_NAV_ITEMS, ...OPS_NAV_ITEMS];
