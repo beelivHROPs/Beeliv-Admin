@@ -11,6 +11,7 @@ import { useState } from "react";
 import { CountCards, HeroRange, PhoneHero } from "@/components/admin/PhoneHero";
 import { ListTabs } from "@/components/admin/listKit";
 import { useHrOverview } from "@/lib/admin/hooks";
+import { useAuthLive } from "@/lib/ui/auth-live";
 
 const TrendLine = dynamic(() => import("@/components/shared/charts/TrendLine").then((m) => m.TrendLine), { ssr: false, loading: () => <div className="h-[110px]" /> });
 
@@ -19,7 +20,9 @@ type Tab = "all" | "present" | "late" | "absent" | "on-leave";
 
 export function PhoneAttendanceTop({ today, tab, onPick }: { today: Today; dateText?: string; tab: string; onPick: (t: Tab) => void }) {
   const present = Math.max(0, today.checkedIn - today.late);
-  const { data: ov } = useHrOverview();
+  const { data: sampleOv } = useHrOverview();
+  // Live: no attendance trend source yet, so no chart (never the sample figures). The counts below are real.
+  const ov = useAuthLive() ? null : sampleOv;
   const ranges = (ov?.attendance ?? []).map((p) => ({
     key: p.id,
     label: p.label,
