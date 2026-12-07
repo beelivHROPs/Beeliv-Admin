@@ -24,6 +24,7 @@ import { formatNaira } from "@/lib/admin/payroll/types";
 import { OPS_USER, useLiveAdminProfile } from "@/lib/admin/ops/identity";
 import { useHrCoverage, type CoverageClient, type HrCoverage } from "@/lib/admin/ops/hr-coverage";
 import { ClientCoverageSheet, requestsChip } from "../coverage/ClientCoverageSheet";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { loadOpsHome, type OpsHomeData } from "./ops-home-data";
 import "@/components/admin/overview/calm.css";
 
@@ -73,7 +74,9 @@ export function OpsCommandHome() {
   const coverage = useHrCoverage(true);
   const cov = coverage.data;
   const profile = useLiveAdminProfile();
-  const firstName = data?.live ? profile?.fullName.trim().split(/\s+/)[0] || "" : OPS_USER.firstName;
+  // Live is known from the first render (never the prototype's sample name while the page loads).
+  const live = data ? data.live : teamAccessMode() === "live";
+  const firstName = live ? profile?.fullName.trim().split(/\s+/)[0] || "" : OPS_USER.firstName;
   const [sheet, setSheet] = useState<{ clientId: string; assign: boolean } | null>(null);
   const sheetClient = sheet && cov ? cov.clients.find((c) => c.clientId === sheet.clientId) ?? null : null;
   const needs = useMemo(() => buildNeeds(data, cov), [data, cov]);
@@ -274,14 +277,15 @@ function Strip({ data, cov }: { data: OpsHomeData | null; cov: HrCoverage | null
   const onShift = att ? att.present + att.late : 0;
   const pay = data?.payroll;
   const placed = cov ? cov.clients.reduce((n, c) => n + c.staff, 0) : null;
+  const na = data ? "Not available" : "Loading";
   const cells: { label: string; value: string; note: string; href: string; tone?: "ok" | "rose" }[] = [
-    { label: "Clients", value: cov ? String(cov.clients.length) : DASH, note: cov ? plural(cov.clients.reduce((n, c) => n + c.outlets.length, 0), "outlet") : "Not available", href: "/admin/clients" },
+    { label: "Clients", value: cov ? String(cov.clients.length) : DASH, note: cov ? plural(cov.clients.reduce((n, c) => n + c.outlets.length, 0), "outlet") : cov === null ? "Loading" : "Not available", href: "/admin/clients" },
     { label: "Staff placed", value: placed === null ? DASH : String(placed), note: data?.staffUnplaced != null ? `${data.staffUnplaced} not yet placed` : "Current records", href: "/admin/staff/directory" },
-    { label: "On shift now", value: att ? String(onShift) : DASH, note: att && scheduled ? `${Math.round((onShift / scheduled) * 100)}% attendance` : "Not available", href: ATTENDANCE_HREF },
-    { label: "Open jobs", value: data?.openJobs != null ? String(data.openJobs) : DASH, note: data?.applicants != null ? plural(data.applicants, "applicant") : "Not available", href: "/admin/jobs?tab=open" },
+    { label: "On shift now", value: att ? String(onShift) : DASH, note: att && scheduled ? `${Math.round((onShift / scheduled) * 100)}% attendance` : na, href: ATTENDANCE_HREF },
+    { label: "Open jobs", value: data?.openJobs != null ? String(data.openJobs) : DASH, note: data?.applicants != null ? plural(data.applicants, "applicant") : na, href: "/admin/jobs?tab=open" },
     { label: "Payroll due", value: pay ? shortNaira(pay.due) : DASH, note: "this month", href: PAYROLL_HREF },
     { label: "Paid", value: pay ? shortNaira(pay.paid) : DASH, note: pay && pay.due ? `${Math.round((pay.paid / pay.due) * 100)}% collected` : "this month", href: PAYROLL_HREF, tone: "ok" },
-    { label: "Overdue", value: pay ? shortNaira(pay.overdue) : DASH, note: pay ? plural(pay.overdueClients, "client") : "Not available", href: PAYROLL_HREF, tone: pay && pay.overdue > 0 ? "rose" : undefined },
+    { label: "Overdue", value: pay ? shortNaira(pay.overdue) : DASH, note: pay ? plural(pay.overdueClients, "client") : na, href: PAYROLL_HREF, tone: pay && pay.overdue > 0 ? "rose" : undefined },
   ];
   return (
     <section aria-label="All clients in numbers" className={`${FLAT_BOX} grid min-w-0 grid-cols-2 overflow-hidden min-[640px]:grid-cols-4 min-[1240px]:grid-cols-7 min-[768px]:p-0`}>
