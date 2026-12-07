@@ -32,7 +32,7 @@ type ActivityRow = { status: AccountStatus; setupPending?: boolean; lastActiveAt
 export const statusLabel = (r: ActivityRow): string => (r.status === "invited" && r.setupPending ? "Setup not finished" : ACCOUNT_LABEL[r.status]);
 export const statusTone = (r: ActivityRow): ChipTone => ACCOUNT_TONE[r.status];
 const DAY_KEY = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-/** "Active now", "Last active today at 14:32", "Last active yesterday at 11:28", "Last active 19 Nov 2026 at 14:21",
+/** "Active now", "Last active today at 2:32 pm", "Last active yesterday at 11:28 am", "Last active 19 Nov 2026 at 2:21 pm",
  *  or "Not signed in yet". Local time of the person viewing. */
 export function lastActiveText(r: ActivityRow): string {
   if (!r.lastActiveAt) return "Not signed in yet";
@@ -41,7 +41,7 @@ export function lastActiveText(r: ActivityRow): string {
   const now = new Date();
   if (now.getTime() - t < ACTIVE_NOW_MS) return "Active now";
   const d = new Date(t);
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   const day = DAY_KEY(d) === DAY_KEY(now) ? "today" : DAY_KEY(d) === DAY_KEY(yesterday) ? "yesterday" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
