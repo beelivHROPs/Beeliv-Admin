@@ -50,6 +50,7 @@ const KIND: Record<string, EventCode> = {
   "inbox.assigned": "inbox.assigned",
   "inbox.escalated": "inbox.assigned",
   "enquiry.new": "inbox.assigned",
+  "inbox.talent": "inbox.assigned", // a new message from an applicant or staff member (support-chat.sql)
 };
 
 export function sharedKindOf(n: Pick<Item, "kind" | "title">): EventCode {
