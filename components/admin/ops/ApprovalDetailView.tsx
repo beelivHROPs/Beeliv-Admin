@@ -129,7 +129,7 @@ function Inner({ id }: { id: string }) {
       <header className="mb-4 rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-5 min-[768px]:p-6">
         <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <AdminAvatar name={a.applicant.name} photoUrl={a.applicant.photoUrl} size={56} />
+            <AdminAvatar name={a.applicant.name} photoUrl={a.applicant.photoUrl} placementId={a.applicant.id} size={56} />
             <div className="min-w-0">
               <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{a.applicant.name}</h1>
               <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{a.reference}</p>

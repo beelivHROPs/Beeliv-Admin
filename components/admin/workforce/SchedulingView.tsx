@@ -400,7 +400,7 @@ function ShiftItem({ s, editable, busy, onEdit, onRemove }: { s: ShiftRow; edita
         ) : null}
       </div>
       <span className="mt-2 flex items-center gap-2">
-        <AdminAvatar name={s.staff.name} photoUrl={s.staff.photoUrl} size={28} />
+        <AdminAvatar name={s.staff.name} photoUrl={s.staff.photoUrl} personId={s.staff.id} size={28} />
         <Link href={staffHref(s.staff.id)} className="min-w-0 truncate text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
           {s.staff.name}
         </Link>

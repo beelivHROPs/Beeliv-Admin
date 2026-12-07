@@ -413,7 +413,7 @@ function VacancyTable({ rows, menuFor }: { rows: VacancyRow[]; menuFor: (r: Vaca
           <div role="cell" className="flex min-w-0 items-center gap-2 text-[14px] text-(--ap-ink-2)">
             {r.recruiter ? (
               <>
-                <AdminAvatar name={r.recruiter.name} size={28} />
+                <AdminAvatar name={r.recruiter.name} personId={r.recruiter.id} size={28} />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{r.recruiter.name}</span>
               </>
             ) : (

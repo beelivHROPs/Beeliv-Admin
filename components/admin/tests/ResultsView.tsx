@@ -155,7 +155,7 @@ export function ResultsView({ formId }: { formId: string }) {
 function Person({ r }: { r: SubmissionRow }) {
   const inner = (
     <>
-      <AdminAvatar name={r.takerName} size={38} viewable />
+      <AdminAvatar name={r.takerName} personId={r.takerId} size={38} viewable />
       <span className="min-w-0 truncate text-[15px] font-bold">{r.takerName}</span>
     </>
   );
@@ -163,7 +163,7 @@ function Person({ r }: { r: SubmissionRow }) {
     <span className="flex min-w-0 items-center gap-3">
       {r.takerType === "applicant" ? (
         <>
-          <AdminAvatar name={r.takerName} size={38} viewable />
+          <AdminAvatar name={r.takerName} personId={r.takerId} size={38} viewable />
           <Link href={applicantProfileHref(r.takerId)} className="min-w-0 truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title="Open applicant profile">
             {r.takerName}
           </Link>

@@ -187,7 +187,7 @@ const clientText = (r: ClientReviewRow) => (r.outlet && r.outlet !== r.client ? 
 function Who({ r, size }: { r: ClientReviewRow; size: number }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AdminAvatar name={r.candidateName} photoUrl={r.photoUrl} size={size} />
+      <AdminAvatar name={r.candidateName} photoUrl={r.photoUrl} placementId={r.applicantId} size={size} />
       <div className="min-w-0 leading-tight">
         <Link href={clientReviewHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
           {r.candidateName}

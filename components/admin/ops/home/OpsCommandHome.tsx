@@ -354,7 +354,7 @@ function CoverageCard({ cov, status, onOpen, className = "" }: { cov: HrCoverage
                   <td className="border-b border-(--ap-line-2) py-2.5 pl-3">
                     {c.inCharge ? (
                       <span className="flex min-w-0 items-center gap-2">
-                        <AdminAvatar name={c.inCharge.name} size={30} />
+                        <AdminAvatar name={c.inCharge.name} personId={c.inCharge.personId} size={30} />
                         <span className="truncate">{c.inCharge.name}</span>
                       </span>
                     ) : (
@@ -581,7 +581,7 @@ function ActivityCard({ data, className = "" }: { data: OpsHomeData | null; clas
           {rows.map((e, i) => {
             const inner = (
               <>
-                <AdminAvatar name={e.actorName} size={30} />
+                <AdminAvatar name={e.actorName} personId={e.actorId} size={30} />
                 <span className="min-w-0 flex-1 text-[13.5px] text-(--ap-ink)">
                   <b className="font-semibold">{e.actorName.split(/\s+/)[0]}</b> {ACTION_TEXT[e.action] ?? e.action} <b className="font-semibold">{e.entityLabel}</b>
                 </span>
