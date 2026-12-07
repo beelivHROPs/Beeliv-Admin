@@ -12,7 +12,8 @@ import { toast } from "@/components/ui/toast";
 import { useAuthLive } from "@/lib/ui/auth-live";
 
 type App = "admin" | "client" | "talent";
-interface Session { id: string; current: boolean; device: string; signedInAt: string | null; lastActiveAt: string | null }
+/** One row per device; `ids` = every sign-in on that device (all ended together), `count` = how many. */
+interface Session { id: string; ids?: string[]; count?: number; current: boolean; device: string; signedInAt: string | null; lastActiveAt: string | null }
 interface Security { sessions: Session[]; lastSignInAt: string | null; lastSignInDevice: string | null; lastSignOutAt: string | null }
 
 const when = (iso: string | null) =>
@@ -152,10 +153,10 @@ export function AccountSecurityActions({ onSignOut, app = "admin" }: { onSignOut
                       {s.device}
                       {s.current ? <span className="ml-2 rounded-full bg-(--ap-tint) px-2 py-0.5 text-[12px] font-bold text-(--ap-violet)">This device</span> : null}
                     </p>
-                    <p className="text-[13px] text-(--ap-muted)">Signed in {when(s.signedInAt)}{s.lastActiveAt ? ` · last active ${when(s.lastActiveAt)}` : ""}</p>
+                    <p className="text-[13px] text-(--ap-muted)">{(s.count ?? 1) > 1 ? `${s.count} sign-ins · latest ${when(s.signedInAt)}` : `Signed in ${when(s.signedInAt)}`}{s.lastActiveAt ? ` · last active ${when(s.lastActiveAt)}` : ""}</p>
                   </div>
                   {s.current ? null : (
-                    <button type="button" disabled={busy !== null} onClick={() => void act(s.id, () => post(app, "revoke", { sessionId: s.id }), `Signed out of ${s.device}`)} className="ap-btn ap-btn-s ap-btn-sm">
+                    <button type="button" disabled={busy !== null} onClick={() => void act(s.id, () => post(app, "revoke", { sessionIds: s.ids?.length ? s.ids : [s.id] }), `Signed out of ${s.device}`)} className="ap-btn ap-btn-s ap-btn-sm">
                       {busy === s.id ? "Signing out..." : "Sign out"}
                     </button>
                   )}
