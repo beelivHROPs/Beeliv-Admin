@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/lib/server/auth/config";
+import { keepOneSessionPerBrowser } from "@/lib/server/auth/browser-session";
 import { returningAdminNeedsMfa } from "@/lib/auth/admin-entry";
 import { parseSetup } from "@/lib/auth/setup-wire";
 import { canVisit, readAccess, type AuthApp } from "@/lib/server/auth/policy";
@@ -36,7 +37,10 @@ export async function proxy(request: NextRequest) {
     const config = authConfig(app);
     if (request.nextUrl.origin !== config.origin) return blocked(request, 403, "This area is not available.");
     const persist = request.cookies.get(config.rememberName)?.value === "true";
+    // Pass the person's own browser on (Settings > Security names the device), never the server's "node".
+    const ua = (request.headers.get("user-agent") ?? "").replace(/[^\x20-\x7e]/g, "").slice(0, 300);
     const client = createServerClient(config.url, config.key, {
+      ...(ua ? { global: { headers: { "User-Agent": ua } } } : {}),
       cookieOptions: { name: config.cookieName, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" },
       cookies: {
         getAll: () => request.cookies.getAll(),
@@ -75,6 +79,9 @@ export async function proxy(request: NextRequest) {
       }
       return blocked(request, 403, "This area is not available.");
     }
+    // One sign-in per browser: a new session here ends this browser's previous one (no duplicate devices).
+    const { data: proof } = await client.auth.getClaims();
+    await keepOneSessionPerBrowser(request, response, app, data.user.id, proof?.claims?.session_id);
     return response;
   } catch (error) {
     if (error instanceof RateFailure) return blocked(request, 429, "Please wait before trying again.", { "Retry-After": String(error.retryAfterSeconds) });
