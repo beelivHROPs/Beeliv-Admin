@@ -23,7 +23,6 @@ import { Search, ShieldCheck } from "@/components/applicant/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { StatusChip } from "@/components/client/StatusChip";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
-import { formatRelativePast } from "@/lib/applicant/time";
 import { setAccountState, updateAccess, useAccessList, useTeamFacets, type AccessList } from "@/lib/admin/team-access/hooks";
 import type { AccessPatch, AccessRow, AccountStatus, StateAction, TeamCapabilities } from "@/lib/admin/team-access/types";
 import { AccessSheet, HistorySheet } from "./AccessSheets";
@@ -220,7 +219,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                   </div>
                   <div role="cell" className="min-w-0">
                     <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
-                    <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{lastActiveText(r, formatRelativePast)}</span>
+                    <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{lastActiveText(r)}</span>
                   </div>
                   <div role="cell">{menuFor(r)}</div>
                 </div>
@@ -238,7 +237,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
-                    <span className="text-[12px] text-(--ap-muted)">{lastActiveText(r, formatRelativePast)}</span>
+                    <span className="text-[12px] text-(--ap-muted)">{lastActiveText(r)}</span>
                   </div>
                 </li>
               ))}
