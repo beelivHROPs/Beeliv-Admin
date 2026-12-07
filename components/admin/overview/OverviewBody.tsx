@@ -16,6 +16,7 @@ import { OverviewEmpty, OverviewError, OverviewSkeleton } from "./states";
 import { ScopeEmpty, ScopeNote } from "@/components/admin/ScopeNote";
 import { useAdminScope } from "@/lib/admin/scope";
 import { OPS_USER, useAdminIdentity } from "@/lib/admin/ops/identity";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { usePilotHidden } from "@/lib/pilot/context";
 
 /**
@@ -37,7 +38,7 @@ export function OverviewBody() {
 
   const canCreate = session.capabilities.canCreateVacancy;
   // Operations uses the HR Home but is a different person (the shell header already says so).
-  const firstName = identity === "ops" ? OPS_USER.firstName : session.user.firstName;
+  const firstName = identity === "ops" && teamAccessMode() !== "live" ? OPS_USER.firstName : session.user.firstName;
   if (status === "empty" || !ov) {
     return (
       <>
