@@ -37,7 +37,7 @@ type Form = {
 };
 type RowDto = {
   applicationId: string; vacancyId: string; vacancyReference: string; role: string; clientId: string; clientName: string;
-  outletId: string | null; applicantName: string; lifecycle: Lifecycle; stage: number; submittedAt: string;
+  outletId: string | null; applicantName: string; lifecycle: Lifecycle; stage: number; submittedAt: string; poolVisible?: boolean;
 };
 type DetailDto = RowDto & {
   form: Form;
@@ -123,6 +123,7 @@ function toRow(d: RowDto, form: Form | null = null): ApplicantRow {
     nextAction: open ? NEXT_LABEL[d.stage] ?? null : null,
     needsAttention: fresh,
     inTalentPool: d.lifecycle === "in_talent_pool",
+    poolOptedOut: d.lifecycle === "in_talent_pool" && d.poolVisible === false,
   };
 }
 

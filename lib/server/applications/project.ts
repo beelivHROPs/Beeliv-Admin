@@ -30,7 +30,7 @@ export function projectAdminRow(v: unknown): AdminApplicationRowDto | null {
   if (!plain(v) || !id(v.applicationId) || !id(v.vacancyId) || !str(v.vacancyReference, 64) || !str(v.role, 200) || !id(v.clientId) || !str(v.clientName, 200)
     || !(v.outletId === null || id(v.outletId)) || !str(v.applicantName, 200) || typeof v.lifecycle !== "string" || !LIFECYCLES.includes(v.lifecycle)
     || !int(v.stage, 0, 7) || !when(v.submittedAt)) return null;
-  return { applicationId: v.applicationId, vacancyId: v.vacancyId, vacancyReference: v.vacancyReference, role: v.role, clientId: v.clientId, clientName: v.clientName, outletId: v.outletId as string | null, applicantName: v.applicantName, lifecycle: v.lifecycle as ApplicationLifecycle, stage: v.stage, submittedAt: v.submittedAt };
+  return { applicationId: v.applicationId, vacancyId: v.vacancyId, vacancyReference: v.vacancyReference, role: v.role, clientId: v.clientId, clientName: v.clientName, outletId: v.outletId as string | null, applicantName: v.applicantName, lifecycle: v.lifecycle as ApplicationLifecycle, stage: v.stage, submittedAt: v.submittedAt, ...(typeof v.poolVisible === "boolean" ? { poolVisible: v.poolVisible } : {}) };
 }
 
 export function projectAdminDetail(v: unknown): AdminApplicationDetailDto | null {
