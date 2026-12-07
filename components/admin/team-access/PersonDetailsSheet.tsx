@@ -6,7 +6,6 @@ import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import type { RowMenuItem } from "@/components/admin/overview/RowMenu";
 import { X } from "@/components/applicant/icons";
 import { StatusChip } from "@/components/client/StatusChip";
-import { formatRelativePast } from "@/lib/applicant/time";
 import type { AccessRow } from "@/lib/admin/team-access/types";
 import { lastActiveText, statusLabel, statusTone } from "./meta";
 
@@ -62,7 +61,7 @@ export function PersonDetailsSheet({ row, roleHead, scopeHead, actions, onClose 
             <Field label="Status">
               <StatusChip tone={statusTone(row)}>{statusLabel(row)}</StatusChip>
             </Field>
-            <Field label="Activity">{lastActiveText(row, formatRelativePast)}</Field>
+            <Field label="Activity">{lastActiveText(row)}</Field>
           </div>
         </div>
         {actions.length ? (

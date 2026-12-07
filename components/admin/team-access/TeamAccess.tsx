@@ -38,7 +38,7 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   const url = useUrlParams();
   const liveMode = teamAccessMode() === "live";
   const raw = url.get("tab");
-  const tab: TeamTab = isTeamTab(raw) ? raw : (initialTab ?? (liveMode ? "invitations" : "internal"));
+  const tab: TeamTab = isTeamTab(raw) ? raw : (initialTab ?? "internal");
   const caps = useTeamCapabilities();
   const [lastCaps, setLastCaps] = useState<TeamCapabilities | null>(caps.data);
   if (caps.data && caps.data !== lastCaps) setLastCaps(caps.data);
