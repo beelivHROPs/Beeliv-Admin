@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { MoreMenu, type MoreItem } from "@/components/admin/standard";
 import { Plus } from "@/components/applicant/icons";
 import { NEW_VACANCY_HREF } from "@/lib/admin/links";
-import { clearAdminBanner, setAdminBannerFromFile, useAdminBanner } from "@/lib/admin/banner";
+import { clearAdminBanner, setAdminBannerFromFile, useAdminBanner, useAdminBannerCanEdit } from "@/lib/admin/banner";
 
 /**
  * Overview hero background + the "Change banner" control. Beeliv uploads its own picture; until then the soft gradient shows.
@@ -34,6 +34,7 @@ export function HeroBanner({ fallbackUrl }: { fallbackUrl: string | null }) {
 /** "Add banner" / "Change banner" / "Remove": sits under the greeting text (not on top of the hero). */
 export function BannerButton() {
   const stored = useAdminBanner();
+  const canEdit = useAdminBannerCanEdit();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +43,7 @@ export function BannerButton() {
     setError(await setAdminBannerFromFile(file));
   }
 
+  if (!canEdit) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
@@ -49,7 +51,7 @@ export function BannerButton() {
         {stored ? "Change banner" : "Add banner"}
       </button>
       {stored ? (
-        <button type="button" onClick={clearAdminBanner} className="ap-btn h-10 rounded-full border-(--ap-line)! bg-transparent! px-4 text-[14px] text-(--ap-ink-2)! hover:bg-(--ap-tint-soft)!">
+        <button type="button" onClick={async () => setError(await clearAdminBanner())} className="ap-btn h-10 rounded-full border-(--ap-line)! bg-transparent! px-4 text-[14px] text-(--ap-ink-2)! hover:bg-(--ap-tint-soft)!">
           Remove
         </button>
       ) : null}
@@ -66,6 +68,7 @@ export function BannerButton() {
  */
 export function HomeMore({ canCreate }: { canCreate: boolean }) {
   const stored = useAdminBanner();
+  const canEdit = useAdminBannerCanEdit();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   async function pick(file: File | undefined) {
@@ -74,14 +77,14 @@ export function HomeMore({ canCreate }: { canCreate: boolean }) {
   }
   const items: MoreItem[] = [
     ...(canCreate ? [{ key: "new-vacancy", label: "New vacancy", icon: Plus, href: NEW_VACANCY_HREF }] : []),
-    { key: "banner", label: stored ? "Change banner" : "Add banner", onSelect: () => input.current?.click() },
-    ...(stored ? [{ key: "banner-remove", label: "Remove banner", onSelect: clearAdminBanner }] : []),
+    ...(canEdit ? [{ key: "banner", label: stored ? "Change banner" : "Add banner", onSelect: () => input.current?.click() }] : []),
+    ...(canEdit && stored ? [{ key: "banner-remove", label: "Remove banner", onSelect: () => void clearAdminBanner().then(setError) }] : []),
   ];
   return (
     <div className="-my-2 flex items-center gap-3">
       {error ? <p role="alert" className="text-[13px] text-(--ap-muted)">{error}</p> : null}
       <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
-      <MoreMenu label="More: new vacancy and banner" sections={[{ items }]} />
+      {items.length ? <MoreMenu label="More: new vacancy and banner" sections={[{ items }]} /> : null}
     </div>
   );
 }
