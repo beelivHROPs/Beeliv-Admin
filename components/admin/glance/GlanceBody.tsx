@@ -17,6 +17,8 @@ import { BarChart3 } from "@/components/client/icons";
 import { ReportChartPanel } from "@/components/admin/reports/ReportCharts";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useGlance, usePreviewScope } from "@/lib/admin/glance/hooks";
+import { useAccessRole } from "@/lib/admin/role-access";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { GlanceScope } from "@/lib/admin/glance/types";
 import { ByClientTable } from "./ByClientTable";
 import { ByHrTable } from "./ByHrTable";
@@ -39,7 +41,11 @@ function PreviewScopeSwitch() {
 }
 
 export function GlanceBody() {
-  const [scope] = usePreviewScope();
+  const [previewScope] = usePreviewScope();
+  // Live: the real role decides (Head of Operations = every client and the by-HR table; HR = their own clients).
+  const role = useAccessRole();
+  const live = teamAccessMode() === "live";
+  const scope: GlanceScope = live ? (role === "operations" ? "all" : "hr") : previewScope;
   const { data, status, retry } = useGlance(scope);
   const head = (
     <>
@@ -48,9 +54,11 @@ export function GlanceBody() {
         Reports
       </Link>
       <PageHeading title="Business at a glance" />
-      <div className="mb-4">
-        <PreviewScopeSwitch />
-      </div>
+      {live ? null : (
+        <div className="mb-4">
+          <PreviewScopeSwitch />
+        </div>
+      )}
     </>
   );
 

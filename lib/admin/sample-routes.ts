@@ -42,7 +42,6 @@ const HOMES = ["/admin", "/admin/ops"] as const;
 
 /** Sample-only pages that sit UNDER a real prefix: they still show "Coming soon" on live (lead 2026-12-06: no demo anywhere). */
 const SAMPLE_ONLY = [
-  "/admin/reports/glance", // "Business at a glance" has no live source yet (lib/admin/glance is a fixture)
   "/admin/lists/job-templates", // job templates are still a fixture (lib/admin/journey-templates)
 ] as const;
 
