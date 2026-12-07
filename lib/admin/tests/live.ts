@@ -42,6 +42,7 @@ function toForm(v: unknown): FormDefinition & { submissionCount?: number } {
   return {
     id: str(f.id), kind: f.kind === "appraisal" ? "appraisal" : "test", title: str(f.title), description: str(f.description),
     audience: f.audience === "staff" ? "staff" : "applicants", clientName: str(f.clientName) || undefined,
+    vacancyId: str(f.vacancyId) || undefined, vacancyTitle: str(f.vacancyTitle) || undefined,
     status: f.status === "published" || f.status === "archived" ? f.status : "draft", version: Number(f.version) || 1,
     timeLimitMinutes: typeof f.timeLimitMinutes === "number" ? f.timeLimitMinutes : null, passMarkPercent: typeof f.passMarkPercent === "number" ? f.passMarkPercent : null,
     questions: arr(f.questions) as FormDefinition["questions"], updatedAt: str(f.updatedAt), updatedBy: str(f.updatedBy),
@@ -118,7 +119,7 @@ export const liveTestsAdapter: TestsAdapter = {
   async listForms(q) {
     const j = await call("list", {});
     const all: FormRow[] = arr(j.items).map(toForm).map((f) => ({
-      id: f.id, title: f.title, kind: f.kind, audience: f.audience, clientName: f.clientName, status: f.status, version: f.version,
+      id: f.id, title: f.title, kind: f.kind, audience: f.audience, clientName: f.clientName, vacancyTitle: f.vacancyTitle, status: f.status, version: f.version,
       questionCount: f.questions.length, submissionCount: f.submissionCount ?? 0, updatedAt: f.updatedAt, updatedBy: f.updatedBy,
     }));
     const tabCounts = { all: all.length, tests: all.filter((r) => r.kind === "test").length, appraisals: all.filter((r) => r.kind === "appraisal").length };
@@ -137,8 +138,11 @@ export const liveTestsAdapter: TestsAdapter = {
   // Live lists: nothing invented. Departments for "department" dropdowns are typed into the question for now.
   getFacets: async () => ({ clients: [], departments: [] }),
   async saveForm(input) {
-    const { id, ...form } = input;
+    const { id, vacancyTitle: _title, vacancyId, ...rest } = input;
+    const form = vacancyId ? { ...rest, vacancyId } : rest;
+    void _title; // display only; the server reads the title from the job itself
     const j = await call("save", { id: id ?? null, revision: id ? formRevision.get(id) ?? null : null, form: { ...form, clientName: form.clientName ?? "" } });
+    // vacancyId is sent only when a job is picked (absent = every applicant, which also clears an earlier job).
     emit();
     return toForm(j.item);
   },

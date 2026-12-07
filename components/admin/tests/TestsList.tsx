@@ -185,7 +185,7 @@ export function TestsList() {
 }
 
 function Who({ r }: { r: FormRow }) {
-  const text = `For: ${AUDIENCE_LABEL[r.audience]}${r.clientName ? ` (${r.clientName})` : ""}`;
+  const text = `For: ${r.vacancyTitle ? `${r.vacancyTitle} applicants` : AUDIENCE_LABEL[r.audience]}${r.clientName ? ` (${r.clientName})` : ""}`;
   return (
     <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={text}>
       {text}

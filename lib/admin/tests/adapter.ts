@@ -24,6 +24,7 @@ export interface FormRow {
   kind: FormKind;
   audience: FormAudience;
   clientName?: string;
+  vacancyTitle?: string;
   status: FormStatus;
   version: number;
   questionCount: number;
