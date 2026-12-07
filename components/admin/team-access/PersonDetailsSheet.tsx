@@ -48,7 +48,7 @@ export function PersonDetailsSheet({ row, roleHead, scopeHead, actions, onClose 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 p-4">
             <div className="flex items-center gap-3">
-              <AdminAvatar name={row.name} photoUrl={row.photoUrl} size={44} />
+              <AdminAvatar name={row.name} photoUrl={row.photoUrl} personId={row.personId ?? row.id} staffReference={row.reference} size={44} />
               <div className="min-w-0 leading-tight">
                 <b className="block truncate text-[16px]">{row.name}</b>
                 {row.jobTitle ? <span className="mt-0.5 block truncate text-[13px] font-semibold text-(--ap-ink-2)">{row.jobTitle}</span> : null}

@@ -272,7 +272,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
 function Who({ r, onOpen }: { r: AccessRow; onOpen: () => void }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.id} staffReference={r.reference} size={40} />
+      <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.personId ?? r.id} staffReference={r.reference} size={40} />
       <div className="min-w-0 leading-tight">
         <button type="button" onClick={onOpen} aria-label={`Open details for ${r.name}`} className="block max-w-full truncate rounded text-left text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
           {r.name}
