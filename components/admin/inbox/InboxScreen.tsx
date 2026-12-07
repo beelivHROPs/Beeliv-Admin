@@ -39,7 +39,7 @@ const CHIPS: { key: CaseView; label: string }[] = [
   { key: "new", label: "New" }, { key: "open", label: "Open" }, { key: "waiting", label: "Waiting" }, { key: "escalated", label: "Escalated" }, { key: "resolved", label: "Resolved" },
 ];
 const SOURCE: Record<string, string> = {
-  request: "Staff request", support: "Support", enquiry: "Website", "training-enquiry": "Training enquiry", "staff-support": "Staff support", "client-support": "Client support",
+  request: "Staff request", support: "Support", enquiry: "Website", talent: "Talent message", "training-enquiry": "Training enquiry", "staff-support": "Staff support", "client-support": "Client support",
   "workforce-request": "Staff request", "candidate-feedback": "Candidate feedback", "applicant-documents": "Applicant documents", "technical-account": "Technical / account", "cant-attend": "Can't attend",
 };
 const REQUEST_STATUS: { value: WorkforceRequestStatus; label: string }[] = [
