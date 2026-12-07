@@ -28,7 +28,7 @@ import { setAccountState, updateAccess, useAccessList, useTeamFacets, type Acces
 import type { AccessPatch, AccessRow, AccountStatus, StateAction, TeamCapabilities } from "@/lib/admin/team-access/types";
 import { AccessSheet, HistorySheet } from "./AccessSheets";
 import { PersonDetailsSheet } from "./PersonDetailsSheet";
-import { ACCOUNT_LABEL, ACCOUNT_ORDER, ACCOUNT_TONE, INVITATIONS_HREF } from "./meta";
+import { ACCOUNT_LABEL, ACCOUNT_ORDER, INVITATIONS_HREF, lastActiveText, statusLabel, statusTone } from "./meta";
 import { Restricted } from "@/components/admin/offers/parts";
 import { explainCaught } from "@/lib/shared/error-messages";
 
@@ -219,8 +219,8 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                     <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.scopeLabel}>{r.scopeLabel}</span>
                   </div>
                   <div role="cell" className="min-w-0">
-                    <StatusChip tone={ACCOUNT_TONE[r.status]}>{ACCOUNT_LABEL[r.status]}</StatusChip>
-                    <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">Last active {r.lastActiveAt ? formatRelativePast(r.lastActiveAt) : "never"}</span>
+                    <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
+                    <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{lastActiveText(r, formatRelativePast)}</span>
                   </div>
                   <div role="cell">{menuFor(r)}</div>
                 </div>
@@ -237,8 +237,8 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                     <b className="text-(--ap-ink-2)">{r.roleLabel}</b> · {r.scopeLabel}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <StatusChip tone={ACCOUNT_TONE[r.status]}>{ACCOUNT_LABEL[r.status]}</StatusChip>
-                    <span className="text-[12px] text-(--ap-muted)">Last active {r.lastActiveAt ? formatRelativePast(r.lastActiveAt) : "never"}</span>
+                    <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
+                    <span className="text-[12px] text-(--ap-muted)">{lastActiveText(r, formatRelativePast)}</span>
                   </div>
                 </li>
               ))}
