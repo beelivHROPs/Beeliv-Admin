@@ -28,6 +28,7 @@ import { AUDIENCE_LABEL, BackLink, DetailSkeleton, FormStatusChip, KindChip, Not
 import { TESTS_HREF } from "./parts";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { useVacancies } from "@/lib/admin/vacancies/hooks";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 
 /** Jobs a test can be tied to: anything not yet ended (newest first). */
 function useJobOptions(): { value: string; label: string }[] {
@@ -387,7 +388,10 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
                   <Choice
                     label="Who takes it"
                     value={draft.audience}
-                    options={(Object.keys(AUDIENCE_LABEL) as FormAudience[]).map((a) => ({ value: a, label: AUDIENCE_LABEL[a] }))}
+                    options={(Object.keys(AUDIENCE_LABEL) as FormAudience[])
+                      // Live: the database takes Applicants or Beeliv staff only; "A client's staff" is not built yet.
+                      .filter((a) => a !== "client-staff" || teamAccessMode() !== "live")
+                      .map((a) => ({ value: a, label: AUDIENCE_LABEL[a] }))}
                     onChange={(v) => set({ audience: v as FormAudience })}
                   />
                 </div>
