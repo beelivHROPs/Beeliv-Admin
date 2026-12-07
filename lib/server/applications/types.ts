@@ -79,6 +79,8 @@ export type AdminApplicationRowDto = {
   lifecycle: ApplicationLifecycle;
   stage: number;
   submittedAt: string;
+  /** List rows only: false when the applicant switched off "Show me in the talent pool", paused or closed their account. */
+  poolVisible?: boolean;
 };
 export type AdminApplicationDetailDto = AdminApplicationRowDto & {
   form: ApplyForm;

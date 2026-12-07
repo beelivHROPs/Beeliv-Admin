@@ -245,10 +245,16 @@ function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
   );
 }
 
+const OPTED_OUT_HINT = "This person turned off \"Show me in the talent pool\" or paused their account. Do not suggest them for other roles.";
+
 function NextState({ row: r }: { row: ApplicantRow }) {
   return (
     <div className="min-w-0 leading-tight" title={`Documents ${r.documentsPercent}% · Profile ${r.profilePercent}%`}>
-      {r.nextAction ? (
+      {r.poolOptedOut ? (
+        <span className="block text-[13px] font-semibold text-(--ap-ink-2)" title={OPTED_OUT_HINT}>
+          Opted out of suggestions
+        </span>
+      ) : r.nextAction ? (
         <span className="flex min-w-0 items-center gap-2 text-[13px]">
           {r.needsAttention ? <span aria-label="Needs attention" className="ap-dot-attn" /> : null}
           <span className="[overflow-wrap:anywhere] text-(--ap-ink-2)">{r.nextAction}</span>
@@ -285,7 +291,7 @@ function ApplicantCards({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
                 {r.needsAttention ? <span aria-label="Needs attention" className="size-2 shrink-0 rounded-full bg-(--ap-rose)" /> : null}
               </div>
               <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={`${r.vacancy} · ${[r.client, r.outlet].filter(Boolean).join(", ")}`}>
-                {r.vacancy} · {r.nextAction ?? `Applied ${formatDateTime(r.appliedAt)}`}
+                {r.vacancy} · {r.poolOptedOut ? "Opted out of suggestions" : r.nextAction ?? `Applied ${formatDateTime(r.appliedAt)}`}
               </span>
             </div>
             <span className="shrink-0"><StageMark row={r} /></span>

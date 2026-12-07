@@ -59,6 +59,8 @@ export interface ApplicantRow {
   needsAttention: boolean;
   /** Already in the Talent Pool (so the row action is hidden). */
   inTalentPool: boolean;
+  /** In the Talent Pool but the applicant asked not to be suggested for other roles (Settings switch, paused or closed). */
+  poolOptedOut?: boolean;
 }
 
 export interface ApplicantsQuery {
