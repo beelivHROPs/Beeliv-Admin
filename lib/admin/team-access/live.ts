@@ -69,7 +69,7 @@ function teamRow(kind: AccessKind, raw: unknown): AccessRow | null {
   const scopeLabel = kind === "internal" ? (r.allClients === true ? "All clients" : scopeText || "No clients assigned")
     : kind === "client" ? scopeText || "No outlets assigned"
     : placement ? `${str(placement.outletName)} (${str(placement.clientName)})${str(placement.role) ? ` · ${str(placement.role)}` : ""}` : "Not assigned";
-  return { id: str(r.id), kind, reference: str(r.reference), name: str(r.name) || str(r.email), email: str(r.email), status, roleLabel, scopeLabel, lastActiveAt: str(r.lastActiveAt) || null, setupPending: r.setupPending === true, ...(kind === "internal" ? { roleId: str(r.roleKey) } : {}) };
+  return { id: str(r.id), personId: str(r.personId) || undefined, kind, reference: str(r.reference), name: str(r.name) || str(r.email), email: str(r.email), status, roleLabel, scopeLabel, lastActiveAt: str(r.lastActiveAt) || null, setupPending: r.setupPending === true, ...(kind === "internal" ? { roleId: str(r.roleKey) } : {}) };
 }
 async function teamPage(kind: AccessKind, q: AccessQuery): Promise<AccessPage> {
   const res = await listTeamWire(kind);

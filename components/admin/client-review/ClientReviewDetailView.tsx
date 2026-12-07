@@ -104,7 +104,7 @@ export function ClientReviewDetailView({ id }: { id: string }) {
       <header className="ap-card mb-4 rounded-[20px] p-5 min-[768px]:p-6">
         <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <AdminAvatar name={d.candidateName} photoUrl={d.photoUrl} size={64} />
+            <AdminAvatar name={d.candidateName} photoUrl={d.photoUrl} placementId={d.applicantId} size={64} />
             <div className="min-w-0">
               <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{d.candidateName}</h1>
               <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{d.applicantReference}</p>

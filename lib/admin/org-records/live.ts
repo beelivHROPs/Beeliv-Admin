@@ -175,7 +175,7 @@ const opsRow = (c: ClientRowDto): OpsClientRow => ({
   outletsCount: c.outletsCount, deployedStaff: c.activeStaff, hr: null, openVacancies: 0, requestsWaiting: 0,
 });
 const opsOutlet = (o: OutletDto): OpsOutletRow => ({ id: o.id, name: o.name, city: o.city, address: o.address, statusLabel: STATUS[o.status].label, statusTone: STATUS[o.status].tone, deployedStaff: o.activeStaff, openVacancies: 0 });
-const onSite = (s: StaffRowDto): OpsStaffOnSite | null => s.current ? { id: s.id, name: s.name, role: s.current.role, status: s.status, outletId: s.current.outletId, outlet: s.current.outlet, since: s.current.start } : null;
+const onSite = (s: StaffRowDto): OpsStaffOnSite | null => s.current ? { id: s.id, reference: s.reference, name: s.name, role: s.current.role, status: s.status, outletId: s.current.outletId, outlet: s.current.outlet, since: s.current.start } : null;
 
 export function createLiveOpsClientsAdapter(f?: Call): OpsClientsAdapter {
   const bus = emitter();

@@ -164,7 +164,7 @@ export function AssignSheet({ clientId: fixedId, choices, onClose, onDone }: { c
                     onClick={() => setHrId(o.hr.id)}
                     className={`flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left transition-colors ${ROW_LINE} ${on ? "bg-(--ap-tint)" : "hover:bg-(--ap-tint-soft)"} disabled:cursor-default disabled:opacity-70`}
                   >
-                    <AdminAvatar name={o.hr.name} photoUrl={o.hr.photoUrl} size={36} />
+                    <AdminAvatar name={o.hr.name} photoUrl={o.hr.photoUrl} personId={o.hr.id} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-(--ap-ink)">
                         {o.hr.name}

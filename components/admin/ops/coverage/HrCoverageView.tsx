@@ -173,7 +173,7 @@ function Row({ c, canAssign, onOpen }: { c: CoverageClient; canAssign: boolean; 
         <div className="min-w-0">
           {c.inCharge ? (
             <span className="flex min-w-0 items-center gap-2">
-              <AdminAvatar name={c.inCharge.name} size={30} />
+              <AdminAvatar name={c.inCharge.name} personId={c.inCharge.personId} size={30} />
               <span className="truncate text-[14px]">{c.inCharge.name}</span>
             </span>
           ) : (

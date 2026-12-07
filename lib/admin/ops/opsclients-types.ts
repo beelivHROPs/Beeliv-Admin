@@ -59,6 +59,8 @@ export interface OpsOutletRow {
 
 export interface OpsStaffOnSite {
   id: string;
+  /** Staff reference (BLV-...), used to find their photo. */
+  reference?: string;
   name: string;
   role: string;
   status: StaffStatus;

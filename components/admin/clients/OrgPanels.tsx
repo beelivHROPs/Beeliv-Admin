@@ -88,7 +88,7 @@ export function OrgStaffPanel({ staff, outlets }: { staff: ClientStaffRow[]; out
                   {shown.map((s) => (
                     <div key={s.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[60px]`}>
                       <div role="cell" className="flex min-w-0 items-center gap-2.5">
-                        <AdminAvatar name={s.name} personId={s.id} size={40} viewable />
+                        <AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={40} viewable />
                         <div className="min-w-0 leading-tight">
                           <Link href={staffHref(s.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
                             {s.name}
@@ -115,7 +115,7 @@ export function OrgStaffPanel({ staff, outlets }: { staff: ClientStaffRow[]; out
                   {shown.map((s) => (
                     <li key={s.id} className={CARD_ITEM}>
                       <div className="flex items-center gap-2.5">
-                        <AdminAvatar name={s.name} personId={s.id} size={40} viewable />
+                        <AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={40} viewable />
                         <div className="min-w-0 flex-1 leading-tight">
                           <Link href={staffHref(s.id)} className="block truncate text-[15px] font-bold text-(--ap-ink)">
                             {s.name}

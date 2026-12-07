@@ -174,7 +174,7 @@ function Inner() {
                     {d.rows.map((e, i) => (
                       <li key={e.id} className={i > 0 ? "border-t border-(--ap-line-2)" : ""}>
                         <button type="button" onClick={() => setOpen(e)} aria-haspopup="dialog" className="flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left hover:bg-(--ap-tint-soft) active:bg-(--ap-tint-soft)">
-                          <AdminAvatar name={e.actorName} size={32} viewable={false} />
+                          <AdminAvatar name={e.actorName} personId={e.actorId} size={32} viewable={false} />
                           <span className="min-w-0 flex-1 leading-snug">
                             <span className="block text-[14px] break-words text-(--ap-ink-2)">
                               <b className="font-semibold text-(--ap-ink)">{e.actorName}</b> {VERB[e.action]} <b className="font-semibold text-(--ap-ink)">{e.entityLabel}</b>

@@ -110,7 +110,7 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
       <header className="ap-card mb-4 rounded-[20px] p-5 min-[768px]:p-6">
         <div className="flex flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <AdminAvatar name={s.takerName} size={56} viewable />
+            <AdminAvatar name={s.takerName} personId={s.takerId} size={56} viewable />
             <div className="min-w-0">
               <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{s.takerName}</h1>
               <p className="mt-1 text-[14px] break-words text-(--ap-ink-2)">
