@@ -43,6 +43,7 @@ async function call(app: "admin" | "talent", fn: string, args: Rec, write: boole
    opens nowhere. People only ever receive a short-lived private link, and only for an SOP the database already gave them. */
 const FILE = /^https:\/\/sop-file\.beeliv\.invalid\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.pdf$/;
 const MAX_BYTES = 10_485_760;
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const bucket = (app: "admin" | "talent") => adminClient(app).storage.from("sop-files");
 
 /** Replaces an internal file address with a private link that works for two hours. Any other link is returned unchanged. */
@@ -114,6 +115,15 @@ export async function sopsAdmin(action: string, input: Rec): Promise<Rec> {
     case "action": {
       const a = (["publish", "unpublish", "archive", "restore"] as const).find((x) => x === input.action) ?? bad();
       return call("admin", "sop_admin_action", { p_id: uuid(input.id), p_revision: int(input.revision, 1_000_000), p_action: a }, true);
+    }
+    case "delete": {
+      // The database decides (sop.manage, never acknowledged by staff) and returns the PDFs no other SOP uses.
+      const d = await call("admin", "sop_admin_delete", { p_id: uuid(input.id), p_revision: int(input.revision, 1_000_000) }, true);
+      if (d.ok !== true) return d;
+      const files = (Array.isArray(d.files) ? d.files : []).filter((f): f is string => typeof f === "string" && FILE_ID.test(f));
+      // The SOP is already gone; a PDF left behind is unreachable (no link points to it), so a failed removal is not an error.
+      if (files.length) await bucket("admin").remove(files.map((f) => `${f}.pdf`)).catch(() => undefined);
+      return { ok: true };
     }
     default: throw new AuthFailure("invalid_request", 404);
   }

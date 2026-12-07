@@ -29,6 +29,7 @@ const REASON: Record<string, string> = {
   invalid_request: "Check the details. The link must start with https://.",
   invalid_transition: "That isn't possible in its current state. Reload the page.",
   not_found: "We can't find that SOP. It may have been removed.",
+  acknowledged: "Staff have confirmed reading this SOP, so it can be archived but not deleted.",
 };
 
 async function call(action: string, body: Rec): Promise<Rec> {
@@ -50,7 +51,8 @@ function audienceLabel(a: Rec): string {
     ...strs(a.outletIds).map((id) => clients.flatMap((c) => c.outlets).find((o) => o.id === id)?.name ?? "An outlet"),
     ...strs(a.roleIds), ...strs(a.departmentIds),
   ];
-  return names.length ? names.join(", ") : "No audience set";
+  // A client and its outlet often share a name: show each name once.
+  return names.length ? [...new Set(names)].join(", ") : "No audience set";
 }
 
 function toRow(raw: unknown): ContentRow {
@@ -84,7 +86,7 @@ function toDetail(raw: unknown, canManage: boolean): ContentDetail {
       const done = row.required ? str(p.signedAt) : str(p.readAt);
       return { id: str(p.id), staffId: str(p.reference), name: str(p.name), role: str(p.role), placement: str(p.placement), status: (["assigned", "in-progress", "completed", "overdue"] as const).find((s) => s === p.status) ?? "assigned", dueDate: str(i.liveDueDate), doneAt: done || null, doneVersion: done ? `v${num(i.liveVersion)}` : null };
     }),
-    allowedActions: canManage ? actions : [], canEdit: canManage && row.status !== "archived",
+    allowedActions: canManage ? actions : [], canEdit: canManage && row.status !== "archived", canDelete: canManage && i.canDelete === true,
   };
 }
 
@@ -110,6 +112,16 @@ async function write(action: string, payload: Rec): Promise<ContentDetail> {
     return toDetail(j.item, j.canManage === true);
   } finally {
     changed(); // also after a refusal, so the screen shows what the server holds
+  }
+}
+
+/** Deletes an SOP for good (live only). The database refuses one that staff have acknowledged. */
+export async function deleteSop(id: string): Promise<void> {
+  try {
+    await call("delete", { id, revision: revisions.get(id) });
+    revisions.delete(id);
+  } finally {
+    changed();
   }
 }
 
