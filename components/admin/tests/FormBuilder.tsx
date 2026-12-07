@@ -27,10 +27,20 @@ import { Choice, FoldSection as Section, MoreOptions, PhoneFormBody, PhoneFormHe
 import { AUDIENCE_LABEL, BackLink, DetailSkeleton, FormStatusChip, KindChip, Notice, Restricted, formHref, resultsHref, isChoice } from "./parts";
 import { TESTS_HREF } from "./parts";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { useVacancies } from "@/lib/admin/vacancies/hooks";
+
+/** Jobs a test can be tied to: anything not yet ended (newest first). */
+function useJobOptions(): { value: string; label: string }[] {
+  const v = useVacancies({ search: "", tab: "all", status: "", department: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 50 });
+  return (v.data?.rows ?? [])
+    .filter((r) => !["closed", "filled", "cancelled"].includes(r.status))
+    .map((r) => ({ value: r.id, label: `${r.title} - ${r.outlet?.name ?? r.client.name}` }));
+}
 
 export function FormBuilder({ id }: { id: string | null }) {
   const live = useFormRecord(id);
   const facets = useFacets();
+  const jobs = useJobOptions();
 
   if (live.status === "error") {
     return (
@@ -60,7 +70,7 @@ export function FormBuilder({ id }: { id: string | null }) {
   }
   if (id !== null && !live.data) return <DetailSkeleton label="Loading test or form" />;
   const form = live.data?.form ?? null;
-  return <Body key={id ?? "new"} initial={form} submissionCount={live.data?.submissionCount ?? 0} departments={facets?.departments ?? []} clients={facets?.clients ?? []} />;
+  return <Body key={id ?? "new"} initial={form} submissionCount={live.data?.submissionCount ?? 0} departments={facets?.departments ?? []} clients={facets?.clients ?? []} jobs={jobs} />;
 }
 
 /* ---------------- editing model ---------------- */
@@ -71,6 +81,8 @@ interface Draft {
   description: string;
   audience: FormAudience;
   clientName: string;
+  /** "" = every applicant. */
+  vacancyId: string;
   timeLimit: string;
   passMark: string;
   questions: FormQuestion[];
@@ -78,8 +90,8 @@ interface Draft {
 
 const toDraft = (f: FormDefinition | null): Draft =>
   f
-    ? { kind: f.kind, title: f.title, description: f.description, audience: f.audience, clientName: f.clientName ?? "", timeLimit: f.timeLimitMinutes?.toString() ?? "", passMark: f.passMarkPercent?.toString() ?? "", questions: f.questions }
-    : { kind: "test", title: "", description: "", audience: "applicants", clientName: "", timeLimit: "", passMark: "", questions: [] };
+    ? { kind: f.kind, title: f.title, description: f.description, audience: f.audience, clientName: f.clientName ?? "", vacancyId: f.vacancyId ?? "", timeLimit: f.timeLimitMinutes?.toString() ?? "", passMark: f.passMarkPercent?.toString() ?? "", questions: f.questions }
+    : { kind: "test", title: "", description: "", audience: "applicants", clientName: "", vacancyId: "", timeLimit: "", passMark: "", questions: [] };
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
@@ -91,6 +103,7 @@ function toInput(d: Draft, id?: string): FormInput {
     description: d.description.trim(),
     audience: d.audience,
     clientName: d.audience === "client-staff" && d.clientName ? d.clientName : undefined,
+    vacancyId: d.audience === "applicants" && d.vacancyId ? d.vacancyId : undefined,
     timeLimitMinutes: num(d.timeLimit),
     passMarkPercent: d.kind === "test" ? num(d.passMark) : null,
     questions: d.questions.map((q) => ({ ...q, prompt: q.prompt.trim(), options: q.options?.map((o) => ({ ...o, label: o.label.trim() })) })),
@@ -135,7 +148,7 @@ const FieldError = ({ text }: { text?: string }) => (text ? <p role="alert" clas
 
 /* ---------------- the builder ---------------- */
 
-function Body({ initial, submissionCount, departments, clients }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[] }) {
+function Body({ initial, submissionCount, departments, clients, jobs }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[]; jobs: { value: string; label: string }[] }) {
   const router = useRouter();
   const url = useUrlParams();
   const [meta, setMeta] = useState<{ id: string | null; status: FormStatus; version: number }>({ id: initial?.id ?? null, status: initial?.status ?? "draft", version: initial?.version ?? 1 });
@@ -379,6 +392,23 @@ function Body({ initial, submissionCount, departments, clients }: { initial: For
                   />
                 </div>
               </div>
+              {draft.audience === "applicants" && draft.kind === "test" ? (
+                <div className="min-[768px]:order-4">
+                  <span className={LABEL}>Which job</span>
+                  <Choice
+                    label="Which job"
+                    value={draft.vacancyId}
+                    options={[
+                      { value: "", label: "All applicants" },
+                      // Keep a closed job that is already chosen, so saving never drops it silently.
+                      ...(draft.vacancyId && !jobs.some((j) => j.value === draft.vacancyId) ? [{ value: draft.vacancyId, label: initial?.vacancyTitle ?? "The chosen job" }] : []),
+                      ...jobs,
+                    ]}
+                    onChange={(v) => set({ vacancyId: v })}
+                  />
+                  <p className="mt-1.5 text-[13px] text-(--ap-muted)">Pick a job and only people who applied for it will get this test.</p>
+                </div>
+              ) : null}
               {draft.audience === "client-staff" ? (
                 <div className="min-[768px]:order-4">
                   <span className={LABEL}>Which client</span>

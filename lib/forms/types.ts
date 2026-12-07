@@ -48,6 +48,10 @@ export interface FormDefinition {
   audience: FormAudience;
   /** Appraisals are tied to one client's outlet (e.g. Brunch Lane). */
   clientName?: string;
+  /** Applicant tests only: tied to one job, so only that job's applicants receive it. Absent = every applicant. */
+  vacancyId?: string;
+  /** Read-only, from the server: the job's title. */
+  vacancyTitle?: string;
   status: FormStatus;
   version: number;
   timeLimitMinutes: number | null;
