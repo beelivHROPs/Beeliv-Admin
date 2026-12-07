@@ -107,6 +107,8 @@ export interface Assignee {
 }
 
 export interface ContentDetail extends ContentRow {
+  /** Live SOPs only: may be deleted for good (manager, and no staff member has acknowledged it). */
+  canDelete?: boolean;
   summary: string;
   departmentId: string;
   trainingType: TrainingType;

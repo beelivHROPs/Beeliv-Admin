@@ -25,7 +25,9 @@ import { Disc } from "@/components/admin/overview/Disc";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { SHOW_MORE_STEP, ShowMore } from "@/components/admin/ShowMore";
-import { contentIsLive } from "@/lib/admin/sops-training/service";
+import { contentIsLive, deleteContentForever } from "@/lib/admin/sops-training/service";
+import { confirmAction } from "@/components/applicant/ConfirmDialog";
+import { useRouter } from "next/navigation";
 import { useContent, useContentConfig } from "@/lib/admin/sops-training/hooks";
 import type { Assignee, ContentAction, ContentDetail, TrackStatus } from "@/lib/admin/sops-training/types";
 import { useContentActions } from "./actions";
@@ -56,6 +58,7 @@ export function ContentDetailView({ id }: { id: string }) {
   const live = useContent(id);
   const url = useUrlParams();
   const tabId = useId();
+  const router = useRouter();
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(() => {
     const t = SAVED_TEXT[url.get("saved")];
     return t ? { kind: "ok", text: t } : null;
@@ -101,6 +104,24 @@ export function ContentDetailView({ id }: { id: string }) {
   const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "overview";
   const setTab = (k: TabKey) => url.set({ tab: k === "overview" ? undefined : k, saved: undefined });
   const primary = d.allowedActions.filter((a) => PRIMARY.includes(a));
+  async function deleteForever() {
+    if (!d) return;
+    await confirmAction({
+      tone: "danger",
+      title: `Delete ${d.title} permanently?`,
+      description: "It is removed for good, with its versions, history and any uploaded PDF. This cannot be undone.",
+      points: ["No staff member has confirmed reading it, so nothing staff signed is lost.", "To keep it for your records instead, choose Archive."],
+      confirmLabel: "Delete permanently",
+      onConfirm: async () => {
+        try {
+          await deleteContentForever(d.id);
+          router.push(listHref(d.kind));
+        } catch (e) {
+          setNotice({ kind: "error", text: e instanceof Error && e.message && e.message !== "not_live" ? e.message : `We could not delete ${d.title}. Nothing was changed. Please try again.` });
+        }
+      },
+    });
+  }
   const secondary = d.allowedActions.filter((a) => !PRIMARY.includes(a));
 
   const panel = {
@@ -167,7 +188,15 @@ export function ContentDetailView({ id }: { id: string }) {
                 {ACTION_LABEL[a]}
               </button>
             ))}
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.title}`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "archive" ? ("danger" as const) : ("default" as const), onSelect: () => void actions.start(d, a) }))} /> : null}
+            {secondary.length > 0 || d.canDelete ? (
+              <RowMenu
+                label={`More actions for ${d.title}`}
+                items={[
+                  ...secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "archive" ? ("danger" as const) : ("default" as const), onSelect: () => void actions.start(d, a) })),
+                  ...(d.canDelete ? [{ label: "Delete permanently", tone: "danger" as const, onSelect: () => void deleteForever() }] : []),
+                ]}
+              />
+            ) : null}
           </div>
         </div>
       </header>

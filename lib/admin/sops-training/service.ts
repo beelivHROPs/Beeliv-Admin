@@ -3,7 +3,7 @@
  * adapter and adds NO business rules. To go live: change the one `adapter` line.
  */
 import type { ContentAdapter } from "./adapter";
-import { liveContentAdapter } from "./live";
+import { deleteSop, liveContentAdapter } from "./live";
 import { mockContentAdapter } from "./mock";
 import { teamAccessMode } from "../team-access/mode";
 
@@ -20,3 +20,5 @@ export const getContent: ContentAdapter["get"] = (id) => adapter.get(id);
 export const createContent: ContentAdapter["create"] = (i, n) => adapter.create(i, n);
 export const updateContent: ContentAdapter["update"] = (id, i, n) => adapter.update(id, i, n);
 export const performContent: ContentAdapter["perform"] = (id, i) => adapter.perform(id, i);
+/** Permanent delete: live SOPs only (the sample store has no delete; canDelete is never set there). */
+export const deleteContentForever = (id: string): Promise<void> => (contentIsLive() ? deleteSop(id) : Promise.reject(new Error("not_live")));
