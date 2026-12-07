@@ -31,6 +31,9 @@ const REAL_PREFIXES = [
   "/admin/recruitment/documentation", // documents of applicants at the Documentation stage (lib/admin/documentation/live.ts)
   "/admin/reports", // recruitment reports over real applications, interviews, offers and jobs (lib/admin/reports/live.ts)
   "/admin/lists", // Lists & Rules: Beeliv's own lists in the database (admin-lists.sql, lib/admin/lists/live.ts)
+  "/admin/ops/activity", // who did what, from the history tables (ops-activity-setup.sql, lib/admin/ops/activity-live.ts)
+  "/admin/ops/setup", // setup checklist from real data; agreements read-only (lib/admin/ops/setup-live.ts, lib/admin/agreements/live.ts)
+  "/admin/policies", // the current published agreements, read-only (lib/admin/agreements/live.ts)
   "/admin/ops/hr-coverage", // HR in charge per client and assigning HR (hr_coverage_list / hr_assign, lib/admin/ops/hr-coverage.ts)
   "/admin/ops/approvals", // waiting selections and offers (lib/admin/ops/live.ts); rows open the applicant / offer page
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)

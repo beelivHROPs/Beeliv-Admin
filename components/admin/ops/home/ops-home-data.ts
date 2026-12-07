@@ -164,7 +164,8 @@ export async function loadOpsHome(): Promise<OpsHomeData> {
     // No live approvals / activity source yet: null on live (calm empty state), sample in the prototype.
     // Live: real waiting selections and offers (lib/admin/ops/live.ts); localhost: the sample fixture.
     settle(listApprovals({ search: "", tab: "waiting", kind: "", clientId: "" }).then((p) => p.rows)),
-    live ? Promise.resolve(null) : settle(listActivity({ search: "", action: "", actorId: "", entityType: "", range: "" }).then((p) => p.rows.slice(0, 4))),
+    // Live: real history (lib/admin/ops/activity-live.ts); localhost: the sample fixture.
+    settle(listActivity({ search: "", action: "", actorId: "", entityType: "", range: "" }).then((p) => p.rows.slice(0, 4))),
   ]);
   return {
     live,
