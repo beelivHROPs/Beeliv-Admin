@@ -1,7 +1,7 @@
 ﻿import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { authConfig } from "./config";
 import type { AuthApp } from "./policy";
 
@@ -9,7 +9,11 @@ export async function sessionClient(app: AuthApp, remember?: boolean, readOnly =
   const config = authConfig(app);
   const store = await cookies();
   const persist = remember ?? store.get(config.rememberName)?.value === "true";
+  // Pass the person's own browser on to Supabase Auth, so a new sign-in is recorded as "Chrome on Windows" etc. in
+  // Settings > Security instead of this server ("node"). Browser and system only; never an IP address.
+  const ua = ((await headers()).get("user-agent") ?? "").replace(/[^\x20-\x7e]/g, "").slice(0, 300);
   return createServerClient(config.url, config.key, {
+    ...(ua ? { global: { headers: { "User-Agent": ua } } } : {}),
     cookieOptions: { name: config.cookieName, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" },
     cookies: {
       getAll: () => store.getAll(),
