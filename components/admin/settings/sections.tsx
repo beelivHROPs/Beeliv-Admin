@@ -508,7 +508,7 @@ export function BrandingSection() {
 
   return (
     <SectionCard id="s-branding" title="Branding">
-      <p className="ap-sm mb-3">The banner picture shown at the top of your Overview. Saved on this device for now.</p>
+      <p className="ap-sm mb-3">The banner picture shown at the top of the Overview for everyone in Beeliv Admin.</p>
       <div className="relative aspect-[16/5] w-full overflow-hidden rounded-2xl border border-(--ap-line-2) bg-(--ap-tint-soft)">
         {banner ? (
           <Image src={banner} alt="Banner preview" fill unoptimized sizes="(max-width: 1040px) 100vw, 760px" className="object-cover" />
@@ -531,10 +531,10 @@ export function BrandingSection() {
         {banner ? (
           <button
             type="button"
-            onClick={() => {
-              clearAdminBanner();
-              setMsg(null);
-              toast.add({ title: "Banner removed" });
+            onClick={async () => {
+              const err = await clearAdminBanner();
+              setMsg(err);
+              if (!err) toast.add({ title: "Banner removed" });
             }}
             className={`ap-btn ap-btn-s ${FOCUS}`}
           >
