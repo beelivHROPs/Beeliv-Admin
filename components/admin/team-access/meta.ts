@@ -24,3 +24,17 @@ export const LEVEL_TONE: Record<CapabilityLevel, ChipTone> = { yes: "ok", scoped
 
 export const DELIVERY_LABEL: Record<import("@/lib/admin/team-access/types").DeliveryStatus, string> = { "not-sent": "Not sent", queued: "Queued", sent: "Sent", failed: "Failed", copied: "Link created" };
 export const DELIVERY_TONE: Record<import("@/lib/admin/team-access/types").DeliveryStatus, ChipTone> = { "not-sent": "mute", queued: "info", sent: "ok", failed: "bad", copied: "info" };
+
+/* ---------- Status and last activity, worded the same everywhere (list, phone cards, details sheet) ---------- */
+/** A session refreshes about every hour while someone uses the app, so activity within ~70 minutes means "using it now". */
+const ACTIVE_NOW_MS = 70 * 60 * 1000;
+type ActivityRow = { status: AccountStatus; setupPending?: boolean; lastActiveAt: string | null };
+export const statusLabel = (r: ActivityRow): string => (r.status === "invited" && r.setupPending ? "Setup not finished" : ACCOUNT_LABEL[r.status]);
+export const statusTone = (r: ActivityRow): ChipTone => ACCOUNT_TONE[r.status];
+/** "Active now", "Last active 2 days ago", or "Not signed in yet". */
+export function lastActiveText(r: ActivityRow, formatPast: (iso: string) => string): string {
+  if (!r.lastActiveAt) return "Not signed in yet";
+  const t = Date.parse(r.lastActiveAt);
+  if (Number.isFinite(t) && Date.now() - t < ACTIVE_NOW_MS) return "Active now";
+  return `Last active ${formatPast(r.lastActiveAt)}`;
+}

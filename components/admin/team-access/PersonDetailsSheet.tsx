@@ -8,7 +8,7 @@ import { X } from "@/components/applicant/icons";
 import { StatusChip } from "@/components/client/StatusChip";
 import { formatRelativePast } from "@/lib/applicant/time";
 import type { AccessRow } from "@/lib/admin/team-access/types";
-import { ACCOUNT_LABEL, ACCOUNT_TONE } from "./meta";
+import { lastActiveText, statusLabel, statusTone } from "./meta";
 
 /**
  * Person details in the SAME approved side panel as Invitation details / Assignment details: 380px right drawer
@@ -60,9 +60,9 @@ export function PersonDetailsSheet({ row, roleHead, scopeHead, actions, onClose 
             <Field label={roleHead}>{row.roleLabel || "Not set"}</Field>
             <Field label={scopeHead}>{row.scopeLabel || "Not set"}</Field>
             <Field label="Status">
-              <StatusChip tone={ACCOUNT_TONE[row.status]}>{ACCOUNT_LABEL[row.status]}</StatusChip>
+              <StatusChip tone={statusTone(row)}>{statusLabel(row)}</StatusChip>
             </Field>
-            <Field label="Last active">{row.lastActiveAt ? formatRelativePast(row.lastActiveAt) : "Never"}</Field>
+            <Field label="Activity">{lastActiveText(row, formatRelativePast)}</Field>
           </div>
         </div>
         {actions.length ? (

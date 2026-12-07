@@ -38,6 +38,8 @@ export interface AccessRow {
   /** Internal: the client / outlet scope. Client: the outlets. Account: current assignment or "Not assigned". */
   scopeLabel: string;
   lastActiveAt: ISODateTime | null;
+  /** Accepted the invitation and signed in, but has not finished account setup (live only). */
+  setupPending?: boolean;
   /* Editable detail used by the sheets. */
   roleId?: string;
   clientId?: string;
