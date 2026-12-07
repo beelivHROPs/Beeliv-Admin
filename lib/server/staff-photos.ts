@@ -18,6 +18,9 @@ const BUCKET = "staff-document-clean";
 const KEY = /^[0-9a-f-]{36}\/source\.(jpg|jpeg|png)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGN_SECONDS = 3600;
+const APPLICANT_BUCKET = "applicant-document-clean";
+const PROFILE_BUCKET = "profile-photos";
+const PROFILE_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/photo\.(jpg|png|webp)$/;
 const MAX = 500;
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
@@ -65,17 +68,25 @@ export async function signApplicantPhotos(app: "admin" | "client", uid: string, 
     const items = d.items.slice(0, MAX).flatMap((raw) => {
       const r = rec(raw);
       const objectKey = str(r?.objectKey), personId = str(r?.personId);
-      if (!r || !KEY.test(objectKey)) return [];
+      // Before talent-profile-photo.sql there is no "bucket": every key is a passport photograph.
+      const bucket = r?.bucket === PROFILE_BUCKET ? PROFILE_BUCKET : APPLICANT_BUCKET;
+      if (!r || !(bucket === PROFILE_BUCKET ? PROFILE_KEY : KEY).test(objectKey)) return [];
       const ids = (Array.isArray(r.ids) ? r.ids : []).map(str).filter((x) => UUID.test(x)).map((x) => x.toLowerCase());
-      return ids.length ? [{ personId: app === "admin" && UUID.test(personId) ? personId.toLowerCase() : "", staffReference: "", placementIds: ids, objectKey }] : [];
+      return ids.length ? [{ personId: app === "admin" && UUID.test(personId) ? personId.toLowerCase() : "", staffReference: "", placementIds: ids, objectKey, bucket }] : [];
     });
     if (!items.length) return [];
-    const signed = await server.storage.from("applicant-document-clean").createSignedUrls([...new Set(items.map((i) => i.objectKey))], SIGN_SECONDS);
-    if (signed.error || !Array.isArray(signed.data)) return [];
+    // Each photo is signed from the bucket the database names: the applicant's own profile photo (talent-profile-photo.sql)
+    // or, as the fallback, the clean copy of their passport photograph.
     const urlOf = new Map<string, string>();
-    for (const s of signed.data) if (!s.error && typeof s.path === "string" && typeof s.signedUrl === "string" && /^https:\/\//.test(s.signedUrl)) urlOf.set(s.path, s.signedUrl);
-    return items.flatMap(({ objectKey, ...rest }) => {
-      const url = urlOf.get(objectKey);
+    for (const b of [APPLICANT_BUCKET, PROFILE_BUCKET]) {
+      const keys = [...new Set(items.filter((i) => i.bucket === b).map((i) => i.objectKey))];
+      if (!keys.length) continue;
+      const signed = await server.storage.from(b).createSignedUrls(keys, SIGN_SECONDS);
+      if (signed.error || !Array.isArray(signed.data)) continue;
+      for (const s of signed.data) if (!s.error && typeof s.path === "string" && typeof s.signedUrl === "string" && /^https:\/\//.test(s.signedUrl)) urlOf.set(`${b}:${s.path}`, s.signedUrl);
+    }
+    return items.flatMap(({ objectKey, bucket, ...rest }) => {
+      const url = urlOf.get(`${bucket}:${objectKey}`);
       return url ? [{ ...rest, url }] : [];
     });
   } catch {
