@@ -37,6 +37,7 @@ import { ADMIN_NOTIFICATIONS_HREF } from "@/lib/admin/links";
 import { setSidebarCollapsed, useSidebarCollapsed } from "@/lib/admin/sidebar";
 import type { AdminNotification, AdminSession } from "@/lib/admin/types";
 import { AdminAvatar } from "./AdminAvatar";
+import { useOwnPhoto } from "@/lib/shared/own-photo";
 import { AdminThemeFlag } from "./AdminThemeFlag";
 import { playAdminSound, stopRingtone, useRinging } from "@/lib/admin/sound";
 import { adminKindOf, fromAdmin } from "@/lib/notifications/adapters";
@@ -119,11 +120,12 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const authLive = useAuthLive();
   const liveId = authLive ? identityNow : null;
   const ownProfile = useLiveAdminProfile();
+  const ownPhoto = useOwnPhoto("admin", authLive); // own profile photo (profile-photos.sql), shown in the header and menus
   const liveName = authLive ? (ownProfile?.fullName ?? "").trim() : "";
   const [liveFirst, ...liveRest] = liveName.split(/\s+/);
   const session: AdminSession | null = authLive
     ? { id: "", role: liveId === "ops" ? "ops" : "hr", hrLevel: (liveId === "ops" ? "Head of Operations" : liveId === "hr-manager" ? "HR Manager" : "HR Officer") as AdminSession["hrLevel"], reference: "",
-        user: { firstName: liveFirst || "Your account", lastName: liveRest.join(" "), avatarUrl: null },
+        user: { firstName: liveFirst || "Your account", lastName: liveRest.join(" "), avatarUrl: ownPhoto },
         capabilities: { canCreateVacancy: false, canSubmitForApproval: false, canApproveSelection: false }, scope: { clients: [], outlets: [] } }
     : protoSession;
   // Role-specific menu and route guard (prototype of the server rules, lib/admin/role-access.ts).
