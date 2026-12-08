@@ -13,7 +13,13 @@
 import { getForm as getAdminForm } from "@/lib/admin/tests/store";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
+import Image from "next/image";
 import Link from "next/link";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { applicantHref } from "@/lib/admin/links";
+import { useApplicantsList } from "@/lib/admin/applicants/hooks";
+import type { ApplicantRow } from "@/lib/admin/applicants/types";
+import { listCardPhoto } from "@/lib/admin/vacancies/jobPhotos";
 import { useId, useState } from "react";
 import { Briefcase, Check, ChevronLeft, Exclaim, Pencil, X } from "@/components/applicant/icons";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
@@ -31,11 +37,12 @@ import { ACTION_LABEL, closesText, COMPETITIVE_PAY, formatYmd, internalSalaryTex
 import { ActivityList, BulletList, Facts, Restricted, Section, VacancyStatusChip, VacancyStatusPill } from "./parts";
 import { vacancyApplicantsHref, vacancyEditHref } from "./VacanciesList";
 
+// Approved Job detail board (lead 2026-12-08): Pipeline first.
 const TABS = [
-  { key: "overview", label: "Overview" },
+  { key: "applicants", label: "Pipeline" },
+  { key: "overview", label: "Job details" },
   { key: "requirements", label: "Requirements" },
-  { key: "screening", label: "Screening questions" },
-  { key: "applicants", label: "Applicants" },
+  { key: "screening", label: "Questions & test" },
   { key: "activity", label: "Activity" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
@@ -95,8 +102,8 @@ export function VacancyDetailView({ id }: { id: string }) {
   if (!v) return <DetailSkeleton />;
 
   const rawTab = url.get("tab");
-  const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "overview";
-  const setTab = (k: TabKey) => url.set({ tab: k === "overview" ? undefined : k });
+  const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "applicants";
+  const setTab = (k: TabKey) => url.set({ tab: k === "applicants" ? undefined : k });
   const target = { id: v.id, title: v.title };
 
   const primary = v.allowedActions.filter((a) => PRIMARY.includes(a));
@@ -161,6 +168,12 @@ export function VacancyDetailView({ id }: { id: string }) {
       ) : null}
       <header className="ap-card mb-4 rounded-[20px] p-5 max-[767px]:hidden min-[768px]:p-6">
         <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
+          <div className="flex min-w-0 items-start gap-5">
+          {listCardPhoto(v.title, v.department) ? (
+            <span className="relative hidden size-[84px] shrink-0 overflow-hidden rounded-2xl min-[1100px]:block">
+              <Image src={listCardPhoto(v.title, v.department) as string} alt="" fill sizes="84px" className="object-cover" />
+            </span>
+          ) : null}
           <div className="min-w-0">
             <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{v.title}</h1>
             <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{v.reference}</p>
@@ -175,6 +188,7 @@ export function VacancyDetailView({ id }: { id: string }) {
               <span>{closesText(v)}</span>
             </div>
             {v.status === "pending-approval" ? <p className="mt-3 text-[14px] text-(--ap-muted)">Waiting for approval. It is not visible to applicants yet. </p> : null}
+          </div>
           </div>
           <div className={`flex flex-wrap items-center gap-2.5 max-[600px]:flex-col max-[600px]:items-stretch min-[1100px]:max-w-[460px] min-[1100px]:justify-end`}>
             {v.canEdit || primary.length > 0 || secondary.length > 0 ? <span data-admin-detail="" hidden /> : null}
@@ -206,7 +220,7 @@ export function VacancyDetailView({ id }: { id: string }) {
       <PhoneMore title="More details">
       <div className="@container">
         <div className="mb-4">
-          <div role="tablist" aria-label="Vacancy sections" className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
+          <div role="tablist" aria-label="Vacancy sections" className="pill-row hidden gap-7 border-b border-(--ap-line) min-[768px]:flex">
             {TABS.map((t) => {
               const on = t.key === tab;
               return (
@@ -218,7 +232,7 @@ export function VacancyDetailView({ id }: { id: string }) {
                   aria-selected={on}
                   aria-controls={`${tabId}-panel`}
                   onClick={() => setTab(t.key)}
-                  className={`inline-flex h-10 items-center rounded-[9px] px-3.5 text-[14px] font-bold whitespace-nowrap transition-colors ${on ? "bg-(--ap-violet) text-white" : "text-(--ap-muted) hover:bg-(--ap-tint) hover:text-(--ap-ink)"}`}
+                  className={`-mb-px inline-flex h-11 items-center border-b-[2.5px] px-0.5 text-[14.5px] font-bold whitespace-nowrap transition-colors ${on ? "border-(--admin-primary,#8b2252) text-(--admin-primary,#8b2252)" : "border-transparent text-(--ap-muted) hover:text-(--ap-ink)"}`}
                 >
                   {t.label}
                 </button>
@@ -403,43 +417,58 @@ function ScreeningPanel({ v }: { v: VacancyDetail }) {
   );
 }
 
+/** Pipeline (approved Job detail board): this job's applicants as columns by hiring stage. Real rows only. */
+const COLUMNS: { label: string; has: (r: ApplicantRow) => boolean }[] = [
+  { label: "Applied", has: (r) => r.stage === 0 && !r.shortlisted },
+  { label: "Shortlisted", has: (r) => (r.stage === 0 && r.shortlisted) || r.stage === 1 },
+  { label: "Interview", has: (r) => r.stage === 2 },
+  { label: "Documents & checks", has: (r) => r.stage === 3 || r.stage === 4 },
+  { label: "Approval & start", has: (r) => r.stage >= 5 },
+];
+
 function ApplicantsPanel({ v }: { v: VacancyDetail }) {
-  const counts = v.countsReady === false ? null : v.counts;
-  // Each figure opens the applicants list for this job, already on that stage.
-  const stats: [string, number | null, string][] = [
-    ["Applications", counts?.applications ?? null, ""],
-    ["Shortlisted", counts?.shortlisted ?? null, "shortlisted"],
-    ["Interviewed", counts?.interviewed ?? null, "interview"],
-    ["Placed", counts?.placed ?? null, "approved-placed"],
-  ];
+  const list = useApplicantsList({ search: "", tab: "all", stage: "", vacancyId: v.id, clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 200 });
+  const rows = (list.data?.rows ?? []).filter((r) => r.status !== "rejected");
+  if (list.status === "error") return <ErrorPanel title="We could not load the applicants" retry={list.retry} />;
   return (
-    <Section
-      title="Applicants"
-      right={
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
         <Link href={vacancyApplicantsHref(v.id)} className="ap-btn ap-btn-s ap-btn-sm">
-          View applicants
+          View all applicants
         </Link>
-      }
-    >
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 min-[768px]:grid-cols-4">
-        {stats.map(([label, n, stage]) => (
-          <li key={label}>
-            <Link
-              href={`${vacancyApplicantsHref(v.id)}${stage ? `&stage=${stage}` : ""}`}
-              aria-label={`${label}: ${n ?? "unavailable"}. Open the list`}
-              className="group flex h-full flex-col gap-1 rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-4 shadow-[0_1px_2px_rgba(17,17,27,.06),0_6px_16px_-8px_rgba(17,17,27,.18)] transition hover:-translate-y-0.5 hover:border-(--ap-violet) hover:shadow-[0_10px_24px_-10px_rgba(17,17,27,.3)] focus-visible:outline-2 focus-visible:outline-(--ap-violet)"
-            >
-              <span className="text-[28px] leading-none font-bold tracking-tight text-(--ap-ink) tabular-nums">{n ?? "—"}</span>
-              <span className="flex items-center justify-between gap-2 text-[14px] font-semibold text-(--ap-ink-2)">
-                {label}
-                <span aria-hidden="true" className="text-(--ap-violet) opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100">&rarr;</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-[13px] text-(--ap-muted)">{counts ? "Select a figure to open those applicants." : "Applicant counts will appear when reporting is available."}</p>
-    </Section>
+      </div>
+      <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3 min-[1280px]:grid-cols-5">
+        {COLUMNS.map((c) => {
+          const items = rows.filter(c.has);
+          return (
+            <section key={c.label} aria-label={c.label} className="flex flex-col gap-2.5 rounded-[18px] bg-(--ap-line-2) p-3">
+              <h3 className="flex items-center justify-between px-1 text-[15px] font-bold text-(--ap-ink)">
+                {c.label}
+                <span className="text-[13px] font-semibold text-(--ap-muted)">{list.data ? items.length : ""}</span>
+              </h3>
+              {!list.data ? (
+                <div className="ap-shimmer h-[92px] rounded-2xl" />
+              ) : items.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-(--ap-line) px-3 py-5 text-center text-[13px] text-(--ap-muted)">No one yet</p>
+              ) : (
+                items.map((r) => (
+                  <Link key={r.id} href={applicantHref(r.id)} className="flex flex-col gap-2.5 rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-3 transition hover:border-(--ap-violet)">
+                    <span className="flex items-center gap-2.5">
+                      <AdminAvatar name={r.name} placementId={r.id} size={34} />
+                      <span className="min-w-0 leading-tight">
+                        <b className="block truncate text-[14.5px] text-(--ap-ink)">{r.name}</b>
+                        <span className="block truncate text-[12.5px] text-(--ap-muted)">{r.nextAction ?? `Applied ${formatYmd(r.appliedAt.slice(0, 10))}`}</span>
+                      </span>
+                    </span>
+                    <span className="flex h-8 items-center justify-center rounded-full border border-(--ap-line) text-[13px] font-bold text-(--ap-ink)">Open</span>
+                  </Link>
+                ))
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
