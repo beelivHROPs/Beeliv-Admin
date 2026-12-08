@@ -11,10 +11,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Calendar, FileText, Plus, Search, X } from "@/components/applicant/icons";
+import { Calendar, FileText, Menu, Plus, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
-import { BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, TABLE_CARD, TH, useBatch, ListCard, ListToolbar, ListTabs } from "@/components/admin/listKit";
+import { BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, TABLE_CARD, TH, useBatch, ListCard, ListToolbar } from "@/components/admin/listKit";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { formatDateTime } from "@/lib/admin/sort";
 import { RowMenu, type RowMenuItem } from "@/components/admin/overview/RowMenu";
@@ -136,9 +136,14 @@ export function InterviewsList() {
       <PageHeading
         title="Interviews"
         right={
-          page.canManage === false ? undefined : <button type="button" onClick={() => setIntent({ kind: "schedule", row: null })} disabled={page.schedulable.length === 0} title={page.schedulable.length === 0 ? "No one is waiting to be scheduled" : undefined} className="ap-btn ap-btn-p h-11 text-white!">
-            <Plus className="size-4" aria-hidden="true" /> Schedule interview
+          <div className="flex items-center gap-2.5">
+          <button type="button" onClick={() => setView(view === "list" ? "week" : "list")} aria-pressed={view === "week"} className="ap-btn ap-btn-s h-11 max-[767px]:hidden">
+            {view === "list" ? <><Calendar className="size-4" aria-hidden="true" /> Calendar</> : <><Menu className="size-4" aria-hidden="true" /> List</>}
           </button>
+          {page.canManage === false ? null : <button type="button" onClick={() => setIntent({ kind: "schedule", row: null })} disabled={page.schedulable.length === 0} title={page.schedulable.length === 0 ? "No one is waiting to be scheduled" : undefined} className="ap-btn ap-btn-p h-11 text-white!">
+            <Plus className="size-4" aria-hidden="true" /> Schedule interview
+          </button>}
+          </div>
         }
       />
       <ScopeNote />
@@ -147,7 +152,6 @@ export function InterviewsList() {
       <ListCard flat title="Interviews" summary={`${page.total} ${page.total === 1 ? "interview" : "interviews"}${anyFilter ? " match your filters" : ""}`}>
         <ListToolbar
           tabsLabel="Filter interviews"
-          before={<div className="max-[767px]:hidden"><ListTabs<"list" | "week"> label="Choose a view" tabs={[{ key: "list", label: "List" }, { key: "week", label: "Week" }]} value={view} onChange={setView} /></div>}
           tabs={
             view === "list"
               ? [
@@ -255,6 +259,28 @@ function Next({ r }: { r: InterviewRow }) {
   );
 }
 
+/** Board grouping (lead 2026-12-08): Today, Needs an outcome, This week, Later, To schedule, Done, Cancelled. Order inside a group follows the chosen sort. */
+const GROUPS = ["Today", "Needs an outcome", "This week", "Later", "To schedule", "Done", "Cancelled"] as const;
+function groupOf(r: InterviewRow, now: Date): (typeof GROUPS)[number] {
+  if (r.status === "to-schedule") return "To schedule";
+  if (r.status === "completed") return "Done";
+  if (r.status === "cancelled") return "Cancelled";
+  const at = r.at ? new Date(r.at) : null;
+  if (!at) return "To schedule";
+  if (at.toDateString() === now.toDateString()) return at < now ? "Needs an outcome" : "Today";
+  if (at < now) return "Needs an outcome";
+  return at.getTime() - now.getTime() <= 7 * 86400000 ? "This week" : "Later";
+}
+function grouped(rows: InterviewRow[]): { label: string; rows: InterviewRow[] }[] {
+  const now = new Date();
+  const by = new Map<string, InterviewRow[]>();
+  for (const r of rows) {
+    const g = groupOf(r, now);
+    by.set(g, [...(by.get(g) ?? []), r]);
+  }
+  return GROUPS.filter((g) => by.has(g)).map((g) => ({ label: g, rows: by.get(g) ?? [] }));
+}
+
 const COLS = "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_40px]";
 
 function Table({ rows, menuFor }: { rows: InterviewRow[]; menuFor: (r: InterviewRow) => React.ReactNode }) {
@@ -269,7 +295,10 @@ function Table({ rows, menuFor }: { rows: InterviewRow[]; menuFor: (r: Interview
           Actions
         </span>
       </div>
-      {rows.map((r) => (
+      {grouped(rows).map(({ label, rows: list }) => (
+        <div key={label} role="rowgroup" aria-label={label}>
+          <div className="ad-grouphead">{label}</div>
+      {list.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
           <div role="cell" className="flex min-w-0 items-center gap-2.5">
             <Initials name={r.candidateName} size="size-10" />
@@ -296,6 +325,8 @@ function Table({ rows, menuFor }: { rows: InterviewRow[]; menuFor: (r: Interview
             </div>
           </div>
           <div role="cell">{menuFor(r)}</div>
+        </div>
+      ))}
         </div>
       ))}
     </div>
