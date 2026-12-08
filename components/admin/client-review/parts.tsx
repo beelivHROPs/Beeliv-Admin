@@ -6,6 +6,7 @@
  * text box; the Submit and Record-feedback sheets need a select and several
  * fields. Uses ADMIN_THEME so dark mode works inside the portal.
  */
+import { ListSkeleton as SharedListSkeleton } from "@/components/admin/listKit";
 import Link from "next/link";
 import { useEffect, useId, type ReactNode } from "react";
 import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
@@ -14,7 +15,6 @@ import { ADMIN_THEME } from "@/components/admin/AdminShell";
 import { Disc } from "@/components/admin/overview/Disc";
 import { Check, ChevronLeft, Exclaim, X } from "@/components/applicant/icons";
 import { useIsClient } from "@/components/applicant/motion";
-import { PageHeading } from "@/components/applicant/primitives";
 import { useNoticeSound } from "@/lib/admin/use-notice-sound";
 
 export type Notice = { kind: "ok" | "error"; text: string };
@@ -42,19 +42,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 }
 
 export function ListSkeleton({ title, rows = 5 }: { title: string; rows?: number }) {
-  const sk = "ap-shimmer rounded-2xl";
-  return (
-    <div role="status" aria-busy="true" aria-label={`Loading ${title}`}>
-      <PageHeading title={title} />
-      <div className={`${sk} mb-3 h-12`} />
-      <div className={`${sk} mb-4 h-11 w-96 max-w-full`} />
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={`${sk} h-[76px]`} />
-        ))}
-      </div>
-    </div>
-  );
+  return <SharedListSkeleton title={title} label={`Loading ${title}`} rows={rows} />;
 }
 
 export function DetailSkeleton({ label }: { label: string }) {

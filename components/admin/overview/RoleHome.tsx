@@ -9,6 +9,7 @@
  * mock hooks the desktop Home already uses and draws them. A fact with no data (or whose screen the
  * pilot menu hides) is dropped, never faked. No charts or trend lines on Home.
  */
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -174,17 +175,9 @@ function useOpsModel(): Model {
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
-const FACE_COLOURS = ["var(--admin-face)", "#8a7ab5", "#5fa58a", "#d08a5b", "#6f8fc0"];
+/** Person face: the shared Admin avatar (photo, else the silhouette on the person's colour). */
 function Face({ name }: { name: string }) {
-  const words = name.split(/\s+/).filter(Boolean);
-  const text = ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
-  return (
-    <span aria-hidden="true" className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ background: FACE_COLOURS[h % FACE_COLOURS.length] }}>
-      {text}
-    </span>
-  );
+  return <AdminAvatar name={name} size={42} />;
 }
 
 const PILL: Record<UpRow["tone"], string> = { ok: "bg-[#e3f6ea] text-[#17803d]", wait: "bg-[#fdf0d8] text-[#9a5a06]", bad: "bg-[#fde8ea] text-[#b4232c]" };

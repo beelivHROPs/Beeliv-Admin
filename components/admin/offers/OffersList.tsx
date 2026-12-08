@@ -10,6 +10,7 @@
  * FilterSelect (client records-filters), StatusChip, ErrorPanel, RowMenu,
  * AdminAvatar, AttentionBadge, ShowMore, Vacancies Restricted.
  */
+import { ListSkeleton as SharedListSkeleton } from "@/components/admin/listKit";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
@@ -247,17 +248,5 @@ function OfferCards({ rows, menuFor }: { rows: OfferRow[]; menuFor: (r: OfferRow
 }
 
 function ListSkeleton() {
-  const sk = "ap-shimmer rounded-2xl";
-  return (
-    <div role="status" aria-busy="true" aria-label="Loading offers">
-      <PageHeading title="Offers" />
-      <div className={`${sk} mb-3 h-12`} />
-      <div className={`${sk} mb-4 h-11 w-96 max-w-full`} />
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className={`${sk} h-[84px]`} />
-        ))}
-      </div>
-    </div>
-  );
+  return <SharedListSkeleton title="Offers" label="Loading offers" />;
 }

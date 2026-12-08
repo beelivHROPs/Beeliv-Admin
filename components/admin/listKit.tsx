@@ -35,11 +35,11 @@ export const ANY = "__any";
 /** Table header cells: 12px uppercase muted. */
 export const TH = "text-[12px] font-bold tracking-[.06em] text-(--ap-muted) uppercase";
 /** Tables sit inside the section card, so the wrapper itself is plain. */
-export const TABLE_CARD = "";
+export const TABLE_CARD = "ad-tcard ad-dtable";
 export const HEAD_ROW = "px-2 pb-2";
-export const BODY_ROW = "ad-clickrow min-h-[56px]border-t border-(--ap-line-2) px-2 py-2 hover:bg-(--ap-tint-soft)";
+export const BODY_ROW = "ad-clickrow min-h-[56px] border-t border-(--ap-line-2) px-2 py-2 hover:bg-(--ap-tint-soft)";
 /** Stacked rows on narrow containers: dividers inside the card, no nested cards. */
-export const CARD_LIST = "m-0 flex list-none flex-col p-0 max-[767px]:gap-2.5";
+export const CARD_LIST = "ad-tlist m-0 flex list-none flex-col p-0 max-[767px]:gap-2.5";
 /** Phones: every item is its own pure white card (24px radius, soft shadow, 16px padding, no border). Wider screens keep hairline-divided rows. */
 export const CARD_ITEM = "ad-clickrow ad-card ad-itemcard min-[768px]:border-t min-[768px]:border-(--ap-line-2) min-[768px]:py-3 min-[768px]:first:border-t-0 max-[767px]:rounded-3xl max-[767px]:bg-(--ap-surface) max-[767px]:p-4 max-[767px]:shadow-[0_8px_24px_rgba(60,30,80,.07)] max-[767px]:active:bg-(--ap-tint-soft)";
 /** Phones, tiny uniform rows only (e.g. an attendance log): ONE white card with hairline separators. */
@@ -71,9 +71,9 @@ export function useBatch(resetKey: string) {
 
 /* ---------- the section card ---------- */
 
-export function ListCard({ title, summary, showTitle = false, flat = false, children }: { title: string; summary?: string; /** Only for cards that are NOT the page's main list (the page title already names it). */ showTitle?: boolean; /** Desktop and tablet only: no outer card and no count line (the pill row carries the count); the table is its own white card. Phones unchanged. */ flat?: boolean; children: ReactNode }) {
+export function ListCard({ title, summary, showTitle = false, flat = !showTitle, children }: { title: string; summary?: string; /** Only for cards that are NOT the page's main list (the page title already names it). */ showTitle?: boolean; /** Desktop and tablet only: no outer card and no count line (the pill row carries the count); the table is its own white card. Phones unchanged. Default (lead 2026-12-08, one design for every Admin list): flat for a page's main list, a card only for secondary titled sections. */ flat?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={title} data-search-scope className={`ap-card min-w-0 rounded-[20px] p-4.5 max-[767px]:flex max-[767px]:flex-col max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:flex min-[768px]:flex-col ${flat ? "min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none min-[768px]:[&_[data-list-tabs]>div]:mb-6" : "min-[768px]:rounded-xl min-[768px]:p-4 min-[1100px]:p-5"}`}>
+    <section aria-label={title} data-search-scope data-flat={flat ? "" : undefined} className={`ap-card min-w-0 rounded-[20px] p-4.5 max-[767px]:flex max-[767px]:flex-col max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:flex min-[768px]:flex-col ${flat ? "min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none" : "min-[768px]:rounded-xl min-[768px]:p-4 min-[1100px]:p-5"}`}>
       {/* Phones: no big card. The toolbar frame (order -1) comes first, then this small count heading, then the list's own frame. */}
       <div className={`mb-4 max-[767px]:mt-4 max-[767px]:mb-2 max-[767px]:px-1 min-[768px]:order-[-2] ${flat && !showTitle ? "min-[768px]:hidden" : ""}`}>
         {showTitle ? <h2 className="text-[17px] leading-tight font-bold text-(--ap-ink)">{title}</h2> : null}
@@ -95,7 +95,6 @@ export interface ListTab<K extends string> {
 export function ListTabs<K extends string>({ label, tabs, value, onChange }: { label: string; tabs: ListTab<K>[]; value: K; onChange: (k: K) => void }) {
   return (
     <div role="group" aria-label={label} className="ad-quick pill-row mb-3 flex gap-2 min-[768px]:mb-4 min-[768px]:py-1 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:flex-nowrap max-[767px]:gap-1.5 max-[767px]:overflow-x-auto max-[767px]:scroll-px-3 max-[767px]:px-3 max-[767px]:[mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
-      <small className="ad-quick-label">Quick:</small>
       {tabs.map((t) => {
         const on = t.key === value;
         return (
@@ -383,8 +382,11 @@ export function SearchFilterBar({
   chips = [],
   resultCount,
   settleKey,
+  inline,
   children,
 }: {
+  /** Desktop only: the status pills, shown on the same line between the search and Filter (board layout, lead 2026-12-08). */
+  inline?: ReactNode;
   search: { value: string; onChange: (v: string) => void; label: string; placeholder: string };
   active: number;
   hasPanel?: boolean;
@@ -401,36 +403,44 @@ export function SearchFilterBar({
   const panelId = useId();
   const render = (sheet: boolean) => (typeof children === "function" ? children({ sheet }) : children);
   return (
-    <div className="mb-3 flex flex-col gap-2.5 max-[767px]:mb-0 min-[768px]:order-[-1]">
-      <SearchBar
-        search={search}
-        settleKey={settleKey}
-        className=""
-        pill
-        filterSlot={
-          hasPanel && !phone ? (
-            // Desktop (lead 2026-11-30): the bar stays "Filter + Find"; the Filter button opens the Applicants dropdown panel.
-            <FiltersButton active={active} resultCount={resultCount} onClear={onClear} triggerLabel="Filter" triggerClassName="ad-sbar-fbtn relative">
+    <div className="mb-3 flex flex-col gap-2.5 max-[767px]:mb-0 min-[768px]:order-[-1] min-[768px]:mb-5">
+      {!phone ? (
+        // Desktop (lead 2026-12-08, approved board): ONE line. Search (applies as you type) | status pills | Filter.
+        <div className="ad-lbar">
+          <SearchBar search={search} settleKey={settleKey} className="ad-lbar-search" live />
+          {inline ? <div className="ad-lbar-pills">{inline}</div> : <span className="flex-1" />}
+          {hasPanel ? (
+            <FiltersButton active={active} resultCount={resultCount} onClear={onClear} triggerLabel="Filter" triggerClassName="ad-lbar-fbtn relative">
               {() => render(false)}
             </FiltersButton>
-          ) : hasPanel ? (
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={panelId}
-              aria-haspopup="dialog"
-              aria-label={active > 0 ? `Filters, ${active} applied` : "Filters"}
-              title="Filters"
-              onClick={() => setOpen((o) => !o)}
-              data-open={open ? "" : undefined}
-              className={`ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
-            >
-              <Funnel className="size-[18px] max-[767px]:size-5" strokeWidth={1.7} aria-hidden="true" />
-              {active > 0 ? <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-(--ap-violet) px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums max-[767px]:absolute max-[767px]:-top-1 max-[767px]:-right-1 max-[767px]:h-[18px] max-[767px]:min-w-[18px] max-[767px]:px-1 max-[767px]:text-[12px] max-[767px]:leading-none">{active}</span> : null}
-            </button>
-          ) : undefined
-        }
-      />
+          ) : null}
+        </div>
+      ) : (
+        <SearchBar
+          search={search}
+          settleKey={settleKey}
+          className=""
+          pill
+          filterSlot={
+            hasPanel ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                aria-haspopup="dialog"
+                aria-label={active > 0 ? `Filters, ${active} applied` : "Filters"}
+                title="Filters"
+                onClick={() => setOpen((o) => !o)}
+                data-open={open ? "" : undefined}
+                className={`ap-hit relative inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${open || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+              >
+                <Funnel className="size-[18px] max-[767px]:size-5" strokeWidth={1.7} aria-hidden="true" />
+                {active > 0 ? <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-(--ap-violet) px-1.5 text-[11px] leading-5 font-bold text-white tabular-nums max-[767px]:absolute max-[767px]:-top-1 max-[767px]:-right-1 max-[767px]:h-[18px] max-[767px]:min-w-[18px] max-[767px]:px-1 max-[767px]:text-[12px] max-[767px]:leading-none">{active}</span> : null}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
       <ActiveChips chips={chips} onClearAll={onClear} />
       {hasPanel && phone ? (
         <FilterSheet open={open} id={panelId} active={active} resultCount={resultCount} onClear={onClear} onClose={() => setOpen(false)}>
@@ -581,10 +591,18 @@ export function ListToolbar<K extends string>({
       {before ? <div className="mb-3 max-[767px]:order-[-1] min-[768px]:order-[-2]">{before}</div> : null}
       {phoneTop ? <div className="max-[767px]:order-1 max-[767px]:mt-3.5 min-[768px]:hidden">{phoneTop}</div> : null}
       {/* DOM order = desktop order: search first, then the ONE pill row. Phones order the same pieces with the explicit order classes. */}
-      <SearchFilterBar search={search} active={active} hasPanel={hasPanel} chips={chips} resultCount={resultCount} onClear={clear} settleKey={`${tab ?? ""}|${shownGroups.flatMap((g) => g.filters.map((f) => f.value)).join("|")}`}>
+      <SearchFilterBar
+        search={search}
+        active={active}
+        hasPanel={hasPanel}
+        chips={chips}
+        resultCount={resultCount}
+        onClear={clear}
+        inline={!phone && tabs && tab !== undefined && onTab ? <ListTabs label={tabsLabel} tabs={tabs} value={tab} onChange={onTab} /> : undefined}
+        settleKey={`${tab ?? ""}|${shownGroups.flatMap((g) => g.filters.map((f) => f.value)).join("|")}`}>
         {({ sheet }) => (sheet ? <SheetGroups groups={sheetGroups} /> : <PanelGroups groups={shownGroups} />)}
       </SearchFilterBar>
-      {tabs && tab !== undefined && onTab && !inSheet ? (
+      {phone && tabs && tab !== undefined && onTab && !inSheet ? (
         <div data-list-tabs className="max-[767px]:order-2 max-[767px]:mt-3 max-[767px]:[&>div]:mb-0">
           <ListTabs label={tabsLabel} tabs={tabs} value={tab} onChange={onTab} />
         </div>
@@ -661,33 +679,50 @@ export function NoResults({
 
 /* ---------- loading skeleton ---------- */
 
-export function ListSkeleton({ title, label }: { title: string; label: string }) {
-  const sk = "ap-shimmer rounded-2xl";
+export function ListSkeleton({ title, label, rows = 6 }: { title: string; label: string; rows?: number }) {
+  const sk = "ap-shimmer";
   return (
     <div role="status" aria-busy="true" aria-label={label}>
       <PageHeading title={title} />
       {/* Phones: same shape as the loaded page (toolbar frame, then separate item cards). */}
       <div className="flex flex-col gap-3 min-[768px]:hidden">
         <div className="rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-3">
-          <div className={`${sk} mb-3 h-9 w-3/4`} />
-          <div className={`${sk} h-11`} />
+          <div className={`${sk} mb-3 h-9 w-3/4 rounded-2xl`} />
+          <div className={`${sk} h-11 rounded-2xl`} />
         </div>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`${sk} h-[84px]`} />
+          <div key={i} className={`${sk} h-[84px] rounded-2xl`} />
         ))}
       </div>
-      <div className="ap-card rounded-[20px] p-4.5 max-[767px]:hidden min-[768px]:p-5">
-        <div className={`${sk} mb-4 h-10 w-56`} />
-        <div className={`${sk} mb-3 h-8 w-80 max-w-full`} />
-        <div className={`${sk} mb-2.5 h-11`} />
-        <div className="mb-4 grid grid-cols-2 gap-2.5 min-[768px]:grid-cols-3">
-          <div className={`${sk} h-11`} />
-          <div className={`${sk} h-11`} />
-          <div className={`${sk} h-11`} />
+      {/* Tablet and up: the approved board list (lead 2026-12-08). One line (search | pills | Filter), then the
+          white table card with its header band and rows (photo, two lines, status), so nothing moves when data arrives. */}
+      <div className="max-[767px]:hidden">
+        <div className="mb-5 flex items-center gap-2.5">
+          <div className={`${sk} h-[42px] w-[300px] rounded-full`} />
+          {[64, 92, 84, 100].map((w, i) => (
+            <div key={i} className={`${sk} h-[34px] rounded-full`} style={{ width: w }} />
+          ))}
+          <div className={`${sk} ml-auto h-[38px] w-[92px] rounded-full`} />
         </div>
-        <div className="flex flex-col gap-2">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className={`${sk} h-[55px]`} />
+        <div className="overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface)">
+          <div className="flex gap-6 border-b border-(--ap-line-2) bg-(--ap-tint-soft) px-[18px] py-4">
+            <div className={`${sk} h-2.5 w-16 rounded-full`} />
+            <div className={`${sk} ml-[28%] h-2.5 w-16 rounded-full`} />
+            <div className={`${sk} mr-[12%] ml-auto h-2.5 w-14 rounded-full`} />
+          </div>
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex min-h-[72px] items-center gap-3 border-t border-(--ap-line-2) px-[18px] first:border-t-0">
+              <div className={`${sk} size-10 shrink-0 rounded-full`} />
+              <div className="flex w-[30%] flex-col gap-2">
+                <div className={`${sk} h-3.5 w-3/4 rounded-full`} />
+                <div className={`${sk} h-2.5 w-1/2 rounded-full`} />
+              </div>
+              <div className="flex flex-1 flex-col gap-2">
+                <div className={`${sk} h-3.5 w-1/2 rounded-full`} />
+                <div className={`${sk} h-2.5 w-1/3 rounded-full`} />
+              </div>
+              <div className={`${sk} h-6 w-20 shrink-0 rounded-full`} />
+            </div>
           ))}
         </div>
       </div>

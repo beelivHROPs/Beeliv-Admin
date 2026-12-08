@@ -135,7 +135,7 @@ export function LiveStaffDocumentsView() {
                   action={<button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={clear}><X className="size-4" aria-hidden="true" /> Clear search and filters</button>} />
               </div>
             ) : (
-              <ul className="m-0 list-none p-0">
+              <ul className="ad-tlist m-0 list-none p-0">
                 {rows.map((row) => (
                   <li key={`${row.personId}:${row.slot}`} {...openRow(!!row.current && (row.canOpen || row.canDecide), () => { setNotice(""); setSelected(row); })} className={`${row.current && (row.canOpen || row.canDecide) ? OPEN_ROW : ""} flex min-h-[68px] flex-col gap-2 border-t border-(--ap-line-2) px-2 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) @min-[760px]:flex-row @min-[760px]:items-center @min-[760px]:gap-5`}>
                     <div className="flex min-w-0 items-center gap-3 @min-[760px]:w-[34%]">

@@ -12,6 +12,7 @@
  *   accepted                -> Manage access
  * Invitations are never sent automatically. Nothing is emailed in the demo.
  */
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { playAdminSound } from "@/lib/admin/sound";
 import { useEffect, useState } from "react";
@@ -56,10 +57,6 @@ const TAG: Record<InvitationKind, string> = {
   internal: "bg-[rgba(120,140,255,.16)] text-[#3a4bc4] [html[data-admin-theme=dark]_&]:text-[#a9b6ff]",
   staff: "bg-[rgba(227,179,65,.18)] text-[#8a6510] [html[data-admin-theme=dark]_&]:text-[#f0c766]",
 };
-function initials(v: string): string {
-  const parts = v.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
-}
 
 export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; onNotice: (n: { kind: "ok" | "error"; text: string }) => void }) {
   const liveMode = teamAccessMode() === "live";
@@ -354,7 +351,7 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
                 return (
                   <section key={st} aria-label={`${title} invitations`} className="overflow-hidden rounded-[20px] border border-(--ap-line) bg-(--ap-surface)">
                     <h3 className="m-0 px-5 pt-3.5 pb-1.5 text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase">{title} · {rows.length}</h3>
-                    <ul className="m-0 list-none p-0">
+                    <ul className="ad-tlist m-0 list-none p-0">
                       {rows.map((i) => {
                         const who = i.name && i.name !== i.email ? i.name : i.email;
                         const soon = i.status === "pending" && i.expiresAt && Date.parse(i.expiresAt) - now < 2 * 86_400_000;
@@ -368,7 +365,7 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
                               aria-label={`Open the invitation to ${who}`}
                               className="group flex cursor-pointer items-center gap-4 px-5 py-3.5 hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ap-violet) max-[767px]:flex-wrap max-[767px]:gap-3 max-[767px]:px-4"
                             >
-                              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ap-tint) text-[14px] font-bold text-(--ap-violet)">{initials(who)}</span>
+                              <AdminAvatar name={who} size={40} />
                               <div className="min-w-0 flex-1 leading-tight">
                                 <span className="flex min-w-0 items-center gap-2">
                                   <b className="truncate text-[16px]" title={i.email}>{who}</b>

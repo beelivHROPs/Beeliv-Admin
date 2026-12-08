@@ -13,17 +13,22 @@ export function avatarSlot(name: string): number {
   return h % AVATAR_SLOTS;
 }
 
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
+/** Face colours for the no-photo avatar, by slot (same as the approved boards; slot 0 follows the app's own face colour). */
+const FACE = ["var(--admin-face, #c0678d)", "#8a7ab5", "#5fa58a", "#d08a5b", "#5b8fd0", "#b36bb0"];
+
+/** No photo yet (lead 2026-12-08, approved boards): a white head-and-shoulders silhouette on the person's colour, never initials. */
+function Silhouette() {
+  return (
+    <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <circle cx="20" cy="16" r="7" fill="#fff" opacity=".95" />
+      <path d="M6 40c1.5-8.5 7-12.5 14-12.5S32.5 31.5 34 40z" fill="#fff" opacity=".95" />
+    </svg>
+  );
 }
 
-/** Allowed type scale only (11-17px). */
-const fontFor = (size: number) => (size <= 32 ? 12 : size <= 44 ? 13 : size <= 56 ? 15 : 17);
-
 /**
- * Admin avatar: a photo when the backend supplies one, otherwise initials on a
- * soft tile. With `viewable`, clicking it opens the person's photo in a dialog
+ * Admin avatar: a photo when the backend supplies one, otherwise a white silhouette
+ * on the person's colour. With `viewable`, clicking it opens the person's photo in a dialog
  * (or "No profile photo"), same behaviour as the Client app's PersonPhoto. It
  * is a span, not a button, so it can sit inside row links and clickable rows:
  * the click is kept from reaching them. The signed-in user's own avatar in the
@@ -46,7 +51,7 @@ export function AdminAvatar({
   const [failed, setFailed] = useState<string | null>(null);
   const photoFor = useAdminStaffPhotos(!given && !!(personId || staffReference || placementId));
   const found = given || photoFor({ personId, reference: staffReference, placementId });
-  const photoUrl = found && found !== failed ? found : null; // a link that fails to load falls back to initials
+  const photoUrl = found && found !== failed ? found : null; // a link that fails to load falls back to the silhouette
   const face = photoUrl ? (
     <span aria-hidden="true" className={`inline-flex shrink-0 overflow-hidden rounded-full ${viewable ? "" : className}`} style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed storage links; the image optimiser would cache them past expiry */}
@@ -56,10 +61,10 @@ export function AdminAvatar({
     <span
       aria-hidden="true"
       data-av={avatarSlot(name)}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-(--ap-tint-2) font-bold text-(--ap-plum) ${viewable ? "" : className}`}
-      style={{ width: size, height: size, fontSize: fontFor(size) }}
+      className={`inline-flex shrink-0 overflow-hidden rounded-full ${viewable ? "" : className}`}
+      style={{ width: size, height: size, background: FACE[avatarSlot(name)] }}
     >
-      {initials(name)}
+      <Silhouette />
     </span>
   );
   if (!viewable) return face;
