@@ -11,7 +11,8 @@
 import { playAdminSound } from "@/lib/admin/sound";
 import { useId, useState } from "react";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
-import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { CancelButton, FIELD_LABEL, PrimaryButton } from "@/components/admin/offers/Sheet";
+import { InviteFrame } from "./InviteFrame";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { findDuplicates, inviteUser } from "@/lib/admin/team-access/hooks";
@@ -91,15 +92,19 @@ export function StaffWizard({ facets, prefill, onClose, onDone }: { facets: Team
 
   if (sent) {
     return (
-      <SheetFrame title="Staff record created" onClose={onClose} width={560} footer={null}>
+      <InviteFrame kind="staff" title="Staff record created" summary={{ kind: "person", name: sent.name, detail: sent.email }} onClose={onClose} width={560} footer={null}>
         <InviteLinkResult inv={sent} onClose={onClose} />
-      </SheetFrame>
+      </InviteFrame>
     );
   }
 
   return (
-    <SheetFrame
+    <InviteFrame
+      kind="staff"
       title={`Invite staff: ${STEPS[step]}`}
+      steps={STEPS}
+      step={step}
+      summary={step > 0 ? { kind: "person", name, detail: email } : null}
       description={<>Step {step + 1} of 2. This creates a minimal staff record and an invitation. The person confirms the rest themselves. Nothing is sent until you choose Send invitation.</>}
       onClose={onClose}
       busy={busy || checking}
@@ -232,6 +237,6 @@ export function StaffWizard({ facets, prefill, onClose, onDone }: { facets: Team
           {error}
         </p>
       ) : null}
-    </SheetFrame>
+    </InviteFrame>
   );
 }

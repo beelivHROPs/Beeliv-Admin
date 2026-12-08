@@ -10,7 +10,8 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ADMIN_THEME } from "@/components/admin/AdminShell";
 import { PhoneInput } from "@/components/applicant/form-fields";
-import { useIsClient } from "@/components/applicant/motion";
+import { useIsClient, useIsPhone } from "@/components/applicant/motion";
+import { InviteFrame } from "@/components/admin/team-access/InviteFrame";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { useDialogFocus } from "@/lib/a11y/useDialogFocus";
 import { loadPlacementChoices, type PlacementChoice } from "@/lib/admin/org-records/live";
@@ -22,18 +23,35 @@ import { emailTypoSuggestion, emailsMatch } from "@/lib/admin/team-access/email-
 const LABEL = "mt-4 block text-[13px] font-bold text-(--ap-ink-2)";
 const HINT = "mt-1.5 text-[13px] text-(--ap-muted)";
 
-function Shell({ title, description, busy, error, submitLabel, ready, onCancel, onSubmit, tone = "primary", children }: {
-  title: string; description?: string; busy: boolean; error: string | null; submitLabel: string; ready: boolean; onCancel: () => void; onSubmit: () => void; tone?: "primary" | "danger"; children: ReactNode;
+function Shell({ title, description, busy, error, submitLabel, ready, onCancel, onSubmit, tone = "primary", invitePage = false, children }: {
+  title: string; description?: string; busy: boolean; error: string | null; submitLabel: string; ready: boolean; onCancel: () => void; onSubmit: () => void; tone?: "primary" | "danger";
+  /** Desktop only: show the form as the approved "Invite staff" page (InviteFrame). Phones keep this sheet. */
+  invitePage?: boolean; children: ReactNode;
 }) {
   const isClient = useIsClient();
+  const phone = useIsPhone();
   const id = useId();
   const dialogRef = useDialogFocus<HTMLDivElement>(busy ? undefined : onCancel);
+  const asPage = invitePage && !phone;
   useEffect(() => {
+    if (asPage) return; // the invite page scrolls with the window
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
-  }, []);
+  }, [asPage]);
   if (!isClient) return null;
+  if (invitePage && !phone) {
+    return (
+      <InviteFrame kind="staff" title={title} description={description} busy={busy} onClose={onCancel} onSubmit={() => { if (ready && !busy) onSubmit(); }}
+        footer={<>
+          <button type="button" disabled={busy} onClick={onCancel} className="ap-btn ap-btn-s h-11 text-[15px] font-semibold">Cancel</button>
+          <button type="submit" disabled={!ready || busy} className="ap-btn ap-btn-p h-11 text-[15px] font-semibold text-white!">{busy ? "Saving..." : submitLabel}</button>
+        </>}>
+        {children}
+        {error ? <p role="alert" className="mt-3 text-[14px] font-semibold text-[#C8102E]">{error}</p> : null}
+      </InviteFrame>
+    );
+  }
   return createPortal(
     <div
       className={`${ADMIN_THEME} fixed inset-0 z-[130] flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
@@ -155,7 +173,7 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export function StaffSheet({ busy, error, onCancel, onSubmit, title = "Add staff member", submitLabel = "Add staff member", description = "A minimal record: who they are and where they work. The Staff ID is created for you. This does not give them access or send an email.", onUseExisting }: { busy: boolean; error: string | null; onCancel: () => void; onSubmit: (v: StaffFields) => void; title?: string; submitLabel?: string; description?: string; onUseExisting?: () => void }) {
+export function StaffSheet({ busy, error, onCancel, onSubmit, title = "Add staff member", submitLabel = "Add staff member", description = "A minimal record: who they are and where they work. The Staff ID is created for you. This does not give them access or send an email.", onUseExisting, invitePage = false }: { busy: boolean; error: string | null; onCancel: () => void; onSubmit: (v: StaffFields) => void; title?: string; submitLabel?: string; description?: string; onUseExisting?: () => void; /** Invite staff: desktop shows the approved invite page. */ invitePage?: boolean }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [confirmEmail, setConfirmEmail] = useState("");
@@ -181,7 +199,7 @@ export function StaffSheet({ busy, error, onCancel, onSubmit, title = "Add staff
   const ready = fullName.trim().length >= 2 && emailOk && confirmOk && canon !== null && !!clientId && !!outletId && !!role.trim() && /^\d{4}-\d{2}-\d{2}$/.test(startDate) && startDate <= today();
   return (
     <Shell
-      title={title} busy={busy} error={error ?? loadError} ready={ready && !loadError} submitLabel={submitLabel} onCancel={onCancel}
+      title={title} busy={busy} error={error ?? loadError} ready={ready && !loadError} submitLabel={submitLabel} onCancel={onCancel} invitePage={invitePage}
       description={description}
       onSubmit={() => onSubmit({ fullName, email, phone: canon ?? "", department: "", placement: { clientId, outletId, role, startDate } })}
     >

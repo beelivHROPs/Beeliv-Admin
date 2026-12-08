@@ -7,7 +7,7 @@ import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Eye, FileText, Image, LockKeyhole, LogOut, MapPin, Bell, Settings, UserRound, type LucideIcon } from "@/components/applicant/icons";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
-import { PageHeading } from "@/components/applicant/primitives";
+import { BoardHeading } from "@/components/admin/BoardHeading";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { scrollToSection } from "@/lib/applicant/settings";
 import { useAdminAccount } from "@/lib/admin/settings/hooks";
@@ -71,12 +71,11 @@ function SampleSettingsBody() {
     return () => io.disconnect();
   }, [ready, SECTIONS]);
 
-  const subtitle = "Manage your account, preferences and Admin workspace.";
   if (live.status === "loading") return <SettingsSkeleton />;
   if (!live.data) {
     return (
       <div>
-        <PageHeading title="Settings" subtitle={subtitle} />
+        <BoardHeading title="Settings" lead="Your account, security and how Beeliv contacts you." />
         <ErrorPanel title={live.status === "restricted" ? "Settings aren't available for this account" : "We couldn't load your settings"} retry={live.retry} />
       </div>
     );
@@ -99,7 +98,7 @@ function SampleSettingsBody() {
 
   return (
     <div>
-      <PageHeading title="Settings" subtitle={subtitle} />
+      <BoardHeading title="Settings" lead="Your account, security and how Beeliv contacts you." />
 
       <div className="sticky top-[72px] z-30 mb-4 hidden">
         <FilterDropdown

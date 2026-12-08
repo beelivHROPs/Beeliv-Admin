@@ -8,9 +8,10 @@
 import Link from "next/link";
 import { Disc } from "@/components/admin/overview/Disc";
 import { Restricted } from "@/components/admin/offers/parts";
-import { ArrowRight, Briefcase, CalendarCheck, Clock3, FileText, ShieldCheck, Users } from "@/components/applicant/icons";
+import { ArrowRight, Briefcase, CalendarCheck, ChevronRight, Clock3, FileText, ShieldCheck, Users } from "@/components/applicant/icons";
 import type { LucideIcon } from "@/components/applicant/icons";
-import { EmptyState, PageHeading } from "@/components/applicant/primitives";
+import { EmptyState } from "@/components/applicant/primitives";
+import { BoardHeading } from "@/components/admin/BoardHeading";
 import { BarChart3 } from "@/components/client/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useReportList } from "@/lib/admin/reports/hooks";
@@ -21,7 +22,8 @@ const ICON: Record<string, LucideIcon> = { vacancy: Briefcase, pipeline: Users, 
 
 export function ReportsHub() {
   const live = useReportList();
-  const heading = <PageHeading title="Reports" />;
+  const LEAD = "Pick a report to see the detail.";
+  const heading = <BoardHeading title="Reports" lead={LEAD} />;
   if (live.status === "error")
     return (
       <>
@@ -60,7 +62,23 @@ export function ReportsHub() {
   const later = live.data.filter((r) => r.group !== "recruitment");
   return (
     <div>
-      {heading}
+      <BoardHeading
+        title="Reports"
+        lead={LEAD}
+        right={
+          <Link href="/admin/reports/glance" className="ad-bbtn">
+            <BarChart3 className="size-4" aria-hidden="true" /> At a glance
+          </Link>
+        }
+      />
+      {/* Desktop board (DK_XReports): every report in one grid of tiles. Reports not built yet say "Later". */}
+      <div className="ad-rgrid hidden min-[768px]:grid">
+        {[...rec, ...later].map((r) => (
+          <Tile key={r.id} r={r} />
+        ))}
+      </div>
+      {/* Phones: unchanged. */}
+      <div className="min-[768px]:hidden">
       <Link href="/admin/reports/glance" className="ap-card ap-card-hover mb-6 flex items-center gap-4 rounded-2xl p-4.5">
         <Disc icon={BarChart3} tone="brand" />
         <div className="min-w-0 flex-1">
@@ -85,7 +103,30 @@ export function ReportsHub() {
           </div>
         </>
       ) : null}
+      </div>
     </div>
+  );
+}
+
+/** Desktop tile: icon square, title, one line, then the action row under a hairline. */
+function Tile({ r }: { r: ReportEntry }) {
+  const Icon = ICON[r.id] ?? BarChart3;
+  const open = r.availability === "available" && r.report;
+  const body = (
+    <>
+      <span className="ad-rtile-icon" aria-hidden="true"><Icon className="size-5" /></span>
+      <b className="ad-rtile-title">{r.title}</b>
+      <span className="ad-rtile-desc">{r.description}</span>
+      <span className="ad-rtile-foot">
+        {open ? "Open report" : "Later"}
+        {open ? <ChevronRight className="size-4" aria-hidden="true" /> : null}
+      </span>
+    </>
+  );
+  return open ? (
+    <Link href={reportHref(r.report!)} className="ad-rtile">{body}</Link>
+  ) : (
+    <div className="ad-rtile" data-later="" aria-disabled="true">{body}</div>
   );
 }
 

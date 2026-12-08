@@ -12,7 +12,8 @@ import { useId, useRef, useState } from "react";
 import { createClient, createOutlet } from "@/lib/admin/org-records/writes";
 import { orgErrorMessage } from "@/lib/admin/org-records/transport";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
-import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { CancelButton, FIELD_LABEL, PrimaryButton } from "@/components/admin/offers/Sheet";
+import { InviteFrame } from "./InviteFrame";
 import { Plus, Trash2 } from "@/components/applicant/icons";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { playAdminSound } from "@/lib/admin/sound";
@@ -131,15 +132,19 @@ export function ClientWizard({ facets, onClose, onDone, live = false, onUseExist
 
   if (sent) {
     return (
-      <SheetFrame title="Client invited" onClose={onClose} width={560} footer={null}>
+      <InviteFrame kind="client" title="Client invited" summary={{ kind: "business", name: bName, detail: `${typeName} · ${bCity}` }} onClose={onClose} width={560} footer={null}>
         <InviteLinkResult inv={sent} onClose={onClose} />
-      </SheetFrame>
+      </InviteFrame>
     );
   }
 
   return (
-    <SheetFrame
+    <InviteFrame
+      kind="client"
       title={`Invite client: ${STEP_TITLE[step]}`}
+      steps={STEP_TITLE}
+      step={step}
+      summary={step > 0 ? { kind: "business", name: bName, detail: [typeName, bCity, step > 1 ? (outlets.length === 1 ? "1 outlet" : `${outlets.length} outlets`) : ""].filter(Boolean).join(" · ") } : null}
       description={<>Step {step + 1} of 4. Beeliv creates the client and its outlets here; the client only sets personal items after opening the link.</>}
       onClose={onClose}
       busy={busy}
@@ -161,20 +166,30 @@ export function ClientWizard({ facets, onClose, onDone, live = false, onUseExist
     >
       {step === 0 ? (
         <>
-          <label htmlFor={`${uid}-bn`} className={FIELD_LABEL}>
-            Business name
-          </label>
-          <input id={`${uid}-bn`} className="ap-input mt-1.5" value={bName} maxLength={100} onChange={(e) => setBName(e.target.value)} />
-          <span className={FIELD_LABEL}>Business type</span>
-          <SelectMenu label="Business type" value={typeId} placeholder="Choose a type" onChange={setTypeId} options={types.map((t) => ({ value: t.id, label: t.name }))} className="mt-1.5" />
-          <label htmlFor={`${uid}-bc`} className={FIELD_LABEL}>
-            City
-          </label>
-          <input id={`${uid}-bc`} className="ap-input mt-1.5" value={bCity} maxLength={80} onChange={(e) => setBCity(e.target.value)} />
-          <label htmlFor={`${uid}-ba`} className={FIELD_LABEL}>
-            Head office address (optional)
-          </label>
-          <input id={`${uid}-ba`} className="ap-input mt-1.5" value={bAddr} maxLength={160} onChange={(e) => setBAddr(e.target.value)} />
+          <div className="grid grid-cols-1 gap-x-4 min-[768px]:grid-cols-2">
+            <div>
+              <label htmlFor={`${uid}-bn`} className={FIELD_LABEL}>
+                Business name
+              </label>
+              <input id={`${uid}-bn`} className="ap-input mt-1.5" value={bName} maxLength={100} onChange={(e) => setBName(e.target.value)} />
+            </div>
+            <div>
+              <span className={FIELD_LABEL}>Business type</span>
+              <SelectMenu label="Business type" value={typeId} placeholder="Choose a type" onChange={setTypeId} options={types.map((t) => ({ value: t.id, label: t.name }))} className="mt-1.5" />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-bc`} className={FIELD_LABEL}>
+                City
+              </label>
+              <input id={`${uid}-bc`} className="ap-input mt-1.5" value={bCity} maxLength={80} onChange={(e) => setBCity(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-ba`} className={FIELD_LABEL}>
+                Head office address (optional)
+              </label>
+              <input id={`${uid}-ba`} className="ap-input mt-1.5" value={bAddr} maxLength={160} onChange={(e) => setBAddr(e.target.value)} />
+            </div>
+          </div>
           {onUseExisting ? (
             <button type="button" onClick={onUseExisting} className="mt-4 text-[14px] font-semibold text-(--ap-violet) underline underline-offset-4">
               Business already added? Invite someone to it instead
@@ -239,7 +254,7 @@ export function ClientWizard({ facets, onClose, onDone, live = false, onUseExist
           {live && facets.accessLevels.length <= 1 ? null : <span className={FIELD_LABEL}>Access level</span>}
           {live && facets.accessLevels.length <= 1 ? null : <SelectMenu label="Access level" value={levelId} placeholder="Choose an access level" onChange={setLevelId} options={facets.accessLevels.map((l) => ({ value: l.id, label: l.name }))} className="mt-1.5" />}
           <span className={FIELD_LABEL}>Outlets this person can see</span>
-          <div className="mt-1.5 flex flex-col gap-2">
+          <div className="mt-1.5 flex flex-col gap-2 min-[768px]:grid min-[768px]:grid-cols-2">
             {outlets.map((o, i) => (
               <Checkbox key={i} id={`${uid}-a${i}`} checked={access.includes(i)} onChange={() => setAccess(access.includes(i) ? access.filter((x) => x !== i) : [...access, i])}>
                 {o.name || `Outlet ${i + 1}`}
@@ -297,6 +312,6 @@ export function ClientWizard({ facets, onClose, onDone, live = false, onUseExist
           ) : null}
         </div>
       ) : null}
-    </SheetFrame>
+    </InviteFrame>
   );
 }

@@ -31,7 +31,8 @@ import { ACCOUNT_LABEL, ACCOUNT_ORDER, INVITATIONS_HREF, lastActiveText, statusL
 import { Restricted } from "@/components/admin/offers/parts";
 import { explainCaught } from "@/lib/shared/error-messages";
 
-const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1fr)_40px]";
+/** Desktop board DK_XTeam: name | role pill | scope | status | last active | menu. */
+const COLS = "grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,.9fr)_minmax(0,1.3fr)_40px]";
 
 const COPY: Record<AccessList, { what: string; roleHead: string; scopeHead: string; search: string; facetLabel: string; emptyTitle: string; emptyText: string; icon: typeof ShieldCheck }> = {
   internal: { what: "internal users", roleHead: "Role", scopeHead: "Client and outlet scope", search: "Search name, email or role", facetLabel: "All roles", emptyTitle: "No internal users yet", emptyText: "Invite your first internal user. The first Head of Operations is created at deployment.", icon: ShieldCheck },
@@ -167,8 +168,23 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
 
   const shown = page.rows.slice(0, limit);
   const refreshing = live.status === "loading";
+  const counts = page.statusCounts;
   return (
     <div>
+      {/* Desktop board: three quiet counts (real numbers from the same list). Phones unchanged. */}
+      <div className="ad-bstats hidden grid-cols-3 min-[768px]:grid">
+        {([
+          ["active", "Can sign in"],
+          ["invited", "Waiting to finish setup"],
+          ["suspended", "No access"],
+        ] as const).map(([st, line]) => (
+          <div key={st} className="ad-bstat">
+            <span>{ACCOUNT_LABEL[st]}</span>
+            <b>{counts[st] ?? 0}</b>
+            <small>{line}</small>
+          </div>
+        ))}
+      </div>
       <ListCard flat title={copy.what.charAt(0).toUpperCase() + copy.what.slice(1)} summary={`${page.total} ${page.total === 1 ? "person" : "people"}${narrowed ? " match your filters" : ""}`}>
       <ListToolbar
         tabsLabel={`Filter ${copy.what} by status`}
@@ -205,21 +221,27 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
           <>
             <div role="table" aria-label={copy.what} className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[860px]:block`}>
               <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW}`}>
-                <span role="columnheader" className={TH}>Name</span>
-                <span role="columnheader" className={TH}>{copy.roleHead} / {copy.scopeHead}</span>
+                <span role="columnheader" className={TH}>{list === "internal" ? "Team member" : "Name"}</span>
+                <span role="columnheader" className={TH}>{copy.roleHead}</span>
+                <span role="columnheader" className={TH}>{copy.scopeHead}</span>
                 <span role="columnheader" className={TH}>Status</span>
+                <span role="columnheader" className={TH}>Last active</span>
                 <span role="columnheader" className="sr-only">Actions</span>
               </div>
               {shown.map((r) => (
                 <div key={r.id} role="row" onClick={rowOpenClick(() => setDetailsFor(r.id))} className={`grid ${COLS} cursor-pointer items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
                   <div role="cell" className="min-w-0"><Who r={r} onOpen={() => setDetailsFor(r.id)} /></div>
-                  <div role="cell" className="min-w-0 leading-tight">
-                    <span className="block truncate text-[14px] text-(--ap-ink-2)" title={r.roleLabel}>{r.roleLabel}</span>
-                    <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.scopeLabel}>{r.scopeLabel}</span>
+                  <div role="cell" className="min-w-0">
+                    <span className="ad-rolepill" title={r.roleLabel}><span>{r.roleLabel}</span></span>
+                  </div>
+                  <div role="cell" className="min-w-0">
+                    <span className="block truncate text-[14px] text-(--ap-ink-2)" title={r.scopeLabel}>{r.scopeLabel}</span>
                   </div>
                   <div role="cell" className="min-w-0">
                     <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
-                    <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{lastActiveText(r)}</span>
+                  </div>
+                  <div role="cell" className="min-w-0">
+                    <span className="block truncate text-[13.5px] text-(--ap-muted)" title={lastActiveText(r)}>{lastActiveText(r)}</span>
                   </div>
                   <div role="cell">{menuFor(r)}</div>
                 </div>
