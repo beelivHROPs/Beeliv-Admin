@@ -10,6 +10,7 @@
  * FilterSelect + FILTER_ROW (Client records-filters), FilterTabs, EmptyState,
  * PageHeading, ClientPageSkeleton / ClientPageError.
  */
+import { useIsPhone } from "@/components/applicant/motion";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { PhoneHero } from "@/components/admin/PhoneHero";
@@ -30,6 +31,7 @@ import { ANY, AdminState, STAFF_STATUS_OPTIONS, staffHref, useUrlParams, withAny
 export function StaffDirectory() {
   const url = useUrlParams();
   const deskScope = useDeskScope();
+  const phone = useIsPhone();
   const status = url.get("status") as "" | StaffStatus;
   const sort = STAFF_SORTS.some((o) => o.value === url.get("sort")) ? url.get("sort") : "name";
   const batch = useBatch([url.get("q"), url.get("client"), url.get("outlet"), url.get("dept"), url.get("role"), url.get("status"), sort].join("|"));
@@ -96,11 +98,17 @@ export function StaffDirectory() {
           <section aria-label="Staff" data-search-scope className="ap-card min-w-0 rounded-[20px] p-4.5 max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none">
             <div className="contents max-[767px]:mb-4 max-[767px]:block">
             <SearchBar
+        inline={phone ? undefined : deskScope ?? (
+              <DeskPills className="m-0! py-0!"
+                label="Staff by status"
+                pills={STAFF_STATUS_OPTIONS.map((o) => ({ key: o.key || "all", label: o.label, count: page.statusCounts[o.key || "all"], active: (query.status || "") === o.key, onClick: () => url.set({ status: o.key || undefined }) }))}
+              />
+            )}
               className="mb-3 max-[767px]:mb-0"
               search={{ value: searchText, onChange: onSearch, label: "Search staff", placeholder: "Search name, role or department" }}
               settleKey={appliedChips.map((c) => c.text).join("|")}
               filterSlot={
-              <FiltersButton active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
+              <FiltersButton triggerLabel={phone ? undefined : "Filter"} triggerClassName={phone ? undefined : "ad-lbar-fbtn relative"} active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
                 {({ sheet }) => (
                   <>
                     {statusDef ? (
@@ -125,12 +133,6 @@ export function StaffDirectory() {
             <div className="mt-3.5 min-[768px]:hidden">
               <PhoneHero hero="Your workforce" figure={page.statusCounts.all} unit="team members" side={{ value: page.statusCounts.active ?? 0, label: "active" }} />
             </div>
-            {deskScope ?? (
-              <DeskPills
-                label="Staff by status"
-                pills={STAFF_STATUS_OPTIONS.map((o) => ({ key: o.key || "all", label: o.label, count: page.statusCounts[o.key || "all"], active: (query.status || "") === o.key, onClick: () => url.set({ status: o.key || undefined }) }))}
-              />
-            )}
             <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
             </div>
           <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`} aria-busy={live.status === "loading"}>

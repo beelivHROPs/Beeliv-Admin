@@ -154,7 +154,10 @@ export function SearchBar({
   className = "mb-3",
   pill = false,
   live = false,
+  inline,
 }: {
+  /** Desktop: the status pills, on the SAME line as the search (Admin board layout: search | pills | Filter). Implies live search. */
+  inline?: ReactNode;
   /** Desktop: search applies as you type (short pause), no Find button needed. Used by the Admin one-line list bar. */
   live?: boolean;
   /** Desktop: the approved Jobs search bar (one rounded bar: search | Filter | Find). Phones are unchanged. */
@@ -174,10 +177,10 @@ export function SearchBar({
   const s = useSettledSearch({ value: search.value, onChange: search.onChange, settleKey });
   const { draft, submit } = s;
   useEffect(() => {
-    if (!live || phone || draft === search.value) return;
+    if (!(live || inline) || phone || draft === search.value) return;
     const t = window.setTimeout(submit, 300);
     return () => window.clearTimeout(t);
-  }, [live, phone, draft, search.value, submit]);
+  }, [live, inline, phone, draft, search.value, submit]);
   return (
     <div className={className} data-search-busy={s.busy ? "true" : undefined} data-search-after={hideAfter ? "" : undefined}>
       {phone ? (
@@ -189,15 +192,16 @@ export function SearchBar({
             e.preventDefault();
             s.submit();
           }}
-          className={pill ? "ad-sbar" : "flex items-center gap-2"}
+          className={inline ? "ad-lbar" : pill ? "ad-sbar" : "flex items-center gap-2"}
         >
-          <div className="min-w-0 flex-1">
+          <div className={inline ? "ad-lbar-search" : "min-w-0 flex-1"}>
             <SearchField value={s.draft} onChange={s.setDraft} onClear={s.clear} label={search.label} placeholder={search.placeholder} />
           </div>
           {/* Desktop (lead 2026-11-25): the visible "Searching" spinner sits in the middle of the list area (search-card.css); this is the screen-reader announcement. */}
           {s.busy ? <span role="status" aria-live="polite" className="sr-only">Searching</span> : null}
+          {inline ? <div className="ad-lbar-pills">{inline}</div> : null}
           {filter ? <FunnelButton count={filter.count} onClick={filter.onClick} /> : filterSlot}
-          {pill ? (
+          {pill && !inline ? (
             <button type="submit" className="ad-sbar-find">
               Find
             </button>
