@@ -1650,3 +1650,46 @@ html[data-admin-theme="dark"] .ad-jobs {
   }
   [data-flat] .ad-tcard [role="row"] { padding-inline: 18px; }
 }
+
+/* ---- Jobs, desktop/tablet (lead 2026-12-08, approved "Jobs" board) ----
+   ONE line: search (live) | status pills | All locations | Filter. No Find, no "Quick:", no results/sort bar
+   (sort lives in the Filter panel). Phones keep the existing bar. */
+@media (min-width: 768px) {
+  .ad-jobs > section[aria-label="Jobs"] { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .ad-jobs-sbar { display: contents; }
+  .ad-jobs-q { order: 1; flex: 0 1 280px; min-width: 200px; height: 42px; border: 1px solid var(--ap-line); border-radius: 999px; background: var(--ap-surface); padding: 0 14px; }
+  .ad-jobs-q input { font-size: 14px; }
+  .ad-jobs-quick { order: 2; flex: 1 1 0; min-width: 0; margin: 0; flex-wrap: nowrap; scrollbar-width: none; }
+  .ad-jobs-quick::-webkit-scrollbar { display: none; }
+  .ad-jobs-quick small { display: none; }
+  .ad-jobs-qc { height: 34px; flex-shrink: 0; }
+  .ad-jobs-loc { order: 3; height: 38px; padding: 0 12px; border: 1px solid var(--ap-line); border-radius: 999px; background: var(--ap-surface); }
+  .ad-jobs-loc button { font-size: 13.5px; font-weight: 700; }
+  .ad-jobs-actions { order: 4; }
+  .ad-jobs-find { display: none; }
+  .ad-jobs-fbtn { height: 38px; padding: 0 16px; border: 1px solid var(--ap-line); background: var(--ap-surface); color: var(--ap-ink-2); font-size: 13.5px; }
+  .ad-jobs-fbtn:hover, .ad-jobs-fbtn[data-open] { background: var(--ap-surface); border-color: var(--ap-violet); color: var(--ap-violet); }
+  .ad-jobs > section[aria-label="Jobs"] > :not(.ad-jobs-sbar):not(.ad-jobs-quick) { order: 5; flex-basis: 100%; }
+  .ad-jobs-resbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+}
+
+/* Jobs card, desktop/tablet (approved "Jobs" board): shorter photo, pay and closing date on one line, the hiring
+   funnel as three tiles (the stage that needs action is the pink one), no extra pill or corner arrow: the whole card opens the job. */
+@media (min-width: 768px) {
+  .ad-job-photo { height: 150px !important; min-height: 0 !important; aspect-ratio: auto !important; }
+  .ad-job-face { -webkit-mask: none !important; mask: none !important; }
+  .ad-job-body { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; row-gap: 12px; padding: 16px !important; }
+  .ad-job-pay { margin: 0 !important; font-size: 15px !important; }
+  .ad-job-date { margin: 0 !important; font-size: 12.5px !important; color: var(--ap-muted) !important; text-align: right; }
+  .ad-job-todo { grid-column: 1 / -1; }
+  .ad-job-track { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 !important; padding: 0 !important; }
+  .ad-job-track::before, .ad-job-track::after, .ad-job-stop::before, .ad-job-stop::after { display: none !important; }
+  .ad-job-stop a { display: flex !important; flex-direction: column; align-items: flex-start !important; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--ap-tint-soft); text-align: left; }
+  .ad-job-n { width: auto !important; height: auto !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 18px !important; font-weight: 800; color: var(--ap-ink) !important; }
+  .ad-job-l { font-size: 12.5px !important; font-weight: 600 !important; color: var(--ap-muted) !important; }
+  .ad-job-stop[data-state="hot"] a { background: color-mix(in srgb, var(--admin-primary, #8b2252) 10%, var(--ap-surface)); }
+  .ad-job-stop[data-state="hot"] .ad-job-n, .ad-job-stop[data-state="hot"] .ad-job-l { color: var(--admin-primary, #8b2252) !important; }
+  .ad-job-todo:not(:has(.ad-job-quiet)) { display: none; }
+  .ad-job-badge { display: none !important; }
+  .ad-job-per { display: none; }
+}
