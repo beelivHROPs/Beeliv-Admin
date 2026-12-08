@@ -13,13 +13,14 @@
  * -> role -> client / outlet scope -> RLS) and arrives with the backend.
  */
 import { isAppAuthPath } from "@/lib/auth/portals";
+import { HiringTabs } from "@/components/admin/HiringTabs";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { setAdminDark, useAdminDark } from "@/lib/admin/theme";
@@ -237,6 +238,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
           <main id="applicant-view" tabIndex={-1} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
             <PilotNotice />
+            <Suspense fallback={null}>
+              <HiringTabs canOpen={(href) => canOpenRoute(navRole, href)} />
+            </Suspense>
             <RouteGuard pathname={pathname} role={access}>
               {children}
             </RouteGuard>
@@ -333,7 +337,7 @@ function ModeSwitcher({ compact }: { compact?: boolean }) {
 /* Sidebar                                                             */
 /* ------------------------------------------------------------------ */
 
-const NAV_ITEM = "ad-item ap-navitem relative flex min-h-[42px] items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 [@media(max-height:760px)_and_(min-width:1101px)]:min-h-[38px]";
+const NAV_ITEM = "ad-item ap-navitem relative flex min-h-[36px] items-center gap-3 rounded-xl border border-transparent px-3 py-1 [@media(max-height:760px)_and_(min-width:1101px)]:min-h-[32px]";
 
 const NAV_OPEN_KEY = "bv-admin-nav-open";
 
@@ -424,7 +428,7 @@ function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathn
           <div key={group.label ?? group.items[0].href} className="flex flex-col gap-0.5">
             {group.label && group.quiet ? (
               <>
-                <span className="admin-side-label ad-rail-hide mt-3 mb-1 px-3 py-1 text-[11px] opacity-80">{group.label}</span>
+                <span className="admin-side-label ad-rail-hide mt-2.5 mb-0.5 px-3 text-[11px] opacity-80">{group.label}</span>
                 <hr className="ad-rail-show mx-1 my-2 border-0 border-t border-white/12" />
               </>
             ) : group.label ? (
@@ -452,8 +456,8 @@ function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathn
               const active = isNavActive(pathname, item.href);
               const Icon = item.icon;
               const count = item.countKey ? counts[item.countKey] : 0;
-              const showSection = !!group.label && !!item.section;
-              if (item.children?.length) {
+              const showSection = !!group.label && !group.quiet && !!item.section;
+              if (item.children?.length && !item.flat) {
                 return (
                   <Fragment key={item.href}>
                     {showSection ? <span className="admin-side-label ad-rail-hide mt-2 px-3 text-[11px] opacity-80">{item.section}</span> : null}
