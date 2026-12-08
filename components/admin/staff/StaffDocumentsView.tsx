@@ -90,7 +90,7 @@ function PreviewStaffDocumentsView() {
                     />
                   </div>
                 ) : (
-                  <ul className="m-0 list-none p-0">
+                  <ul className="ad-tlist m-0 list-none p-0">
                     {rows.map((d) => (
                       <DocItem key={d.id} d={d} />
                     ))}

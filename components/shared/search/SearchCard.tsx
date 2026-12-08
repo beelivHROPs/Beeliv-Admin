@@ -15,7 +15,7 @@
  * To hide the stale results while searching, give the list's wrapper `data-search-scope`
  * (rule in search-card.css). Without it the spinner still shows, the list just stays visible.
  */
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Check, Funnel, Search, X } from "@/components/applicant/icons";
 import { useIsPhone } from "@/components/applicant/motion";
 import { SearchField } from "@/components/client/records-filters";
@@ -153,7 +153,10 @@ export function SearchBar({
   hideAfter = false,
   className = "mb-3",
   pill = false,
+  live = false,
 }: {
+  /** Desktop: search applies as you type (short pause), no Find button needed. Used by the Admin one-line list bar. */
+  live?: boolean;
   /** Desktop: the approved Jobs search bar (one rounded bar: search | Filter | Find). Phones are unchanged. */
   pill?: boolean;
   search: { value: string; onChange: (v: string) => void; label: string; placeholder: string };
@@ -169,6 +172,12 @@ export function SearchBar({
 }) {
   const phone = useIsPhone();
   const s = useSettledSearch({ value: search.value, onChange: search.onChange, settleKey });
+  const { draft, submit } = s;
+  useEffect(() => {
+    if (!live || phone || draft === search.value) return;
+    const t = window.setTimeout(submit, 300);
+    return () => window.clearTimeout(t);
+  }, [live, phone, draft, search.value, submit]);
   return (
     <div className={className} data-search-busy={s.busy ? "true" : undefined} data-search-after={hideAfter ? "" : undefined}>
       {phone ? (

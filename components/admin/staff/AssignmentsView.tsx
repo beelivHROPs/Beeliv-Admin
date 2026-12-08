@@ -146,7 +146,7 @@ export function AssignmentsView() {
                     />
                   </div>
                 ) : (
-                  <ul className="m-0 flex list-none flex-col p-0">
+                  <ul className="ad-tlist m-0 flex list-none flex-col p-0">
                     {sorted.slice(0, batch.limit).map((r) => (
                       <Row key={r.staffId} r={r} onReassign={() => setSheetFor(r.staffId)} onView={() => setDetailsFor(r.staffId)} />
                     ))}

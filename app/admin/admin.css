@@ -1616,3 +1616,37 @@ html[data-admin-theme="dark"] .ad-jobs {
   .ad-quick > button[aria-pressed="true"] { background: var(--admin-primary, #8b2252); border-color: var(--admin-primary, #8b2252); color: #fff; background-image: none; }
   .ad-quick > button[aria-pressed="true"] > span { color: rgba(255, 255, 255, 0.78); }
 }
+
+/* ---- Admin list, desktop/tablet (lead 2026-12-08, approved board "Warnings" etc.) ----
+   ONE line: search (applies as you type) | status pills | Filter. Then the table in its own white card
+   with a tinted header band. Phones untouched. Hooks: .ad-lbar (SearchFilterBar), .ad-tcard (TABLE_CARD),
+   .ad-tlist (CARD_LIST), [data-flat] (ListCard main list). */
+@media (min-width: 768px) {
+  .ad-lbar { display: flex; align-items: center; gap: 10px; }
+  .ad-lbar-search { flex: 0 1 300px; min-width: 200px; }
+  .ad-lbar-search .ap-input { height: 42px; border-radius: 999px; border: 1px solid var(--ap-line); background: var(--ap-surface); font-size: 14px; }
+  .ad-lbar-pills { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .ad-lbar-pills::-webkit-scrollbar { display: none; }
+  .ad-lbar-pills .ad-quick { margin: 0; padding: 0; flex-wrap: nowrap; }
+  .ad-lbar-pills .ad-quick > button { height: 34px; flex-shrink: 0; }
+  .ad-lbar-fbtn {
+    display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; flex-shrink: 0; margin-left: auto;
+    border-radius: 999px; border: 1px solid var(--ap-line); background: var(--ap-surface); color: var(--ap-ink-2); font-weight: 700; font-size: 13.5px;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .ad-lbar-fbtn:hover, .ad-lbar-fbtn[data-open] { border-color: var(--ap-violet); color: var(--ap-violet); }
+  .ad-lbar-fbtn:focus-visible { outline: 2px solid var(--ap-violet); outline-offset: 2px; }
+
+  /* The main list's table / row list is its own white card. */
+  [data-flat] .ad-tcard,
+  [data-flat] .ad-tlist {
+    background: var(--ap-surface); border: 1px solid var(--ap-line); border-radius: 20px; overflow: clip;
+    box-shadow: 0 1px 2px rgba(40, 10, 25, 0.04);
+  }
+  [data-flat] .ad-tlist { padding: 0 16px; }
+  [data-flat] .ad-tcard > [role="rowgroup"]:first-child,
+  [data-flat] .ad-tcard > [role="row"]:first-child {
+    background: var(--ap-tint-soft); padding-top: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ap-line-2);
+  }
+  [data-flat] .ad-tcard [role="row"] { padding-inline: 18px; }
+}
