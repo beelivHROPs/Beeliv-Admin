@@ -20,7 +20,8 @@ import { LiveStaffInvite } from "./LiveStaffInvite";
 import { playAdminSound } from "@/lib/admin/sound";
 import { useId, useState } from "react";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
-import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { CancelButton, FIELD_LABEL, PrimaryButton } from "@/components/admin/offers/Sheet";
+import { InviteFrame } from "./InviteFrame";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { inviteUser, useTeamFacets } from "@/lib/admin/team-access/hooks";
@@ -63,7 +64,8 @@ function InviteChoices({ kind, prefill, onClose, onDone }: InviteSheetProps) {
     return <ClientWizard facets={facets} onClose={onClose} onDone={onDone} live={liveMode} onUseExisting={liveMode ? () => setExistingClient(true) : undefined} />;
   if (kind === "staff" && facets) return <StaffWizard facets={facets} prefill={prefill} onClose={onClose} onDone={onDone} />;
   return (
-    <SheetFrame
+    <InviteFrame
+      kind={kind}
       title={INVITE_TITLE[kind]}
       description={liveMode && kind === "client" ? "Invite a contact to an existing client and its selected outlets. The person completes their own account setup." : INTRO[kind]}
       onClose={onClose}
@@ -75,7 +77,7 @@ function InviteChoices({ kind, prefill, onClose, onDone }: InviteSheetProps) {
       }
     >
       {choices.status === "error" || choices.status === "restricted" ? <div role="alert" className="mt-4"><p>We could not load the invitation choices.</p><button type="button" className="ap-btn ap-btn-s mt-3" onClick={choices.retry}>Try again</button></div> : facets ? <InviteForm key={kind} kind={kind} prefill={prefill} facets={facets} onClose={onClose} onDone={onDone} /> : <div role="status" aria-busy="true" aria-label="Loading" className="ap-shimmer mt-4 h-40 rounded-xl" />}
-    </SheetFrame>
+    </InviteFrame>
   );
 }
 
@@ -157,15 +159,21 @@ function InviteForm({ kind, prefill, facets, onClose, onDone }: { kind: Invitati
 
       {kind === "internal" ? (
         <>
-          <span className={FIELD_LABEL}>Role</span>
-          <SelectMenu label="Role" value={roleId} placeholder="Choose a role" onChange={(value) => { setRoleId(value); if (liveMode && value !== "hr_manager") setAllClients(false); }} options={facets.roles.filter((r) => !facets.invitableRoleIds || facets.invitableRoleIds.includes(r.id)).map((r) => ({ value: r.id, label: r.name }))} className="mt-1.5" />
-          <label htmlFor={`${uid}-jt`} className={FIELD_LABEL}>
-            Job title (optional)
-          </label>
-          <input id={`${uid}-jt`} className="ap-input mt-1.5" value={jobTitle} maxLength={JOB_TITLE_MAX} placeholder="e.g. Senior Recruiter" aria-describedby={`${uid}-jt-h`} onChange={(e) => setJobTitle(e.target.value)} />
+          <div className="grid grid-cols-1 gap-x-4 min-[768px]:grid-cols-2">
+            <div>
+              <span className={FIELD_LABEL}>Role</span>
+              <SelectMenu label="Role" value={roleId} placeholder="Choose a role" onChange={(value) => { setRoleId(value); if (liveMode && value !== "hr_manager") setAllClients(false); }} options={facets.roles.filter((r) => !facets.invitableRoleIds || facets.invitableRoleIds.includes(r.id)).map((r) => ({ value: r.id, label: r.name }))} className="mt-1.5" />
+            </div>
+            <div>
+              <label htmlFor={`${uid}-jt`} className={FIELD_LABEL}>
+                Job title (optional)
+              </label>
+              <input id={`${uid}-jt`} className="ap-input mt-1.5" value={jobTitle} maxLength={JOB_TITLE_MAX} placeholder="e.g. Senior Recruiter" aria-describedby={`${uid}-jt-h`} onChange={(e) => setJobTitle(e.target.value)} />
+            </div>
+          </div>
           <p id={`${uid}-jt-h`} className="mt-1 text-[13px] text-(--ap-muted)">Shown on the team list only. It does not change what the person can do; the role above does.</p>
           <span className={FIELD_LABEL}>Client and outlet scope</span>
-          <div className="mt-1.5 flex flex-col gap-2">
+          <div className="mt-1.5 flex flex-col gap-2 min-[768px]:grid min-[768px]:grid-cols-2">
             {!liveMode || roleId === "hr_manager" ? <Checkbox id={`${uid}-all`} checked={allClients} onChange={setAllClients}>
               All clients and outlets (Beeliv-wide)
             </Checkbox> : null}

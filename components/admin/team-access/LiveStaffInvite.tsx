@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { StaffSheet } from "@/components/admin/org-records/OrgSheets";
-import { CancelButton, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { CancelButton, PrimaryButton } from "@/components/admin/offers/Sheet";
+import { InviteFrame } from "./InviteFrame";
 import { createStaff, type StaffFields } from "@/lib/admin/org-records/writes";
 import { orgErrorMessage } from "@/lib/admin/org-records/transport";
 import { orgRecordsWritesAvailable } from "@/lib/admin/org-records/mode";
@@ -41,13 +42,13 @@ export function LiveStaffInvite({ prefill, onClose, onDone }: { prefill?: Invite
     } finally { working.current = false; setBusy(false); }
   }
 
-  if (invitation) return <SheetFrame title="Staff invitation" onClose={onClose} footer={null}><InviteLinkResult inv={invitation} onClose={onClose} /></SheetFrame>;
-  if (saved) return <SheetFrame title="Finish staff invitation" description={`The staff record for ${saved.fullName} is saved. Only the invitation remains.`} busy={busy} onClose={onClose}
+  if (invitation) return <InviteFrame kind="staff" title="Staff invitation" summary={{ kind: "person", name: invitation.name, detail: invitation.email }} onClose={onClose} footer={null}><InviteLinkResult inv={invitation} onClose={onClose} /></InviteFrame>;
+  if (saved) return <InviteFrame kind="staff" title="Finish staff invitation" summary={{ kind: "person", name: saved.fullName, detail: saved.email }} description={`The staff record for ${saved.fullName} is saved. Only the invitation remains.`} busy={busy} onClose={onClose}
     footer={<><CancelButton onClick={onClose} disabled={busy} /><PrimaryButton onClick={() => void submit(saved)} disabled={busy}>{busy ? "Working..." : "Retry invitation"}</PrimaryButton></>}>
     {error ? <p role="alert" className="mt-4 text-sm text-(--ap-rose)">{error}</p> : null}
-  </SheetFrame>;
+  </InviteFrame>;
   if (existing || !canCreate) return <ExistingStaffInvite prefill={prefill} onClose={onClose} onDone={onDone} />;
   return <StaffSheet title="Invite staff" submitLabel={busy ? "Working..." : "Create invitation"}
     description="Enter the person's details and where they work. Next, send their invitation by email or create an access link. They set up their own account."
-    busy={busy} error={error} onCancel={onClose} onSubmit={(fields) => void submit(fields)} onUseExisting={() => setExisting(true)} />;
+    busy={busy} error={error} onCancel={onClose} onSubmit={(fields) => void submit(fields)} onUseExisting={() => setExisting(true)} invitePage />;
 }

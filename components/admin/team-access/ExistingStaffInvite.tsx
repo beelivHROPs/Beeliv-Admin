@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import { useEffect, useId, useState } from "react";
-import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { CancelButton, FIELD_LABEL, PrimaryButton } from "@/components/admin/offers/Sheet";
+import { InviteFrame } from "./InviteFrame";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { orgCall } from "@/lib/admin/org-records/transport";
 import { inviteUser } from "@/lib/admin/team-access/hooks";
@@ -57,7 +58,7 @@ export function ExistingStaffInvite({ prefill, onClose, onDone }: { prefill?: In
       setError(explainCaught(e, "We could not confirm the invitation. Check Invitations before trying again.", "invite"));
     } finally { setBusy(false); }
   }
-  return <SheetFrame title="Invite existing staff" description="Choose an existing Staff record. The invitation uses its saved email and current placement." onClose={onClose} busy={busy} width={560} footer={invitation ? null : <><CancelButton onClick={onClose} disabled={busy} /><PrimaryButton onClick={create} disabled={!ready}>{busy ? "Working..." : "Create invitation"}</PrimaryButton></>}>
+  return <InviteFrame kind="staff" title="Invite existing staff" summary={person?.id === personId ? { kind: "person", name: person.name, detail: person.email } : null} description="Choose an existing Staff record. The invitation uses its saved email and current placement." onClose={onClose} busy={busy} width={560} footer={invitation ? null : <><CancelButton onClick={onClose} disabled={busy} /><PrimaryButton onClick={create} disabled={!ready}>{busy ? "Working..." : "Create invitation"}</PrimaryButton></>}>
     {invitation ? <InviteLinkResult inv={invitation} onClose={onClose} /> : <>
       <form className="mt-4 flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); setLoading(true); setError(null); setRecords(null); setQuery({ search: search.trim(), page: 1, attempt: query.attempt + 1 }); }}>
         <div className="min-w-0 flex-1"><label htmlFor={uid} className={FIELD_LABEL}>Search Staff Directory</label><input id={uid} className="ap-input mt-1.5" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={80} /></div>
@@ -77,7 +78,7 @@ export function ExistingStaffInvite({ prefill, onClose, onDone }: { prefill?: In
       <p className="mt-4 text-sm text-(--ap-muted)">Expiry is set automatically. Nothing is sent until you choose email delivery or create an access link.</p>
       {error ? <p role="alert" className="mt-3 text-sm text-(--ap-rose)">{error}</p> : null}
     </>}
-  </SheetFrame>;
+  </InviteFrame>;
 }
 
 
