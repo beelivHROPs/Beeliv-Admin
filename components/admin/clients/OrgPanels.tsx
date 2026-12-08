@@ -6,6 +6,7 @@
  * and the activity history. Staff rows open the person's own profile; nothing
  * here sends the user to the Staff Directory list.
  */
+import { DetailTabs } from "@/components/admin/detail/DetailKit";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
 import { useState } from "react";
@@ -216,9 +217,11 @@ export function ActivityPanel({ activity }: { activity: ActivityEntry[] }) {
 }
 
 /** Pill tabs from tablet up, a dropdown on phones (same pattern as Staff 360). */
-export function PageTabs<K extends string>({ label, tabs, value, onChange, idBase }: { label: string; tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void; idBase: string }) {
+/** `line`: the underlined tabs of the approved DETAIL board (desktop only; phones keep the dropdown). */
+export function PageTabs<K extends string>({ label, tabs, value, onChange, idBase, line = false }: { label: string; tabs: { key: K; label: string }[]; value: K; onChange: (k: K) => void; idBase: string; line?: boolean }) {
   return (
-    <div className="mb-4">
+    <div className={line ? "max-[767px]:mb-4" : "mb-4"}>
+      {line ? <DetailTabs label={label} tabs={tabs} value={value} onChange={onChange} idBase={idBase} className="max-[767px]:hidden" /> : (
       <div role="tablist" aria-label={label} className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-white/70 p-1 min-[768px]:flex">
         {tabs.map((t) => {
           const on = t.key === value;
@@ -238,6 +241,7 @@ export function PageTabs<K extends string>({ label, tabs, value, onChange, idBas
           );
         })}
       </div>
+      )}
       <div className="min-[768px]:hidden">
         <FilterDropdown label={label} prefix="Section" options={tabs} current={tabs.find((t) => t.key === value) ?? tabs[0]} onChange={onChange} />
       </div>

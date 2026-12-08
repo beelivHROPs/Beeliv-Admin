@@ -15,11 +15,12 @@
  */
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ChevronLeft, Mail, Phone, Users } from "@/components/applicant/icons";
+import { Mail, Phone, Users } from "@/components/applicant/icons";
+import { CardLink, DetailBack, DetailHeader, DetailTabs, DK_GHOST, DK_PRIMARY, MetaItem, NextStep, PrimaryInner, RailCard, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
+import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
-import { EmptyState, DETAIL_TITLE } from "@/components/applicant/primitives";
-import { CARD } from "@/components/applicant/SectionCard";
+import { EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { playAdminSound } from "@/lib/admin/sound";
 import { formatDateShort } from "@/lib/applicant/time";
@@ -30,10 +31,10 @@ import type { ApplicantDetail, RecruitmentAction } from "@/lib/admin/applicants/
 import { NoteSheet, type NoteSheetConfig } from "./NoteSheet";
 import { LiveClientReview } from "./LiveClientReview";
 import { ActivityPanel, ApplicationPanel, DocumentsPanel, InterviewsPanel, NotesPanel, OverviewPanel, ScreeningPanel } from "./Panels";
-import { InitialsAvatar, StageChip, StageMark, StagePill } from "./parts";
+import { InitialsAvatar, StageChip, StagePill } from "./parts";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "./ActionsMenu";
-import { NextActionBox, ProgressRail } from "./Rail";
+import { ProgressRail } from "./Rail";
 import { useUrlParams } from "./url";
 import { explainCaught } from "@/lib/shared/error-messages";
 
@@ -195,32 +196,28 @@ export function ApplicantDetailView({ id }: { id: string }) {
         <div className="min-w-0">
           <div className="min-w-0">
             {/* Tabs: wrapping pills from tablet up, a dropdown on phones. */}
-            <div className="mb-4 max-[767px]:mb-3">
-              <div role="tablist" aria-label="Applicant sections" className="pill-row hidden gap-1 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-1 min-[768px]:flex">
-                {TABS.map((t) => {
-                  const on = t.key === tab;
-                  return (
-                    <button
-                      key={t.key}
-                      type="button"
-                      role="tab"
-                      id={`${tabId}-${t.key}`}
-                      aria-selected={on}
-                      aria-controls={`${tabId}-panel`}
-                      onClick={() => setTab(t.key)}
-                      className={`inline-flex h-10 items-center rounded-[9px] px-3.5 text-[15px] font-bold whitespace-nowrap transition-colors ${on ? "bg-(--ap-violet) text-white" : "text-(--ap-muted) hover:bg-(--ap-tint) hover:text-(--ap-ink)"}`}
-                    >
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="max-[767px]:mb-3">
+              <DetailTabs label="Applicant sections" tabs={TABS} value={tab} onChange={setTab} idBase={tabId} className="max-[767px]:hidden" />
               <div className="min-[768px]:hidden">
                 <FilterDropdown label="Applicant section" prefix="Section" options={TABS.map((t) => ({ key: t.key, label: t.label }))} current={TABS.find((t) => t.key === tab) ?? TABS[0]} onChange={setTab} />
               </div>
             </div>
+            <ApplicantSteps a={a} />
             <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`}>
-              {panel}
+              {tab === "overview" ? (
+                <div className="dk-grid">
+                  <div className="min-w-0">{panel}</div>
+                  {/* Desktop rail (approved DETAIL board): the next step and the latest history. Phones show these in their own layout. */}
+                  <div className="flex min-w-0 flex-col gap-[22px] max-[767px]:hidden">
+                    <ApplicantNextStep a={a} busy={busy} primary={primaryOf(a, onAction, () => { setError(null); setScheduling(true); })} />
+                    <RailCard title="History" action={a.activity.length > 0 ? <CardLink onClick={() => setTab("history")}>All</CardLink> : null}>
+                      <Timeline empty="Nothing has happened yet." items={[...a.activity].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 3).map((e) => ({ id: e.id, title: e.action, sub: `by ${e.actor} · ${formatDateShort(e.at)}` }))} />
+                    </RailCard>
+                  </div>
+                </div>
+              ) : (
+                panel
+              )}
             </div>
           </div>
         </div>
@@ -274,22 +271,14 @@ export function ApplicantDetailView({ id }: { id: string }) {
 }
 
 function Back() {
-  return (
-    <Link href="/admin/recruitment/applicants" className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[15px] font-bold text-(--ap-violet) hover:text-(--ap-plum) max-[767px]:hidden">
-      <ChevronLeft className="size-4" aria-hidden="true" /> Applicants
-    </Link>
-  );
+  return <DetailBack href="/admin/recruitment/applicants" label="Applicants" />;
 }
 
 function Header({ a, busy, error, onAction, onSchedule }: { a: ApplicantDetail; busy: boolean; error: string | null; onAction: (x: RecruitmentAction) => void; onSchedule: () => void }) {
   const c = a.capabilities;
   const hasActions = c.canShortlist || c.canSubmitForApproval || c.canApproveSelection || c.canHold || c.canReject || c.canRequestInfo || c.canMoveToTalentPool || !!c.canScheduleInterview || !!c.canVerifyDocuments;
   const approver = c.canApproveSelection;
-  const primary = c.canShortlist ? { label: "Shortlist", run: () => onAction("shortlist") }
-    : c.canScheduleInterview ? { label: "Schedule interview", run: onSchedule }
-    : c.canVerifyDocuments ? { label: "Documents verified", run: () => onAction("verify-documents") }
-    : c.canSubmitForApproval ? { label: "Submit for approval", run: () => onAction("submit-for-approval") }
-    : approver ? { label: "Approve selection", run: () => onAction("approve-selection") } : null;
+  const primary = primaryOf(a, onAction, onSchedule);
   const menuItems = [
     ...(c.canRequestInfo ? [{ label: "Request more information", onSelect: () => onAction("request-info") }] : []),
     ...(c.canHold ? [{ label: "Put on hold", onSelect: () => onAction("hold") }] : []),
@@ -338,106 +327,124 @@ function Header({ a, busy, error, onAction, onSchedule }: { a: ApplicantDetail; 
         </button>
       </PhoneStickyAction>
     ) : null}
-    <header className={`${CARD} mb-4 max-[767px]:hidden min-[768px]:@container`}>
-      {hasActions ? <span data-admin-detail="" hidden /> : null}
-      <div className="flex flex-col gap-5 max-[767px]:gap-3 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
-        <div className="flex min-w-0 items-start gap-4 max-[767px]:gap-3">
-          <span className="shrink-0 min-[768px]:hidden"><InitialsAvatar name={a.name} applicationId={a.id} size={56} /></span>
-          <span className="max-[767px]:hidden"><InitialsAvatar name={a.name} applicationId={a.id} size={64} /></span>
-          <div className="min-w-0">
-            <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{a.name}</h1>
-            <p className="mt-1 text-[14px] break-all text-(--ap-muted) max-[767px]:hidden">{a.reference}</p>
-            <p className="mt-2 text-[15px] leading-snug break-words max-[767px]:mt-1 max-[767px]:text-[14px]">
-              <b>{a.vacancy}</b>, {a.client}{a.outlet ? ` (${a.outlet})` : ""}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-(--ap-ink-2) max-[767px]:mt-2 max-[767px]:gap-x-3 max-[767px]:text-[13px]">
-              <span className="ad-dtable inline-flex"><StageMark row={a} /></span>
-              <span>Recruiter: {a.recruiter?.name ?? "Unassigned"}</span>
-              <span className="max-[767px]:hidden">Applied {formatDateShort(a.appliedAt)}</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-(--ap-muted) max-[767px]:hidden">
-              <span className="inline-flex items-center gap-1.5 break-all">
-                <Mail className="size-3.5 shrink-0" aria-hidden="true" /> {a.email}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Phone className="size-3.5 shrink-0" aria-hidden="true" /> {a.phone}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {hasActions ? (
-          <div className="flex flex-col gap-2.5 min-[1100px]:max-w-[420px] min-[1100px]:items-end">
-            <div className="flex flex-wrap items-center gap-2.5 max-[767px]:flex-nowrap max-[767px]:[&>button:not(:last-child)]:flex-1 min-[1100px]:justify-end">
-              {c.canShortlist ? (
-                <button type="button" disabled={busy} onClick={() => onAction("shortlist")} className="ap-btn ap-btn-p h-12 px-6 text-[15px] font-semibold text-white! max-[767px]:h-11 max-[767px]:px-5 max-[767px]:text-[14px]">
-                  Shortlist
-                </button>
-              ) : null}
-              {c.canScheduleInterview ? (
-                <button type="button" disabled={busy} onClick={onSchedule} className="ap-btn ap-btn-p h-12 px-6 text-[15px] font-semibold text-white! max-[767px]:h-11 max-[767px]:px-5 max-[767px]:text-[14px]">
-                  Schedule interview
-                </button>
-              ) : null}
-              {c.canVerifyDocuments ? (
-                <button type="button" disabled={busy} onClick={() => onAction("verify-documents")} className="ap-btn ap-btn-p h-12 px-6 text-[15px] font-semibold text-white! max-[767px]:h-11 max-[767px]:px-5 max-[767px]:text-[14px]">
-                  Documents verified
-                </button>
-              ) : null}
-              {c.canSubmitForApproval ? (
-                <button type="button" disabled={busy} onClick={() => onAction("submit-for-approval")} className="ap-btn ap-btn-p h-12 px-6 text-[15px] font-semibold text-white! max-[767px]:h-11 max-[767px]:px-5 max-[767px]:text-[14px]">
-                  Submit for approval
-                </button>
-              ) : null}
-              {c.canApproveSelection ? (
-                <>
-                  <button type="button" disabled={busy} onClick={() => onAction("approve-selection")} className="ap-btn ap-btn-p h-12 px-6 text-[15px] font-semibold text-white! max-[767px]:h-11 max-[767px]:px-5 max-[767px]:text-[14px]">
-                    Approve selection
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => onAction("reject")} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:text-[14px]">
-                    Decline
-                  </button>
-                </>
-              ) : null}
-              <ActionsMenu
-                quiet
-                disabled={busy}
-                items={[
-                  ...(c.canRequestInfo ? [{ label: "Request more information", onSelect: () => onAction("request-info") }] : []),
-                  ...(c.canHold ? [{ label: "Put on hold", onSelect: () => onAction("hold") }] : []),
-                  ...(c.canMoveToTalentPool ? [{ label: "Move to Talent Pool", onSelect: () => onAction("talent-pool") }] : []),
-                  ...(c.canReject && !c.canApproveSelection ? [{ label: "Reject", tone: "danger" as const, onSelect: () => onAction("reject") }] : []),
-                ]}
-              />
-            </div>
-            {error ? (
-              <p role="alert" className="text-[15px] font-semibold text-(--ap-rose)">
-                {error}
-              </p>
+    {/* Desktop and tablet (approved DETAIL board): photo, name + stage, one line, contact, ONE plum primary. */}
+    <DetailHeader
+      visual={<InitialsAvatar name={a.name} applicationId={a.id} size={84} />}
+      title={a.name}
+      status={<StageChip row={a} />}
+      line={[`${a.vacancy} · ${a.client}${a.outlet ? ` (${a.outlet})` : ""}`, `applied ${formatDateShort(a.appliedAt)}`, a.location].filter(Boolean).join(" · ")}
+      meta={
+        <>
+          <MetaItem icon={Mail}>{a.email}</MetaItem>
+          <MetaItem icon={Phone}>{a.phone}</MetaItem>
+          <MetaItem>Recruiter: {a.recruiter?.name ?? "Unassigned"}</MetaItem>
+          <MetaItem>{a.reference}</MetaItem>
+        </>
+      }
+      actions={
+        hasActions ? (
+          <>
+            <span data-admin-detail="" hidden />
+            {c.canApproveSelection ? (
+              <button type="button" disabled={busy} onClick={() => onAction("reject")} className={DK_GHOST}>
+                Decline
+              </button>
             ) : null}
-          </div>
-        ) : error ? (
-          <p role="alert" className="text-[15px] font-semibold text-(--ap-rose)">
-            {error}
-          </p>
-        ) : null}
-      </div>
-      {a.staffRecord ? (
-        <p role="status" className="mt-4 rounded-xl bg-(--ap-tint-soft) px-4 py-3 text-[15px] leading-snug">
-          <b>Approved.</b> Staff number <b className="tabular-nums">{a.staffRecord.reference}</b>.{" "}
-          <Link href={`/admin/staff/directory/${a.staffRecord.id}`} className="font-bold text-(--ap-violet) underline">
-            Open the staff record
-          </Link>{" "}
-          to send the Staff app invitation.
-        </p>
-      ) : null}
-      <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-(--ap-line-2) pt-4 max-[767px]:mt-3 max-[767px]:gap-y-3 max-[767px]:pt-3 @min-[760px]:grid-cols-2">
-        <NextActionBox a={a} />
-        <ProgressRail a={a} />
-      </div>
-    </header>
+            {desktopButtons(a, onAction, onSchedule).map((b, i, all) => (
+              <button key={b.label} type="button" disabled={busy} onClick={b.run} className={i === all.length - 1 ? DK_PRIMARY : DK_GHOST}>
+                {i === all.length - 1 ? <PrimaryInner label={b.label} /> : b.label}
+              </button>
+            ))}
+            <ActionsMenu
+              quiet
+              disabled={busy}
+              items={[
+                ...(c.canRequestInfo ? [{ label: "Request more information", onSelect: () => onAction("request-info") }] : []),
+                ...(c.canHold ? [{ label: "Put on hold", onSelect: () => onAction("hold") }] : []),
+                ...(c.canMoveToTalentPool ? [{ label: "Move to Talent Pool", onSelect: () => onAction("talent-pool") }] : []),
+                ...(c.canReject && !c.canApproveSelection ? [{ label: "Reject", tone: "danger" as const, onSelect: () => onAction("reject") }] : []),
+              ]}
+            />
+          </>
+        ) : null
+      }
+      below={
+        <>
+          {error ? (
+            <p role="alert" className="mt-4 text-[15px] font-semibold text-(--ap-rose)">
+              {error}
+            </p>
+          ) : null}
+          {a.staffRecord ? (
+            <p role="status" className="mt-4 rounded-xl bg-(--ap-tint-soft) px-4 py-3 text-[15px] leading-snug">
+              <b>Approved.</b> Staff number <b className="tabular-nums">{a.staffRecord.reference}</b>.{" "}
+              <Link href={`/admin/staff/directory/${a.staffRecord.id}`} className="font-bold text-(--ap-violet) underline">
+                Open the staff record
+              </Link>{" "}
+              to send the Staff app invitation.
+            </p>
+          ) : null}
+        </>
+      }
+    />
     </>
   );
+}
+
+type Btn = { label: string; run: () => void };
+
+/** Every main action the capabilities allow, in the order the header showed them. */
+function desktopButtons(a: ApplicantDetail, onAction: (x: RecruitmentAction) => void, onSchedule: () => void): Btn[] {
+  const c = a.capabilities;
+  return [
+    ...(c.canShortlist ? [{ label: "Shortlist", run: () => onAction("shortlist") }] : []),
+    ...(c.canScheduleInterview ? [{ label: "Schedule interview", run: onSchedule }] : []),
+    ...(c.canVerifyDocuments ? [{ label: "Documents verified", run: () => onAction("verify-documents") }] : []),
+    ...(c.canSubmitForApproval ? [{ label: "Submit for approval", run: () => onAction("submit-for-approval") }] : []),
+    ...(c.canApproveSelection ? [{ label: "Approve selection", run: () => onAction("approve-selection") }] : []),
+  ].reverse();
+}
+
+/** The ONE primary action (phone sticky button and the desktop "Next step" card). */
+function primaryOf(a: ApplicantDetail, onAction: (x: RecruitmentAction) => void, onSchedule: () => void): Btn | null {
+  const c = a.capabilities;
+  return c.canShortlist ? { label: "Shortlist", run: () => onAction("shortlist") }
+    : c.canScheduleInterview ? { label: "Schedule interview", run: onSchedule }
+    : c.canVerifyDocuments ? { label: "Documents verified", run: () => onAction("verify-documents") }
+    : c.canSubmitForApproval ? { label: "Submit for approval", run: () => onAction("submit-for-approval") }
+    : c.canApproveSelection ? { label: "Approve selection", run: () => onAction("approve-selection") } : null;
+}
+
+const OWNER_WAIT = { applicant: "Waiting on the applicant", operations: "Waiting on Operations" } as const;
+
+function ApplicantNextStep({ a, busy, primary }: { a: ApplicantDetail; busy: boolean; primary: Btn | null }) {
+  const n = a.nextRequired;
+  const wait = n.owner === "applicant" || n.owner === "operations" ? OWNER_WAIT[n.owner] : null;
+  return (
+    <NextStep
+      title={n.title}
+      body={
+        n.detail || wait ? (
+          <>
+            {n.detail ? <p className="m-0">{n.detail}</p> : null}
+            {wait ? <p className="mt-1 mb-0 font-bold text-(--ap-warn)">{wait}</p> : null}
+          </>
+        ) : null
+      }
+    >
+      {primary ? (
+        <button type="button" disabled={busy} onClick={primary.run} className={`${DK_PRIMARY} dk-wide`}>
+          <PrimaryInner label={primary.label} />
+        </button>
+      ) : null}
+    </NextStep>
+  );
+}
+
+/** Desktop step bar over the 8 locked stages. Hold / Rejected / Talent pool are shown on the stage the person was at. */
+function ApplicantSteps({ a }: { a: ApplicantDetail }) {
+  const retained = a.status === "hold" ? "On hold at this step" : a.status === "rejected" ? "Rejected at this step" : a.status === "talent-pool" ? "In the talent pool" : null;
+  return <StepBar label="Recruitment progress" steps={APPLICATION_STAGES} current={a.stage} note={retained} />;
 }
 
 function DetailSkeleton() {

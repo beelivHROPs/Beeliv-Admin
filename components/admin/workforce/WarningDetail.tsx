@@ -9,15 +9,15 @@
  */
 import Link from "next/link";
 import { useState } from "react";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { DetailBack, DetailGrid, DetailHeader, DK_GHOST, NextStep, RailCard, Timeline } from "@/components/admin/detail/DetailKit";
 import { NoticeBanner, RestrictedPanel, type Notice } from "@/components/admin/interviews/ui";
-import { Disc } from "@/components/admin/overview/Disc";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
-import { ChevronLeft, FileText, X } from "@/components/applicant/icons";
-import { DETAIL_TITLE } from "@/components/applicant/primitives";
+import { FileText, X } from "@/components/applicant/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { fullDay } from "@/lib/client/format";
 import { useWarning, withdrawWarning } from "@/lib/admin/workforce/hooks";
-import { AckChip, CARD, DT, Field, H2, HistoryList, NoteSheet, StaffCell, WARNINGS_HREF, WarningStatusChip, WarningStatusPill, stamp } from "./parts";
+import { AckChip, CARD, DT, Field, H2, HistoryList, NoteSheet, StaffCell, staffHref, WARNINGS_HREF, WarningStatusChip, WarningStatusPill, stamp } from "./parts";
 import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
 import { DetailSkeleton, EmptyCard } from "./states";
 
@@ -94,21 +94,102 @@ export function WarningDetail({ id }: { id: string }) {
       ) : null}
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
-      <header className={`${CARD} mb-4 flex flex-wrap items-center gap-4 max-[767px]:hidden`}>
-        <Disc icon={FileText} className="size-12" />
-        <div className="min-w-0 flex-1">
-          <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>
-            {w.type}: {w.staff.name}
-          </h1>
-          <p className="mt-1 text-[14px] text-(--ap-muted)">
-            {w.severity} severity, effective {fullDay(w.effectiveDate)}
-          </p>
-        </div>
-        <WarningStatusChip status={w.status} />
-      </header>
+      {/* Desktop and tablet (approved DETAIL board): the staff member, the record's status, one line, actions. */}
+      <DetailHeader
+        visual={<AdminAvatar name={w.staff.name} photoUrl={w.staff.photoUrl} personId={w.staff.id} size={84} viewable />}
+        title={w.staff.name}
+        status={<WarningStatusChip status={w.status} />}
+        line={[w.type, w.severity, `${w.outlet}, ${w.client}`, w.reference].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            <Link href={staffHref(w.staff.id)} className={DK_GHOST}>
+              Staff record
+            </Link>
+            {w.canWithdraw ? (
+              <button type="button" disabled={busy} onClick={() => setWithdrawing(true)} className={DK_GHOST}>
+                Withdraw
+              </button>
+            ) : null}
+          </>
+        }
+      />
+
+      {/* Desktop body: what happened and the staff member's reply on the left; acknowledgement and timeline on the right. */}
+      <div className="max-[767px]:hidden">
+        <DetailGrid
+          main={
+            <>
+              <section className="dk-card dk-pad" aria-labelledby="dk-what">
+                <h2 id="dk-what" className="dk-h2">What happened</h2>
+                <p className="mt-2 mb-3 text-[14.5px] leading-[1.65] text-(--ap-muted)">{w.details}</p>
+                <dl className="m-0">
+                  {[
+                    { label: "Type", value: w.type },
+                    { label: "Level", value: w.severity },
+                    { label: "Effective", value: fullDay(w.effectiveDate) },
+                    { label: "Issued by", value: `${w.issuedBy} · ${stamp(w.issuedAt)}` },
+                    { label: "Reference", value: w.reference },
+                  ].map((r) => (
+                    <div key={r.label} className="dk-kv">
+                      <dt>{r.label}</dt>
+                      <dd>{r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+              {w.disputeNote ? (
+                <section className="dk-card dk-pad flex items-start gap-4" aria-label="Staff member's dispute">
+                  <AdminAvatar name={w.staff.name} photoUrl={w.staff.photoUrl} personId={w.staff.id} size={44} />
+                  <div className="min-w-0">
+                    <h2 className="text-[15px] font-bold text-(--ap-ink)">{w.staff.name}&apos;s reply</h2>
+                    <p className="mt-1 text-[14.5px] leading-snug text-(--ap-muted)">{w.disputeNote}</p>
+                  </div>
+                </section>
+              ) : null}
+              {w.withdrawnReason ? (
+                <section className="dk-card dk-pad" aria-label="Reason withdrawn">
+                  <p className="dk-cap">Reason withdrawn</p>
+                  <p className="mt-1.5 text-[14.5px] leading-snug text-(--ap-ink-2)">{w.withdrawnReason}</p>
+                </section>
+              ) : null}
+            </>
+          }
+          rail={
+            <>
+              <NextStep
+                eyebrow="Acknowledgement"
+                title={w.ack === "acknowledged" ? "Acknowledged" : w.ack === "awaiting" ? "Waiting for the staff member" : "Not required"}
+                body={
+                  w.ack === "acknowledged" && w.acknowledgedAt
+                    ? `Acknowledged by ${w.staff.name}, ${stamp(w.acknowledgedAt)}.`
+                    : w.ack === "awaiting"
+                      ? `Waiting for ${w.staff.name} to acknowledge it in the Staff app.`
+                      : "The staff member was not asked to acknowledge this record."
+                }
+              >
+                {w.canWithdraw ? (
+                  <button type="button" disabled={busy} onClick={() => setWithdrawing(true)} className={DK_GHOST}>
+                    <X className="size-4" aria-hidden="true" /> Withdraw record
+                  </button>
+                ) : null}
+              </NextStep>
+              <RailCard title="Timeline">
+                <Timeline
+                  empty="Nothing has happened to this record yet."
+                  items={[...w.history].reverse().map((h) => ({
+                    id: h.id,
+                    title: h.action,
+                    sub: [`by ${h.actor} · ${stamp(h.at)}`, h.previous || h.next ? `${h.previous ?? "None"} to ${h.next ?? "None"}` : "", h.note ?? ""].filter(Boolean).join(" · "),
+                  }))}
+                />
+              </RailCard>
+            </>
+          }
+        />
+      </div>
 
       <PhoneMore title="Details and history">
-      <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+      <div className="grid gap-4 min-[768px]:hidden">
         <div className="flex min-w-0 flex-col gap-4">
           <section className={CARD} aria-labelledby="details-text">
             <h2 id="details-text" className={`${H2} mb-3`}>
@@ -205,9 +286,5 @@ export function WarningDetail({ id }: { id: string }) {
 }
 
 function Back() {
-  return (
-    <Link href={WARNINGS_HREF} className="mb-3 inline-flex h-10 items-center gap-1.5 text-[14px] font-semibold text-(--ap-muted) hover:text-(--ap-ink) max-[767px]:hidden">
-      <ChevronLeft className="size-4" aria-hidden="true" /> Warnings
-    </Link>
-  );
+  return <DetailBack href={WARNINGS_HREF} label="Warnings" />;
 }
