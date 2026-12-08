@@ -1,6 +1,5 @@
 /**
- * Admin navigation: six everyday items plus one "Administration" group
- * (project lead, docs/ADMIN-USER-FLOW.md). Data-driven like components/client/nav.ts.
+ * Admin navigation: flat grouped sidebar (lead 2026-12-08 board; earlier: docs/ADMIN-USER-FLOW.md). Data-driven like components/client/nav.ts.
  * Notifications live in the top utility bar, not the sidebar. "Team & Access" is
  * shown "as permitted" (spec 13.4): who sees it needs Beeliv confirmation.
  *
@@ -43,6 +42,9 @@ export type AdminNavItem = {
   section?: string;
   /** Makes this item a dropdown in the sidebar: the row opens/closes and these pages are listed under it. */
   children?: AdminNavChild[];
+  /** Desktop sidebar shows ONE plain link (no dropdown); `children` still feed the phone sheets. Lead 2026-12-08: Applicants,
+   *  Talent pool and the hiring stages are reached from the People filter and the Hiring stage tabs, not the sidebar. */
+  flat?: boolean;
 };
 
 export type AdminNavGroup = {
@@ -50,41 +52,56 @@ export type AdminNavGroup = {
   label?: string;
   /** Plain, always-open heading (no collapse button). Used by the Operations sidebar. HR groups leave it off. */
   quiet?: boolean;
+  /** Items that make up the phone "Administration" sheet. */
+  admin?: boolean;
   items: AdminNavItem[];
 };
 
+/**
+ * HR sidebar (lead 2026-12-08, approved "Admin system" board): flat, always-open groups, nothing cut off, no folding
+ * Administration group. People and Jobs are single links; their old sub-pages are reached from the People filter
+ * chips and the hiring stage tabs (components/admin/HiringTabs.tsx). Every old route still works.
+ */
 export const HR_NAV: AdminNavGroup[] = [
-  { items: [{ href: "/admin", label: "Home", icon: LayoutDashboard }] },
-  { items: [{ href: "/admin/inbox", label: "Inbox / Requests", short: "Inbox", icon: Mail, countKey: "inbox" }] },
   {
+    items: [
+      { href: "/admin", label: "Home", icon: LayoutDashboard },
+      { href: "/admin/inbox", label: "Inbox / Requests", short: "Inbox", icon: Mail, countKey: "inbox" },
+      { href: "/admin/calendar", label: "Calendar", icon: Calendar },
+    ],
+  },
+  {
+    label: "People",
+    quiet: true,
     items: [
       {
         href: "/admin/people",
         label: "People",
         icon: UsersRound,
-        also: ["/admin/staff", "/admin/recruitment/applicants", "/admin/recruitment/talent-pool"],
-        // Lead 2026-11-24: People is a dropdown with three separate pages. Talent pool has no real data yet, so it is hidden live.
+        flat: true,
+        also: ["/admin/staff", "/admin/recruitment/talent-pool"],
         children: [
           { href: "/admin/staff/directory", label: "Staff directory", also: ["/admin/staff"] },
           { href: "/admin/staff/documents", label: "Documents" },
           { href: "/admin/recruitment/applicants", label: "Applicants" },
-          // Lead 2026-11-25: Talent pool shows the REAL applicants HR moved to the pool (Applicants list, talent pool filter).
           { href: "/admin/recruitment/applicants?stage=talent-pool", label: "Talent pool" },
         ],
       },
+      { href: "/admin/staff/documents", label: "Documents", icon: FileCheck2 },
     ],
   },
   {
+    label: "Hiring",
+    quiet: true,
     items: [
       {
         href: "/admin/jobs",
-        label: "Recruitment",
+        label: "Jobs",
         short: "Jobs",
         icon: Briefcase,
         countKey: "documentation",
+        flat: true,
         also: ["/admin/recruitment"],
-        // Lead-approved Jobs board v4 (2026-11-24): Recruitment is a dropdown like People. Pages still on sample data stay
-        // listed; on the live site they open the approved Coming soon screen (components/admin/SampleDataBanner.tsx).
         children: [
           { href: "/admin/jobs", label: "Jobs", also: ["/admin/recruitment/vacancies", "/admin/recruitment/shortlisting"] },
           { href: "/admin/recruitment/interviews", label: "Interviews" },
@@ -98,28 +115,31 @@ export const HR_NAV: AdminNavGroup[] = [
     ],
   },
   {
+    label: "Clients",
+    quiet: true,
     items: [
-      {
-        href: "/admin/clients",
-        label: "Clients",
-        icon: Store,
-        // Lead 2026-11-28 (payroll preview board): Payroll is a page under Clients. Live only (docs/contracts/payroll.sql).
-        children: [
-          { href: "/admin/clients", label: "Clients & outlets" },
-          { href: "/admin/clients/payroll", label: "Payroll" },
-        ],
-      },
+      { href: "/admin/clients", label: "Clients & outlets", icon: Store },
+      // Lead 2026-11-28 (payroll preview board): Payroll belongs with Clients. Live only (docs/contracts/payroll.sql).
+      { href: "/admin/clients/payroll", label: "Payroll", icon: Wallet },
     ],
   },
-  { items: [{ href: "/admin/calendar", label: "Calendar", icon: Calendar }] },
   {
-    label: "Administration",
+    label: "Workforce",
+    quiet: true,
+    admin: true,
     items: [
       { href: "/admin/staff/assignments", label: "Assignments", icon: Briefcase, section: "Workforce" },
       { href: "/admin/workforce/attendance", label: "Attendance", icon: Clock3 },
       { href: "/admin/workforce/leave", label: "Leave", icon: Activity },
       { href: "/admin/workforce/scheduling", label: "Scheduling", icon: Calendar },
       { href: "/admin/workforce/warnings", label: "Warnings", icon: ShieldAlert },
+    ],
+  },
+  {
+    label: "More",
+    quiet: true,
+    admin: true,
+    items: [
       { href: "/admin/sops-training", label: "SOPs & Training", icon: BookOpen, section: "Content" },
       { href: "/admin/reports", label: "Reports", icon: BarChart3, section: "Insights" },
       { href: "/admin/team-access", label: "Team & Access", icon: ShieldCheck, section: "Setup" },
@@ -145,7 +165,7 @@ export type AdminNavRole = "hr_officer" | "hr_manager" | "operations";
 export const navGroupsFor = (role: AdminNavRole): AdminNavGroup[] => (role === "operations" ? OPS_NAV : role === "hr_manager" ? HR_MANAGER_NAV : HR_OFFICER_NAV);
 /** Items of the Administration dropdown (phone Admin sheet) for a role. Operations keeps the full HR list it always had. */
 export const administrationItemsFor = (role: AdminNavRole): AdminNavItem[] =>
-  (role === "hr_officer" ? HR_OFFICER_NAV : role === "hr_manager" ? HR_MANAGER_NAV : HR_NAV).filter((g) => g.label === "Administration").flatMap((g) => g.items);
+  (role === "hr_officer" ? HR_OFFICER_NAV : role === "hr_manager" ? HR_MANAGER_NAV : HR_NAV).filter((g) => g.admin).flatMap((g) => g.items);
 
 /**
  * Operations navigation: ONE sidebar that never swaps (project lead 2026-11-29, ops-preview / ops-home-v2 boards).
@@ -170,7 +190,7 @@ export const OPS_COMMAND_ITEMS: AdminNavItem[] = [
 ];
 export const OPS_NAV: AdminNavGroup[] = [
   { label: "Command", quiet: true, items: OPS_COMMAND_ITEMS },
-  { label: "Work", quiet: true, items: ["/admin/inbox", "/admin/people", "/admin/jobs", "/admin/clients", "/admin/calendar"].map(hrItem) },
+  { label: "Work", quiet: true, items: ["/admin/inbox", "/admin/people", "/admin/staff/documents", "/admin/jobs", "/admin/clients", "/admin/clients/payroll", "/admin/calendar"].map(hrItem) },
   { label: "Workforce", quiet: true, items: ["/admin/staff/assignments", "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings"].map(hrItem) },
   { label: "Content", quiet: true, items: ["/admin/sops-training"].map(hrItem) },
   { label: "Insights", quiet: true, items: ["/admin/reports"].map(hrItem) },
@@ -181,7 +201,7 @@ export const OPS_NAV_ITEMS: AdminNavItem[] = OPS_NAV.flatMap((g) => g.items);
 const ALL_NAV_ITEMS: AdminNavItem[] = [...HR_NAV_ITEMS, ...OPS_NAV_ITEMS];
 
 /** Items in the Administration group (the phone "Admin" sheet and the sidebar dropdown). */
-export const ADMINISTRATION_ITEMS: AdminNavItem[] = HR_NAV.filter((g) => g.label === "Administration").flatMap((g) => g.items);
+export const ADMINISTRATION_ITEMS: AdminNavItem[] = HR_NAV.filter((g) => g.admin).flatMap((g) => g.items);
 
 /** Destinations outside the sidebar list (top bar). */
 export const ADMIN_NOTIFICATIONS: AdminNavItem = { href: "/admin/notifications", label: "Notifications", icon: ScrollText };
