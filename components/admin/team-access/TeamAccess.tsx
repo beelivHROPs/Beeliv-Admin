@@ -16,8 +16,8 @@ import { useUrlParams } from "@/components/admin/applicants/url";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
 import { Disc } from "@/components/admin/overview/Disc";
 import { FilterTabs } from "@/components/applicant/FilterTabs";
-import { Check, Exclaim, Plus, X } from "@/components/applicant/icons";
-import { PageHeading } from "@/components/applicant/primitives";
+import { Check, Exclaim, Mail, Plus, X } from "@/components/applicant/icons";
+import { BoardHeading } from "@/components/admin/BoardHeading";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
@@ -33,6 +33,9 @@ import { RolesMatrix } from "./RolesMatrix";
 import { Restricted } from "@/components/admin/offers/parts";
 
 const TAB_INVITE: Partial<Record<TeamTab, InvitationKind>> = { internal: "internal", clients: "client", accounts: "staff" };
+/** Desktop board wording for the invite buttons (DK_XTeam). */
+const BOARD_INVITE: Record<InvitationKind, string> = { internal: "Invite team member", client: "Invite client", staff: "Invite staff" };
+const LEAD = "Who on the Beeliv team can sign in, and what they can see.";
 
 export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   const url = useUrlParams();
@@ -46,7 +49,7 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   const [inviting, setInviting] = useState<InvitationKind | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const heading = (right?: React.ReactNode) => <PageHeading title="Team & Access" right={right} />;
+  const heading = (right?: React.ReactNode, boardRight?: React.ReactNode) => <BoardHeading title="Team & Access" lead={LEAD} phoneRight={right} right={boardRight ?? right} />;
   if (caps.status === "error") return (<>{heading()}<ErrorPanel title="We could not load Team & Access" retry={caps.retry} /></>);
   if (caps.status === "restricted") return (<>{heading()}<Restricted what="Team & Access" /></>);
   if (!capabilities) {
@@ -72,10 +75,26 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
         ))}
       </div>
     ) : undefined;
+  // Desktop (DK_XTeam): "Invitations" as a quiet button, then the invite pill(s). Same actions as the phone buttons.
+  const boardButtons = (
+    <>
+      {tab !== "invitations" ? (
+        <button type="button" onClick={() => url.set({ tab: "invitations" })} className="ad-bbtn">
+          <Mail className="size-4" aria-hidden="true" /> Invitations
+        </button>
+      ) : null}
+      {kinds.map((k, i) => (
+        <button key={k} type="button" onClick={() => setInviting(k)} className={i === 0 ? "ad-jobs-new" : "ad-bbtn"}>
+          {BOARD_INVITE[k]}
+          {i === 0 ? <span className="ad-jobs-new-i" aria-hidden="true"><Plus className="size-5" /></span> : null}
+        </button>
+      ))}
+    </>
+  );
 
   return (
     <div>
-      {heading(buttons)}
+      {heading(buttons, boardButtons)}
 
       {!liveMode && (!c.canInviteInternal || !c.canChangeState) ? (
         <div className="mb-4 flex flex-col gap-2">
