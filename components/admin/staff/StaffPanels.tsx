@@ -46,7 +46,11 @@ export const nextShiftOf = (s: StaffDetail) => {
 
 /* ---------- Overview ---------- */
 
-export function OverviewPanel({ s, goTab }: { s: StaffDetail; goTab: (k: TabKey) => void }) {
+/**
+ * `board` (desktop DETAIL board): the assignment, contact and activity cards move to the page's own
+ * "Work details" and "History" cards, so only the remaining cards show here, in one column.
+ */
+export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goTab: (k: TabKey) => void; board?: boolean }) {
   const cur = s.assignments.find((a) => a.status === "current");
   const next = nextShiftOf(s);
   const latest = [...s.attendance].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
@@ -55,16 +59,16 @@ export function OverviewPanel({ s, goTab }: { s: StaffDetail; goTab: (k: TabKey)
   const awaiting = isAwaiting(s);
 
   return (
-    <div className="@container">
-      <div className="grid grid-cols-1 gap-6 @min-[760px]:grid-cols-2 @min-[760px]:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <DCard title="Current assignment">
+    <div className={board ? "dk-legacy" : "@container"}>
+      <div className={board ? "flex flex-col gap-[22px]" : "grid grid-cols-1 gap-6 @min-[760px]:grid-cols-2 @min-[760px]:items-start"}>
+        <div className={`flex min-w-0 flex-col ${board ? "gap-[22px]" : "gap-6"}`}>
+          {board ? null : <DCard title="Current assignment">
             {cur ? (
               <Rows rows={[{ label: "Client", value: cur.client }, { label: "Outlet", value: cur.outlet }, { label: "Role", value: cur.role }, { label: "Since", value: formatDate(cur.start) }]} />
             ) : (
               <p className="text-[14px] leading-snug text-(--ap-muted)">{awaiting ? "Approved, not placed with a client yet." : "No current assignment."}</p>
             )}
-          </DCard>
+          </DCard>}
 
           <DCard title="Next shift" right={s.schedule.length > 0 ? <button type="button" onClick={() => goTab("schedule")} className={LINK_BTN}>Schedule</button> : null}>
             {next ? (
@@ -93,18 +97,18 @@ export function OverviewPanel({ s, goTab }: { s: StaffDetail; goTab: (k: TabKey)
           </DCard>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <DCard title="Contact and employment">
+        <div className={`flex min-w-0 flex-col ${board ? "gap-[22px]" : "gap-6"}`}>
+          {board ? null : <DCard title="Contact and employment">
             <Rows
               rows={[
                 { label: "Email", value: <span className="break-all">{s.email}</span> },
                 { label: "Phone", value: s.phone },
                 { label: "Employment", value: s.employmentState },
                 { label: "Department", value: s.department },
-                { label: "Assigned HR", value: s.assignedHr.primary ? `${s.assignedHr.primary.name}${s.assignedHr.additional ? ` and ${s.assignedHr.additional} more authorised` : ""}` : "Unassigned" },
+                { label: "Assigned HR", value: assignedHrText(s) },
               ]}
             />
-          </DCard>
+          </DCard>}
 
           <DCard title="Restricted details">
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -138,14 +142,17 @@ export function OverviewPanel({ s, goTab }: { s: StaffDetail; goTab: (k: TabKey)
             )}
           </DCard>
 
-          <DCard title="Recent activity" right={s.activity.length > 5 ? <button type="button" onClick={() => goTab("history")} className={LINK_BTN}>View all</button> : null}>
+          {board ? null : <DCard title="Recent activity" right={s.activity.length > 5 ? <button type="button" onClick={() => goTab("history")} className={LINK_BTN}>View all</button> : null}>
             {recent.length === 0 ? <p className="text-[14px] text-(--ap-muted)">No activity yet.</p> : <Timeline items={recent} />}
-          </DCard>
+          </DCard>}
         </div>
       </div>
     </div>
   );
 }
+
+/** "Funke Sample and 1 more authorised", or "Unassigned". */
+export const assignedHrText = (s: StaffDetail) => (s.assignedHr.primary ? `${s.assignedHr.primary.name}${s.assignedHr.additional ? ` and ${s.assignedHr.additional} more authorised` : ""}` : "Unassigned");
 
 function Timeline({ items }: { items: StaffDetail["activity"] }) {
   return (

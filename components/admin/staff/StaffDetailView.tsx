@@ -14,9 +14,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
-import { Award, CalendarCheck, ChevronDown, ChevronLeft, FileCheck2, Mail, Phone, Sun, Users } from "@/components/applicant/icons";
+import { Award, CalendarCheck, ChevronDown, FileCheck2, FileText, Mail, MapPin, Phone, Sun, Users } from "@/components/applicant/icons";
+import { CardLink, DetailBack, DetailGrid, DetailHeader, DetailTabs, DK_GHOST, DK_PRIMARY, KvCard, MetaItem, PrimaryInner, RailCard, RailRow, Timeline } from "@/components/admin/detail/DetailKit";
 import { useIsPhone } from "@/components/applicant/motion";
-import { EmptyState, DETAIL_TITLE } from "@/components/applicant/primitives";
+import { EmptyState } from "@/components/applicant/primitives";
 import { CARD } from "@/components/applicant/SectionCard";
 import { ShieldAlert } from "@/components/client/icons";
 import { useStaffMember } from "@/lib/admin/staff/hooks";
@@ -28,10 +29,10 @@ import { StaffPayrollPanel } from "@/components/admin/payroll/StaffPayrollPanel"
 import { getSchedule, listAttendance } from "@/lib/admin/workforce/service";
 import { lagosDay } from "@/lib/admin/workforce/lagos";
 import { addDays, startOfWeek } from "@/lib/client/format";
-import { formatDateShort } from "@/lib/applicant/time";
+import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import { AdminState, reassignHref, STAFF_DIRECTORY_HREF, useUrlParams } from "./parts";
 import { GlanceCard, Pill, StateChip, StatePhonePill, isAwaiting, metricsOf, stateOf } from "./detail-kit";
-import { AgreementsPanel, AttendancePanel, DocumentsPanel, HistoryPanel, LeavePanel, nextShiftOf, OverviewPanel, SchedulePanel, TrainingPanel, WarningsPanel, type TabKey } from "./StaffPanels";
+import { AgreementsPanel, assignedHrText, AttendancePanel, DocumentsPanel, HistoryPanel, LeavePanel, nextShiftOf, OverviewPanel, SchedulePanel, TrainingPanel, WarningsPanel, type TabKey } from "./StaffPanels";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
@@ -69,11 +70,7 @@ export function StaffDetailView({ id }: { id: string }) {
 }
 
 function Back() {
-  return (
-    <Link href={STAFF_DIRECTORY_HREF} className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum) max-[767px]:hidden">
-      <ChevronLeft className="size-4" aria-hidden="true" /> Staff Directory
-    </Link>
-  );
+  return <DetailBack href={STAFF_DIRECTORY_HREF} label="Staff directory" />;
 }
 
 function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab: TabKey; setTab: (k: TabKey) => void; tabId: string }) {
@@ -129,21 +126,22 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const ld = liveGlance?.docs ?? null;
   const glance = [
     la && la.counted > 0 && !(s.attendance.length > 0 && m.att.pct !== null) ? (
-      <GlanceCard key="att-live" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value={`${la.pct}%`} caption={`on time, last ${la.counted} ${la.counted === 1 ? "shift" : "shifts"}`} progress={la.pct / 100} tone={la.absent > 0 ? "warn" : "normal"} chip={la.absent > 0 ? `${la.absent} missed` : null} label={`Attendance, ${la.pct}% on time. Open attendance`} onClick={() => open("attendance")} />
+      <GlanceCard board={!phone} key="att-live" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value={`${la.pct}%`} caption={`on time, last ${la.counted} ${la.counted === 1 ? "shift" : "shifts"}`} progress={la.pct / 100} tone={la.absent > 0 ? "warn" : "normal"} chip={la.absent > 0 ? `${la.absent} missed` : null} label={`Attendance, ${la.pct}% on time. Open attendance`} onClick={() => open("attendance")} />
     ) : null,
     // Live with no worked shifts yet: same card as localhost, honest "nothing yet" value.
     liveGlance && !(la && la.counted > 0) && !(s.attendance.length > 0 && m.att.pct !== null) ? (
-      <GlanceCard key="att-none" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value="—" caption="no shifts worked yet" label="Attendance, no shifts worked yet. Open attendance" onClick={() => open("attendance")} />
+      <GlanceCard board={!phone} key="att-none" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value="—" caption="no shifts worked yet" label="Attendance, no shifts worked yet. Open attendance" onClick={() => open("attendance")} />
     ) : null,
     s.attendance.length > 0 && m.att.pct !== null ? (
-      <GlanceCard key="att" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value={`${m.att.pct}%`} caption={`on time, last ${m.att.counted} ${m.att.counted === 1 ? "shift" : "shifts"}`} progress={m.att.pct / 100} label={`Attendance, ${m.att.pct}% on time. Open attendance`} onClick={() => open("attendance")} />
+      <GlanceCard board={!phone} key="att" icon={CalendarCheck} tile="bg-[#2f9e5b]" title="Attendance" value={`${m.att.pct}%`} caption={`on time, last ${m.att.counted} ${m.att.counted === 1 ? "shift" : "shifts"}`} progress={m.att.pct / 100} label={`Attendance, ${m.att.pct}% on time. Open attendance`} onClick={() => open("attendance")} />
     ) : null,
-    lv ? <GlanceCard key="leave" icon={Sun} tile="bg-[#7a5cb0]" title="Leave" value={lv.value} unit={lv.unit} caption={lv.caption} label={`Leave, ${lv.value} ${lv.unit ?? ""} ${lv.caption}. Open leave`} onClick={() => open("leave")} /> : null,
+    lv ? <GlanceCard board={!phone} key="leave" icon={Sun} tile="bg-[#7a5cb0]" title="Leave" value={lv.value} unit={lv.unit} caption={lv.caption} label={`Leave, ${lv.value} ${lv.unit ?? ""} ${lv.caption}. Open leave`} onClick={() => open("leave")} /> : null,
     liveGlance && m.training.total === 0 ? (
-      <GlanceCard key="train-none" icon={Award} tile="bg-[#c98a1b]" title="Training and SOPs" value="—" caption="no training assigned yet" label="Training and SOPs, none assigned yet. Open training" onClick={() => open("training")} />
+      <GlanceCard board={!phone} key="train-none" icon={Award} tile="bg-[#c98a1b]" title="Training and SOPs" value="—" caption="no training assigned yet" label="Training and SOPs, none assigned yet. Open training" onClick={() => open("training")} />
     ) : null,
     m.training.total > 0 ? (
       <GlanceCard
+        board={!phone}
         key="train"
         icon={Award}
         tile="bg-[#c98a1b]"
@@ -159,10 +157,11 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
       />
     ) : null,
     liveGlance && !(ld && ld.total > 0) && m.docs.total === 0 ? (
-      <GlanceCard key="docs-none" icon={FileCheck2} tile="bg-[#5b8fd0]" title="Documents" value="—" caption="no documents uploaded yet" label="Documents, none uploaded yet. Open documents" onClick={() => open("documents")} />
+      <GlanceCard board={!phone} key="docs-none" icon={FileCheck2} tile="bg-[#5b8fd0]" title="Documents" value="—" caption="no documents uploaded yet" label="Documents, none uploaded yet. Open documents" onClick={() => open("documents")} />
     ) : null,
     ld && ld.total > 0 && m.docs.total === 0 ? (
       <GlanceCard
+        board={!phone}
         key="docs-live"
         icon={FileCheck2}
         tile="bg-[#5b8fd0]"
@@ -179,6 +178,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     ) : null,
     m.docs.total > 0 ? (
       <GlanceCard
+        board={!phone}
         key="docs"
         icon={FileCheck2}
         tile="bg-[#5b8fd0]"
@@ -243,6 +243,52 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     history: `${s.assignments.length} ${s.assignments.length === 1 ? "assignment" : "assignments"}, ${s.activity.length} updates`,
   };
 
+  /* Desktop Overview (approved DETAIL board): numbers and work details on the left, "Needs you" and history on the right.
+     Every row comes from data already on this page; nothing is shown when there is nothing to show. */
+  const cur = s.assignments.find((a) => a.status === "current");
+  const pendingDays = Math.max(m.leave.pendingDays, livePending);
+  const docsNeed = ld && m.docs.total === 0 ? (ld.missing > 0 ? `${ld.missing} missing` : ld.review > 0 ? `${ld.review} to review` : null) : docIssues;
+  const needs = [
+    awaiting ? <RailRow key="assign" icon={MapPin} title="Not placed with a client yet" sub="Assign them to a client and outlet" href={reassignHref(s.id)} /> : null,
+    docsNeed ? <RailRow key="docs" icon={FileText} tone="sand" title="Documents" sub={docsNeed} onClick={() => open("documents")} /> : null,
+    pendingDays > 0 ? <RailRow key="leave" icon={Sun} title="Leave request" sub={`${pendingDays} ${pendingDays === 1 ? "day" : "days"} waiting for approval`} onClick={() => open("leave")} /> : null,
+    m.training.notYet > 0 ? <RailRow key="train" icon={Award} tone="sand" title="Training and SOPs" sub={`${m.training.notYet} not yet done`} onClick={() => open("training")} /> : null,
+  ].filter(Boolean);
+  const recentActivity = [...s.activity].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
+  const desktopOverview = (
+    <DetailGrid
+      main={
+        <>
+          {glance.length > 0 ? <div className="dk-stats">{glance}</div> : null}
+          <KvCard
+            title="Work details"
+            rows={[
+              { label: "Client", value: cur?.client ?? (awaiting ? "Not placed yet" : "") },
+              { label: "Outlet", value: cur?.outlet },
+              { label: "Role", value: cur?.role ?? s.role },
+              { label: "Department", value: s.department },
+              { label: "Start date", value: cur ? formatDate(cur.start) : "" },
+              { label: "Employment", value: s.employmentState },
+              { label: "Assigned HR", value: assignedHrText(s) },
+            ]}
+          />
+          <OverviewPanel s={sLive} goTab={open} board />
+        </>
+      }
+      rail={
+        <>
+          <RailCard title="Needs you">{needs.length > 0 ? needs : <p className="dk-row dk-sub">Nothing needs you right now.</p>}</RailCard>
+          <RailCard title="History" action={s.activity.length > 0 ? <CardLink onClick={() => open("history")}>All</CardLink> : null}>
+            <Timeline
+              empty="No activity yet."
+              items={recentActivity.map((a) => ({ id: a.id, title: a.to ? `${a.action}: ${a.to}` : a.action, sub: `by ${a.actor} · ${formatDateShort(a.at)}` }))}
+            />
+          </RailCard>
+        </>
+      }
+    />
+  );
+
   return (
     <div>
       {/* LEVEL 1, phone: cover, ONE status, Call / Email, a "..." menu, ONE sticky primary action. */}
@@ -275,40 +321,43 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
         </Link>
       </PhoneStickyAction>
 
-      {/* LEVEL 1, desktop and tablet. */}
-      <header className="ap-card mb-6 rounded-xl p-5 max-[767px]:hidden">
-        <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
-          <div className="flex min-w-0 items-start gap-4">
-            <AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={72} viewable className="mt-0.5" />
-            <div className="min-w-0">
-              <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{s.name}</h1>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <StateChip state={state} />
-                {warningsChip}
-              </div>
-              {roleLine ? <p className="mt-2.5 text-[15px] leading-snug break-words text-(--ap-ink-2)">{roleLine}</p> : null}
-              <p className="mt-0.5 text-[15px] leading-snug break-words text-(--ap-muted)">{placeLine}</p>
-              <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{s.reference}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 min-[1100px]:justify-end">
+      {/* LEVEL 1, desktop and tablet (approved DETAIL board): photo, name + ONE status, one line, contact, ONE primary action. */}
+      <DetailHeader
+        visual={<AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={84} viewable />}
+        title={s.name}
+        status={
+          <>
+            <StateChip state={state} />
+            {warningsChip}
+          </>
+        }
+        line={[roleLine, placeLine].filter(Boolean).join(" · ")}
+        meta={
+          <>
+            <MetaItem icon={Mail}>{s.email}</MetaItem>
+            <MetaItem icon={Phone}>{s.phone}</MetaItem>
+            <MetaItem>Staff ID {s.reference}</MetaItem>
+          </>
+        }
+        actions={
+          <>
             <span data-admin-detail="" hidden />
-            <a href={callHref} className="ap-btn ap-btn-s h-11 px-4 text-[14px] font-semibold">
+            <a href={callHref} className={DK_GHOST}>
               <Phone className="size-4" aria-hidden="true" /> Call
             </a>
-            <a href={`mailto:${s.email}`} className="ap-btn ap-btn-s h-11 px-4 text-[14px] font-semibold">
+            <a href={`mailto:${s.email}`} className={DK_GHOST}>
               <Mail className="size-4" aria-hidden="true" /> Email
             </a>
-            <Link href={reassignHref(s.id)} className="ap-btn ap-btn-p h-11 px-5 text-[15px] font-semibold text-white!">
-              {primaryLabel}
+            <Link href={reassignHref(s.id)} className={DK_PRIMARY}>
+              <PrimaryInner label={primaryLabel} />
             </Link>
             <ActionsMenu quiet label="More actions" items={menuItems} />
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* LEVEL 2: At a glance. */}
-      {glance.length > 0 ? (
+      {phone && glance.length > 0 ? (
         <section aria-label="At a glance" className="mb-6 @container">
           <h2 className="mb-3 text-[13px] font-bold tracking-wide text-(--ap-muted) uppercase max-[767px]:mt-4 max-[767px]:mb-2.5 max-[767px]:text-[12px]">At a glance</h2>
           <div className="grid grid-cols-2 gap-3 @min-[880px]:grid-cols-4 @min-[880px]:gap-4">{glance}</div>
@@ -344,29 +393,9 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Staff sections" className="pill-row pill-row-pad mb-5 flex gap-2">
-              {tabs.map((t) => {
-                const on = t.key === tab;
-                const count = t.key === "warnings" && s.warnings.length > 0 ? s.warnings.length : null;
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    role="tab"
-                    id={`${tabId}-${t.key}`}
-                    aria-selected={on}
-                    aria-controls={`${tabId}-panel`}
-                    onClick={() => setTab(t.key)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[14px] leading-none font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
-                  >
-                    {t.label}
-                    {count !== null ? <span className={on ? "text-white/80" : "text-(--ap-muted)"}>{count}</span> : null}
-                  </button>
-                );
-              })}
-            </div>
+            <DetailTabs label="Staff sections" tabs={tabs.map((t) => ({ ...t, count: t.key === "warnings" ? s.warnings.length : null }))} value={tab} onChange={setTab} idBase={tabId} />
             <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`}>
-              {panels[tab]}
+              {tab === "overview" ? desktopOverview : panels[tab]}
             </div>
           </>
         )}

@@ -7,6 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/applicant/icons";
+import { StatCard } from "@/components/admin/detail/DetailKit";
 import { StaffStatusPill } from "./parts";
 import type { StaffDetail, StaffStatus } from "@/lib/admin/staff/types";
 
@@ -85,7 +86,9 @@ export function metricsOf(s: StaffDetail) {
 type Tone = "normal" | "warn" | "bad";
 const BAR: Record<Tone, string> = { normal: "bg-(--admin-fill,var(--admin-primary))", warn: "bg-[#c98a1b]", bad: "bg-[#d6455a]" };
 
-export function GlanceCard({ icon: Icon, tile, title, value, unit, caption, progress, tone = "normal", chip, label, onClick }: { icon: IconComponent; tile: string; title: string; value: ReactNode; unit?: ReactNode; caption: string; progress?: number | null; tone?: Tone; chip?: string | null; label: string; onClick: () => void }) {
+/** `board`: the desktop stat card of the approved DETAIL board (caps label, big number, dot line). Phones keep the original card. */
+export function GlanceCard({ icon: Icon, tile, title, value, unit, caption, progress, tone = "normal", chip, label, onClick, board = false }: { icon: IconComponent; tile: string; title: string; value: ReactNode; unit?: ReactNode; caption: string; progress?: number | null; tone?: Tone; chip?: string | null; label: string; onClick: () => void; board?: boolean }) {
+  if (board) return <StatCard label={title} value={value} unit={unit} caption={caption} note={chip ?? undefined} tone={tone === "bad" ? "bad" : tone === "warn" ? "warn" : "ok"} onClick={onClick} aria={label} />;
   return (
     <button
       type="button"
