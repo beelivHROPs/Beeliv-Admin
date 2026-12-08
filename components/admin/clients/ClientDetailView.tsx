@@ -20,8 +20,10 @@ import { Disc } from "@/components/admin/overview/Disc";
 import { BODY_ROW, CARD_ITEM, CARD_LIST, HEAD_ROW, TABLE_CARD, TH } from "@/components/admin/listKit";
 import { PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { AdminState, Card, Facts, NeedsConfirmation, useUrlParams } from "@/components/admin/staff/parts";
-import { Briefcase, Check, ChevronLeft, ChevronRight, Mail, Users } from "@/components/applicant/icons";
-import { EmptyState, DETAIL_TITLE } from "@/components/applicant/primitives";
+import { Briefcase, Check, ChevronRight, Mail, MapPin, Plus, Users } from "@/components/applicant/icons";
+import { EmptyState } from "@/components/applicant/primitives";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { CardLink, DetailBack, DetailHeader, DetailTile, DK_PRIMARY, PrimaryInner, RailCard, RailRow, StatCard } from "@/components/admin/detail/DetailKit";
 import { CARD } from "@/components/applicant/SectionCard";
 import { Store } from "@/components/client/icons";
 import { StatusChip } from "@/components/client/StatusChip";
@@ -54,9 +56,7 @@ export function ClientDetailView({ id }: { id: string }) {
 
   return (
     <AdminState status={live.status === "empty" ? "ready" : live.status} title="Client" what="this client" retry={live.retry}>
-      <Link href={CLIENTS_HREF} className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum) max-[767px]:hidden">
-        <ChevronLeft className="size-4" aria-hidden="true" /> Clients
-      </Link>
+      <DetailBack href={CLIENTS_HREF} label="Clients & outlets" />
       {live.status === "empty" || !live.data ? (
         <div className={`${CARD} p-6 min-[768px]:p-8`}>
           <EmptyState icon={Store} title="Client not found" description="This client does not exist or is not assigned to you." />
@@ -125,44 +125,38 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
           </Link>
         </PhoneStickyAction>
       </Can>
-      <header className={`${CARD} mb-4 max-[767px]:hidden`}>
-        <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <Disc icon={Store} className="size-14" />
-          <div className="min-w-0">
-            <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{c.name}</h1>
-            <p className="mt-1 text-[13px] break-all text-(--ap-muted)">
-              {c.reference} · {c.business.type} · {c.business.city}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-(--ap-ink-2)">
-              <OrgStatusChip status={c.status} />
-              {!c.assignedHr.primary ? <NoHrChip /> : null}
-              <span>{c.outletsCount} {c.outletsCount === 1 ? "outlet" : "outlets"}</span>
-              <span>{c.activeStaff} active staff</span>
-              <span>{c.openVacancies} open {c.openVacancies === 1 ? "vacancy" : "vacancies"}</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 min-[1100px]:justify-end">
-          <span data-admin-detail="" hidden />
-          <Can cap="vacancy.create">
-            <Link href={createVacancyForHref(c.id)} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
-              Create vacancy
-            </Link>
-          </Can>
-          <AssignHrButton hasHr={!!c.assignedHr.primary} />
-          <ActionsMenu
-            items={[
-              { label: "View requests", onSelect: () => router.push(clientRequestsHref(c.id)) },
-              { label: "View open vacancies", onSelect: () => router.push(clientVacanciesHref(c.id)) },
-            ]}
-          />
-          <ClientAdminMenu client={c} />
-        </div>
-        </div>
-      </header>
+      {/* Desktop and tablet (approved DETAIL board): tile, name + status, one line, ONE plum primary. */}
+      <DetailHeader
+        visual={<DetailTile icon={Store} />}
+        title={c.name}
+        status={
+          <>
+            <OrgStatusChip status={c.status} />
+            {!c.assignedHr.primary ? <NoHrChip /> : null}
+          </>
+        }
+        line={[c.business.type, c.business.city, sinceText(c.createdAt), c.reference].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            <span data-admin-detail="" hidden />
+            <AssignHrButton hasHr={!!c.assignedHr.primary} className="dk-gb" />
+            <ActionsMenu
+              items={[
+                { label: "View requests", onSelect: () => router.push(clientRequestsHref(c.id)) },
+                { label: "View open vacancies", onSelect: () => router.push(clientVacanciesHref(c.id)) },
+              ]}
+            />
+            <ClientAdminMenu client={c} />
+            <Can cap="vacancy.create">
+              <Link href={createVacancyForHref(c.id)} className={DK_PRIMARY}>
+                <PrimaryInner label="Create vacancy" icon={Plus} />
+              </Link>
+            </Can>
+          </>
+        }
+      />
       <PhoneMore title="More details">
-        <PageTabs label="Client sections" tabs={[...TABS]} value={tab} onChange={setTab} idBase={tabId} />
+        <PageTabs line label="Client sections" tabs={[...TABS]} value={tab} onChange={setTab} idBase={tabId} />
         <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`}>
           {panel}
         </div>
@@ -179,8 +173,39 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
     { icon: Briefcase, label: "Open vacancies", value: c.openVacancies, tab: "vacancies" },
   ];
   return (
-    <div className="@container flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 @min-[560px]:grid-cols-3">
+    <div className="@container flex flex-col gap-4 min-[768px]:gap-[22px]">
+      {/* Desktop (approved DETAIL board): the numbers as stat cards, then outlets and contacts side by side. */}
+      <div className="dk-stats max-[767px]:hidden">
+        <StatCard label="Outlets" value={c.outletsCount} onClick={() => go("outlets")} aria={`${c.outletsCount} outlets. Open outlets`} />
+        <StatCard label="Active staff" value={c.activeStaff} onClick={() => go("staff")} aria={`${c.activeStaff} active staff. Open staff`} />
+        <StatCard label="Open vacancies" value={c.openVacancies} href={clientVacanciesHref(c.id)} aria={`${c.openVacancies} open vacancies. Open the list`} />
+      </div>
+      <div className="grid grid-cols-1 gap-[22px] max-[767px]:hidden min-[1100px]:grid-cols-2 min-[1100px]:items-start">
+        <RailCard
+          title={
+            <>
+              Outlets <span className="text-[14px] font-semibold text-(--ap-faint)">{c.outlets.length}</span>
+            </>
+          }
+          action={<CardLink onClick={() => go("outlets")}>Manage</CardLink>}
+        >
+          {c.outlets.length === 0 ? (
+            <p className="dk-row dk-sub">No outlets yet.</p>
+          ) : (
+            c.outlets.slice(0, 4).map((o) => (
+              <RailRow key={o.id} icon={MapPin} title={o.name} sub={`${o.activeStaff} staff · ${o.openVacancies} open ${o.openVacancies === 1 ? "vacancy" : "vacancies"}`} href={outletHref(c.id, o.id)} />
+            ))
+          )}
+        </RailCard>
+        <RailCard title="Client contacts" action={c.contacts.length > 0 ? <CardLink onClick={() => go("contacts")}>All</CardLink> : null}>
+          {c.contacts.length === 0 ? (
+            <p className="dk-row dk-sub">No contacts yet.</p>
+          ) : (
+            c.contacts.slice(0, 4).map((k) => <RailRow key={k.id} visual={<AdminAvatar name={k.name} size={42} />} title={k.name} sub={k.title} />)
+          )}
+        </RailCard>
+      </div>
+      <div className="grid grid-cols-1 gap-3 min-[768px]:hidden @min-[560px]:grid-cols-3">
         {tiles.map((t) => {
           const cls = "ap-card ap-card-hover flex items-center gap-3 rounded-[20px] p-4 text-left";
           const inner = (
@@ -259,6 +284,12 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
       </div>
     </div>
   );
+}
+
+/** "client since March 2026" from when the record was created. */
+function sinceText(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `client since ${d.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
 }
 
 function Outlets({ c }: { c: ClientDetail }) {
