@@ -8,6 +8,7 @@
  * nothing is squeezed or clipped from 360px phones to 2560px monitors (the
  * shell caps content width).
  */
+import { useIsPhone } from "@/components/applicant/motion";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Users } from "@/components/applicant/icons";
@@ -32,6 +33,7 @@ const withAny = (label: string, opts: { value: string; label: string }[]) => [{ 
 export function ApplicantsList() {
   const url = useUrlParams();
   const deskScope = useDeskScope();
+  const phone = useIsPhone();
   const resolved = resolveStageParam(url.get("stage"));
   const sort = APPLICANT_SORTS.some((o) => o.value === url.get("sort")) ? url.get("sort") : "newest";
   const resetKey = [url.get("q"), url.get("stage"), url.get("at"), url.get("vacancy"), url.get("client"), url.get("recruiter"), sort].join("|");
@@ -134,10 +136,16 @@ export function ApplicantsList() {
       {/* Phones: toolbar frame, then the list in its own frame (no big card around both). */}
       <div className="contents max-[767px]:mb-4 max-[767px]:block">
       <SearchBar
+        inline={phone ? undefined : deskScope ?? (
+        <DeskPills className="m-0! py-0!"
+          label="Applicants by stage"
+          pills={STAGE_TABS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key], active: query.tab === t.key, onClick: () => url.set({ stage: t.key === "all" ? undefined : t.key }) }))}
+        />
+      )}
         search={{ value: searchText, onChange: onSearch, label: "Search applicants", placeholder: "Search name or role" }}
         settleKey={appliedChips.map((c) => c.text).join("|")}
         filterSlot={
-        <FiltersButton active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
+        <FiltersButton triggerLabel={phone ? undefined : "Filter"} triggerClassName={phone ? undefined : "ad-lbar-fbtn relative"} active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
           {({ sheet }) => (
             <>
               <FilterSection title="Stage">
@@ -157,13 +165,6 @@ export function ApplicantsList() {
         }
       />
       <PhoneScopeSlot />
-      {/* Desktop and tablet: ONE pill row, All first, the count inside each pill. Phones keep their own tab row (hidden here). */}
-      {deskScope ?? (
-        <DeskPills
-          label="Applicants by stage"
-          pills={STAGE_TABS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key], active: query.tab === t.key, onClick: () => url.set({ stage: t.key === "all" ? undefined : t.key }) }))}
-        />
-      )}
       <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
       </div>
       <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>

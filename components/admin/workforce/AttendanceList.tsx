@@ -211,14 +211,36 @@ export function AttendanceList() {
         </div>
       </div>
 
-      <section aria-label="Attendance records" data-search-scope className="ap-card min-w-0 rounded-xl p-4.5 max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:p-4">
+      <section aria-label="Attendance records" data-search-scope data-flat="" className="min-w-0">
       <div className="contents max-[767px]:mb-4 max-[767px]:block">
       <SearchBar
+        inline={phone ? undefined : (
+          <div className="flex items-center gap-2.5">
+            <div role="group" aria-label="Filter by status" className="pill-row flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] min-[1100px]:gap-2">
+          {(Object.keys(ATTENDANCE_TAB_LABEL) as AttendanceTab[]).map((k) => {
+            const on = query.tab === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={on}
+                onClick={() => patch({ tab: k })}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[14px] leading-none font-semibold transition-colors min-[1100px]:px-3.5 focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
+              >
+                {ATTENDANCE_TAB_LABEL[k]}
+                <span className={`tabular-nums ${on ? "text-white/90" : "text-(--ap-muted)"}`}>{tabCounts[k]}</span>
+              </button>
+            );
+          })}
+        </div>
+        <DateRangeSelector value={rangeValue} onChange={setRange} presets={PRESETS} customShowsDates={false} themeClass={`admin-theme ${ADMIN_ROLE_CLASS}`} ariaLabel="Attendance period" />
+          </div>
+        )}
         className="mb-4 max-[767px]:mb-0"
         search={{ value: search.text, onChange: search.onChange, label: "Search attendance", placeholder: "Search staff, outlet or role" }}
         settleKey={appliedChips.map((c) => c.text).join("|")}
         filterSlot={
-        <FiltersButton active={phone ? appliedChips.length : scopeChips.length} resultCount={page.total} onClear={clearFilters}>
+        <FiltersButton triggerLabel={phone ? undefined : "Filter"} triggerClassName={phone ? undefined : "ad-lbar-fbtn relative"} active={phone ? appliedChips.length : scopeChips.length} resultCount={page.total} onClear={clearFilters}>
           {({ sheet }) => (
             <>
               {sheet ? (
@@ -242,27 +264,6 @@ export function AttendanceList() {
         }
       />
 
-      {/* Tablet and desktop: ONE row of status pills (counts inside) and ONE compact period switch. */}
-      <div className="mb-4 flex items-center justify-between gap-x-4 max-[767px]:hidden [&>:last-child]:shrink-0">
-        <div role="group" aria-label="Filter by status" className="pill-row pill-row-pad flex flex-1 gap-1.5 min-[1100px]:gap-2">
-          {(Object.keys(ATTENDANCE_TAB_LABEL) as AttendanceTab[]).map((k) => {
-            const on = query.tab === k;
-            return (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={on}
-                onClick={() => patch({ tab: k })}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[14px] leading-none font-semibold transition-colors min-[1100px]:px-3.5 focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:ring-offset-1 focus-visible:outline-none ${on ? "border-(--admin-fill,var(--admin-primary)) bg-(--admin-fill,var(--admin-primary)) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`}
-              >
-                {ATTENDANCE_TAB_LABEL[k]}
-                <span className={`tabular-nums ${on ? "text-white/90" : "text-(--ap-muted)"}`}>{tabCounts[k]}</span>
-              </button>
-            );
-          })}
-        </div>
-        <DateRangeSelector value={rangeValue} onChange={setRange} presets={PRESETS} customShowsDates={false} themeClass={`admin-theme ${ADMIN_ROLE_CLASS}`} ariaLabel="Attendance period" />
-      </div>
       <PhoneAttendanceTop today={t} tab={query.tab} onPick={(k) => todayOnly(k)} />
       <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-3 min-[768px]:hidden max-[767px]:mb-0" />
       <ActiveChips chips={scopeChips} onClearAll={clearFilters} className="mb-4 max-[767px]:hidden" />

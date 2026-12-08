@@ -7,6 +7,7 @@
  * Layout reflows by the CONTAINER's width: a real table when there is room,
  * stacked cards otherwise (phones, narrow tablets).
  */
+import { useIsPhone } from "@/components/applicant/motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
@@ -56,6 +57,7 @@ type Pending = { row: TalentPoolRow; mode: "add" | "remove" };
 export function TalentPoolList() {
   const sp = useSearchParams();
   const deskScope = useDeskScope();
+  const phone = useIsPhone();
   const [filters, setQuery] = useState<Filters>(() => ({ ...EMPTY_QUERY, sort: POOL_SORTS.some((o) => o.value === sp.get("sort")) ? (sp.get("sort") as string) : "newest" }));
   const batch = useBatch(JSON.stringify(filters));
   const query: TalentPoolQuery = { ...filters, pageSize: batch.limit };
@@ -218,10 +220,11 @@ export function TalentPoolList() {
       <section aria-label="Talent Pool" data-search-scope className="ap-card min-w-0 rounded-[20px] p-4.5 max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none">
       <div className="contents max-[767px]:mb-4 max-[767px]:block">
       <SearchBar
+        inline={phone ? undefined : deskScope ?? <DeskPills className="m-0! py-0!" label="Talent pool" pills={TAB_LABELS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key], active: query.tab === t.key, onClick: () => patch({ tab: t.key }) }))} />}
         search={{ value: searchText, onChange: onSearch, label: "Search the talent pool", placeholder: "Search name, role, skill or location" }}
         settleKey={appliedChips.map((c) => c.text).join("|")}
         filterSlot={
-        <FiltersButton active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
+        <FiltersButton triggerLabel={phone ? undefined : "Filter"} triggerClassName={phone ? undefined : "ad-lbar-fbtn relative"} active={appliedChips.length} resultCount={page.total} onClear={clearFilters}>
           {({ sheet }) => (
             <>
               {statusDef ? (
@@ -243,7 +246,6 @@ export function TalentPoolList() {
         }
       />
       <PhoneScopeSlot />
-      {deskScope ?? <DeskPills label="Talent pool" pills={TAB_LABELS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key], active: query.tab === t.key, onClick: () => patch({ tab: t.key }) }))} />}
       <ActiveChips chips={appliedChips} onClearAll={clearFilters} className="mb-6 max-[767px]:mb-0" />
       </div>
       <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
