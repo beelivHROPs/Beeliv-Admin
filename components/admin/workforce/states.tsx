@@ -1,6 +1,7 @@
 "use client";
 
 /** Shared state panels for the Workforce screens: loading skeleton, error, unauthorized, empty. */
+import { ListSkeleton as SharedListSkeleton } from "@/components/admin/listKit";
 import type { ReactNode } from "react";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import type { LucideIcon } from "@/components/applicant/icons";
@@ -9,24 +10,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import type { LoadStatus } from "@/lib/admin/types";
 
 export function ListSkeleton({ title, rows = 5 }: { title: string; rows?: number }) {
-  const sk = "ap-shimmer rounded-2xl";
-  return (
-    <div role="status" aria-busy="true" aria-label={`Loading ${title}`}>
-      <PageHeading title={title} />
-      <div className="mb-3 grid grid-cols-2 gap-2.5 min-[768px]:grid-cols-5 min-[768px]:gap-3.5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className={`${sk} h-[84px]`} />
-        ))}
-      </div>
-      <div className={`${sk} mb-3 h-12`} />
-      <div className={`${sk} mb-4 h-11 w-96 max-w-full`} />
-      <div className="flex flex-col gap-3">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={`${sk} h-[72px]`} />
-        ))}
-      </div>
-    </div>
-  );
+  return <SharedListSkeleton title={title} label={`Loading ${title}`} rows={rows} />;
 }
 
 export function DetailSkeleton({ label }: { label: string }) {

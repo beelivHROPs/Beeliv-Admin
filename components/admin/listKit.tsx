@@ -71,7 +71,7 @@ export function useBatch(resetKey: string) {
 
 /* ---------- the section card ---------- */
 
-export function ListCard({ title, summary, showTitle = false, flat = false, children }: { title: string; summary?: string; /** Only for cards that are NOT the page's main list (the page title already names it). */ showTitle?: boolean; /** Desktop and tablet only: no outer card and no count line (the pill row carries the count); the table is its own white card. Phones unchanged. */ flat?: boolean; children: ReactNode }) {
+export function ListCard({ title, summary, showTitle = false, flat = !showTitle, children }: { title: string; summary?: string; /** Only for cards that are NOT the page's main list (the page title already names it). */ showTitle?: boolean; /** Desktop and tablet only: no outer card and no count line (the pill row carries the count); the table is its own white card. Phones unchanged. Default (lead 2026-12-08, one design for every Admin list): flat for a page's main list, a card only for secondary titled sections. */ flat?: boolean; children: ReactNode }) {
   return (
     <section aria-label={title} data-search-scope className={`ap-card min-w-0 rounded-[20px] p-4.5 max-[767px]:flex max-[767px]:flex-col max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:flex min-[768px]:flex-col ${flat ? "min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none min-[768px]:[&_[data-list-tabs]>div]:mb-6" : "min-[768px]:rounded-xl min-[768px]:p-4 min-[1100px]:p-5"}`}>
       {/* Phones: no big card. The toolbar frame (order -1) comes first, then this small count heading, then the list's own frame. */}
@@ -661,33 +661,50 @@ export function NoResults({
 
 /* ---------- loading skeleton ---------- */
 
-export function ListSkeleton({ title, label }: { title: string; label: string }) {
-  const sk = "ap-shimmer rounded-2xl";
+export function ListSkeleton({ title, label, rows = 6 }: { title: string; label: string; rows?: number }) {
+  const sk = "ap-shimmer";
   return (
     <div role="status" aria-busy="true" aria-label={label}>
       <PageHeading title={title} />
       {/* Phones: same shape as the loaded page (toolbar frame, then separate item cards). */}
       <div className="flex flex-col gap-3 min-[768px]:hidden">
         <div className="rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-3">
-          <div className={`${sk} mb-3 h-9 w-3/4`} />
-          <div className={`${sk} h-11`} />
+          <div className={`${sk} mb-3 h-9 w-3/4 rounded-2xl`} />
+          <div className={`${sk} h-11 rounded-2xl`} />
         </div>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`${sk} h-[84px]`} />
+          <div key={i} className={`${sk} h-[84px] rounded-2xl`} />
         ))}
       </div>
-      <div className="ap-card rounded-[20px] p-4.5 max-[767px]:hidden min-[768px]:p-5">
-        <div className={`${sk} mb-4 h-10 w-56`} />
-        <div className={`${sk} mb-3 h-8 w-80 max-w-full`} />
-        <div className={`${sk} mb-2.5 h-11`} />
-        <div className="mb-4 grid grid-cols-2 gap-2.5 min-[768px]:grid-cols-3">
-          <div className={`${sk} h-11`} />
-          <div className={`${sk} h-11`} />
-          <div className={`${sk} h-11`} />
+      {/* Tablet and up: the flat list (lead 2026-12-08). Search bar, "Quick:" pill row, then
+          table rows with a round photo, two text lines and a status chip, so nothing moves when data arrives. */}
+      <div className="max-[767px]:hidden">
+        <div className={`${sk} h-[58px] rounded-full`} />
+        <div className="mt-4 mb-5 flex items-center gap-2.5">
+          <div className={`${sk} h-3 w-10 rounded-full`} />
+          {[64, 92, 84, 100].map((w, i) => (
+            <div key={i} className={`${sk} h-9 rounded-full`} style={{ width: w }} />
+          ))}
         </div>
-        <div className="flex flex-col gap-2">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className={`${sk} h-[55px]`} />
+        <div className="mb-1 flex gap-6 px-2 pb-3">
+          <div className={`${sk} h-2.5 w-16 rounded-full`} />
+          <div className={`${sk} ml-[28%] h-2.5 w-16 rounded-full`} />
+          <div className={`${sk} ml-auto mr-[12%] h-2.5 w-14 rounded-full`} />
+        </div>
+        <div className="flex flex-col">
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex min-h-[72px] items-center gap-3 border-t border-(--ap-line) px-2 first:border-t-0">
+              <div className={`${sk} size-10 shrink-0 rounded-full`} />
+              <div className="flex w-[30%] flex-col gap-2">
+                <div className={`${sk} h-3.5 w-3/4 rounded-full`} />
+                <div className={`${sk} h-2.5 w-1/2 rounded-full`} />
+              </div>
+              <div className="flex flex-1 flex-col gap-2">
+                <div className={`${sk} h-3.5 w-1/2 rounded-full`} />
+                <div className={`${sk} h-2.5 w-1/3 rounded-full`} />
+              </div>
+              <div className={`${sk} h-6 w-20 shrink-0 rounded-full`} />
+            </div>
           ))}
         </div>
       </div>

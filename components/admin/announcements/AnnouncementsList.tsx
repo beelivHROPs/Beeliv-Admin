@@ -9,6 +9,7 @@
  * (client records-filters), ErrorPanel (staff), RowMenu (admin overview),
  * ShowMore (admin), StatusChip (via parts), CompletionBar (SOPs & Training).
  */
+import { ListSkeleton as SharedListSkeleton } from "@/components/admin/listKit";
 import { useCan } from "@/lib/admin/role-access";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -246,17 +247,5 @@ function Cards({ rows, menuFor }: { rows: AnnouncementRow[]; menuFor: (r: Announ
 }
 
 function ListSkeleton() {
-  const sk = "ap-shimmer rounded-2xl";
-  return (
-    <div role="status" aria-busy="true" aria-label="Loading announcements">
-      <PageHeading title="Announcements" />
-      <div className={`${sk} mb-3 h-12 max-w-[420px]`} />
-      <div className={`${sk} mb-4 h-11 w-96 max-w-full`} />
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`${sk} h-[96px]`} />
-        ))}
-      </div>
-    </div>
-  );
+  return <SharedListSkeleton title="Announcements" label="Loading announcements" />;
 }

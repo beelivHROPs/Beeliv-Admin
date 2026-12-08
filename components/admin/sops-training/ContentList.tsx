@@ -10,6 +10,7 @@
  * FilterSelect (client records-filters), StatusChip (via parts), ErrorPanel
  * (staff), RowMenu (admin overview), ShowMore (admin), useUrlParams (admin).
  */
+import { ListSkeleton as SharedListSkeleton } from "@/components/admin/listKit";
 import { useCan } from "@/lib/admin/role-access";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -296,17 +297,5 @@ function ContentRows({ rows, menuFor }: { rows: ContentRow[]; menuFor: (r: Conte
 }
 
 function ListSkeleton() {
-  const sk = "ap-shimmer rounded-2xl";
-  return (
-    <div role="status" aria-busy="true" aria-label="Loading SOPs and training">
-      <PageHeading title="SOPs & Training" />
-      <div className={`${sk} mb-4 h-11 w-96 max-w-full`} />
-      <div className={`${sk} mb-3 h-12`} />
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className={`${sk} h-[84px]`} />
-        ))}
-      </div>
-    </div>
-  );
+  return <SharedListSkeleton title="SOPs & Training" label="Loading SOPs and training" />;
 }
