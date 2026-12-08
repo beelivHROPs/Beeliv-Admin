@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ADMIN_SUBTITLE_CLASS, ADMIN_SUBTITLES } from "@/components/admin/pageSubtitles";
 import { EmptyArt, artFor, type ArtKind } from "./EmptyArt";
 import { GlassIcon, glassForIcon, type GlassName } from "@/components/shared/icons";
 import Image from "next/image";
@@ -152,7 +153,8 @@ export function PageHeading({ title, right }: { title: string; subtitle?: string
     <div className="flex flex-wrap items-end justify-between gap-4 pt-3 pb-5 max-[767px]:items-center max-[767px]:gap-3 max-[767px]:pb-3">
       <div className="min-w-0">
         <h1 className={`${PAGE_TITLE} ap-pagehead-title max-[767px]:text-[28px]`}>{title}</h1>
-        {/* No subtitle line: the title says what the page is (project lead). The prop stays so callers compile. */}
+        {/* Applicant/Staff: no subtitle line (project lead). Admin desktop: the approved board's one-line subtitle (lead 2026-12-08). */}
+        {ADMIN_SUBTITLES[title] ? <p className={ADMIN_SUBTITLE_CLASS}>{ADMIN_SUBTITLES[title]}</p> : null}
       </div>
       {right}
     </div>
