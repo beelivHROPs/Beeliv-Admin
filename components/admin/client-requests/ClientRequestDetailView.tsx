@@ -14,25 +14,26 @@
 import { useCan } from "@/lib/admin/role-access";
 import Link from "next/link";
 import { useState } from "react";
-import { BackLink, DetailSkeleton, NoticeBanner, type Notice } from "@/components/admin/client-review/parts";
+import { DetailSkeleton, NoticeBanner, type Notice } from "@/components/admin/client-review/parts";
+import { CardLink, DetailBack, DetailGrid, DetailHeader, DetailTile, DK_GHOST, DK_PRIMARY, KvCard, NextStep, PrimaryInner, RailCard, RailRow, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { ActivityList, Facts, Restricted, Section } from "@/components/admin/vacancies/parts";
 import { AttentionBadge } from "@/components/applicant/AttentionBadge";
-import { Briefcase, CircleHelp } from "@/components/applicant/icons";
-import { DETAIL_TITLE, EmptyState } from "@/components/applicant/primitives";
+import { Briefcase, CircleHelp, Eye } from "@/components/applicant/icons";
+import { EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useClientRequest } from "@/lib/admin/client-requests/hooks";
-import { CLIENT_SEES } from "@/lib/admin/client-requests/types";
+import { CLIENT_SEES, type RequestStatus } from "@/lib/admin/client-requests/types";
 import { ACTION_LABEL, useRequestActions, type RequestAction } from "./actions";
-import { clientText, createVacancyHref, LIST_HREF, RequestStatusChip, RequestStatusPill, sentText, vacancyHref, ymdText } from "./meta";
+import { clientText, createVacancyHref, dateTime, LIST_HREF, RequestStatusChip, RequestStatusPill, sentText, vacancyHref, ymdText } from "./meta";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
 
-const BACK = (
-  <div className="max-[767px]:hidden">
-    <BackLink href={LIST_HREF} label="Client Requests" />
-  </div>
-);
+const BACK = <DetailBack href={LIST_HREF} label="Client requests" />;
+
+/** Desktop step bar (approved DETAIL board). A declined request shows no steps. */
+const STEPS = ["Received", "Acknowledged", "Vacancy open", "Candidates sent", "Filled"] as const;
+const STEP_OF: Record<RequestStatus, number | null> = { new: 0, "under-review": 1, "in-recruitment": 2, "candidates-submitted": 3, fulfilled: STEPS.length, declined: null };
 
 export function ClientRequestDetailView({ id }: { id: string }) {
   const canCreateVacancy = useCan("vacancy.create");
@@ -142,55 +143,131 @@ export function ClientRequestDetailView({ id }: { id: string }) {
         </PhoneStickyAction>
       ) : null}
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
-      <header className="ap-card mb-4 rounded-[20px] p-5 max-[767px]:hidden min-[768px]:p-6">
-        <div className="flex flex-col gap-5 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
-          <div className="min-w-0">
-            <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>
-              {d.role} <span className="font-semibold text-(--ap-muted)">x {d.headcount}</span>
-            </h1>
-            <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{d.reference}</p>
-            <p className="mt-2 text-[15px] leading-snug break-words">
-              <b>{d.client}</b>
-              {d.outlet && d.outlet !== d.client ? `, ${d.outlet}` : ""} · {d.department}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-(--ap-ink-2)">
-              <RequestStatusChip status={d.status} />
-              <span>HR: {d.assignedTo?.name ?? "Unassigned"}</span>
-              <span>Needed by {ymdText(d.neededBy)}</span>
-              {d.needsAttention ? (
-                <span className="inline-flex items-center gap-1.5 font-semibold">
-                  <AttentionBadge className="size-5" halo={false} /> Needs HR attention
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 max-[600px]:flex-col max-[600px]:items-stretch min-[1100px]:max-w-[480px] min-[1100px]:justify-end">
-            {cap.canAcknowledge ? (
-              <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
-                Acknowledge
-              </button>
+      {/* Desktop and tablet (approved DETAIL board): tile, role x how many + status, one line, ONE plum primary. */}
+      <DetailHeader
+        visual={<DetailTile icon={Briefcase} tone="sand" />}
+        title={`${d.role} × ${d.headcount}`}
+        status={
+          <>
+            <RequestStatusChip status={d.status} />
+            {d.needsAttention ? (
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--ap-ink-2)">
+                <AttentionBadge className="size-5" halo={false} /> Needs HR attention
+              </span>
             ) : null}
+          </>
+        }
+        line={[clientText(d), d.department, `needed by ${ymdText(d.neededBy)}`, d.reference].filter(Boolean).join(" · ")}
+        meta={<span>HR: {d.assignedTo?.name ?? "Unassigned"}</span>}
+        actions={
+          <>
+            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.role} request`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "decline" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
             {cap.canAssign && me && d.assignedTo?.id !== me.id ? (
-              <button type="button" disabled={actions.busy} onClick={() => void actions.assign(target, me.id)} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
+              <button type="button" disabled={actions.busy} onClick={() => void actions.assign(target, me.id)} className={DK_GHOST}>
                 Assign to me
               </button>
             ) : null}
             {d.linkedVacancy ? (
-              <Link href={vacancyHref(d.linkedVacancy.id)} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
+              <Link href={vacancyHref(d.linkedVacancy.id)} className={DK_GHOST}>
                 View vacancy
               </Link>
             ) : cap.canAssign && canCreateVacancy ? (
-              <Link href={createVacancyHref(d.id)} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
+              <Link href={createVacancyHref(d.id)} className={DK_GHOST}>
                 Create vacancy
               </Link>
             ) : null}
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.role} request`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "decline" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
-          </div>
-        </div>
-      </header>
+            {cap.canAcknowledge ? (
+              <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className={DK_PRIMARY}>
+                <PrimaryInner label="Acknowledge" />
+              </button>
+            ) : null}
+          </>
+        }
+      />
+      {STEP_OF[d.status] !== null ? <StepBar label="Request progress" steps={STEPS} current={STEP_OF[d.status] ?? 0} /> : null}
+
+      {/* Desktop body: what they need on the left; next step, what the client sees and activity on the right. */}
+      <div className="max-[767px]:hidden">
+        <DetailGrid
+          main={
+            <>
+              <KvCard
+                title="What they need"
+                rows={[
+                  { label: "Role", value: d.role },
+                  { label: "How many", value: d.headcount },
+                  { label: "Department", value: d.department },
+                  { label: "Reason", value: d.reason },
+                  { label: "Needed by", value: ymdText(d.neededBy) },
+                  { label: "Client / outlet", value: clientText(d) },
+                  { label: "Asked by", value: `${d.requestedBy.name} · ${d.requestedBy.role}` },
+                  { label: "Sent", value: sentText(d.submittedAt) },
+                  { label: "Assigned HR", value: d.assignedTo?.name ?? "Unassigned" },
+                ]}
+              >
+                <div className="dk-kv block!">
+                  <p className="dk-cap">Client&apos;s notes</p>
+                  <p className="mt-1 text-[14.5px] leading-snug break-words text-(--ap-ink-2)">{d.notes || "The client added no notes."}</p>
+                </div>
+                {d.closingNote ? (
+                  <div className="dk-kv block!">
+                    <p className="dk-cap">{d.status === "declined" ? "Reason for declining" : "Fulfilment note"}</p>
+                    <p className="mt-1 text-[14.5px] leading-snug break-words text-(--ap-ink-2)">{d.closingNote}</p>
+                  </div>
+                ) : null}
+              </KvCard>
+              <RailCard title="Linked vacancy" action={d.linkedVacancy ? <CardLink href={vacancyHref(d.linkedVacancy.id)}>Open</CardLink> : null}>
+                {d.linkedVacancy ? (
+                  <RailRow icon={Briefcase} title={d.linkedVacancy.title} href={vacancyHref(d.linkedVacancy.id)} />
+                ) : (
+                  <div className="dk-row block!">
+                    <p className="dk-sub m-0">No vacancy is linked yet. Create one from this request, or link an existing vacancy from the Vacancies screen.</p>
+                    {cap.canAssign && canCreateVacancy ? (
+                      <Link href={createVacancyHref(d.id)} className={`${DK_GHOST} mt-3`}>
+                        Create vacancy from this request
+                      </Link>
+                    ) : null}
+                  </div>
+                )}
+              </RailCard>
+            </>
+          }
+          rail={
+            <>
+              {cap.canAcknowledge ? (
+                <NextStep title="Acknowledge the request" body="The client sees it as acknowledged in their app.">
+                  {cap.canAssign ? (
+                    <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "assign")} className={`${DK_GHOST} w-full justify-between!`}>
+                      {d.assignedTo ? `HR: ${d.assignedTo.name}` : "Choose HR officer"}
+                    </button>
+                  ) : null}
+                  <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className={`${DK_PRIMARY} dk-wide`}>
+                    <PrimaryInner label="Acknowledge" />
+                  </button>
+                </NextStep>
+              ) : !d.linkedVacancy && cap.canAssign && canCreateVacancy && d.status !== "declined" && d.status !== "fulfilled" ? (
+                <NextStep title="Open a vacancy" body="Create the vacancy for this request so applicants can apply.">
+                  <Link href={createVacancyHref(d.id)} className={`${DK_PRIMARY} dk-wide`}>
+                    <PrimaryInner label="Create vacancy" />
+                  </Link>
+                </NextStep>
+              ) : null}
+              <RailCard title="What the client sees">
+                <RailRow icon={Eye} title={CLIENT_SEES[d.status]} sub="Fulfilled and Declined both read Closed to the client." />
+              </RailCard>
+              <RailCard title="Activity">
+                <Timeline
+                  empty="No activity yet."
+                  items={[...d.activity].sort((x, y) => y.at.localeCompare(x.at)).map((h) => ({ id: h.id, title: h.to ? `${h.action}: ${h.to}` : h.action, sub: [`${h.actor} · ${dateTime(h.at)}`, h.note].filter(Boolean).join(" · ") }))}
+                />
+              </RailCard>
+            </>
+          }
+        />
+      </div>
 
       <PhoneMore title="More details">
-      <div className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <div className="grid grid-cols-1 gap-4 min-[768px]:hidden">
         <div className="flex min-w-0 flex-col gap-4">
           <Section title="Request">
             <div className="@container">
