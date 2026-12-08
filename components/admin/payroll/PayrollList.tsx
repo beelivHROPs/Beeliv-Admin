@@ -10,6 +10,7 @@
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { Plus, Search } from "@/components/applicant/icons";
+import { BoardHeading } from "@/components/admin/BoardHeading";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
@@ -175,10 +176,16 @@ function LivePayroll() {
 
   const newButton = canManage ? <NewButton onClick={() => setEditing("new")} /> : undefined;
   const refreshing = live.status === "loading";
+  // Desktop board (DK_XPayroll): "Payment account" jumps to the account card at the bottom of the page.
+  const accountButton = (
+    <button type="button" onClick={() => document.getElementById("account")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="ad-bbtn">
+      <Wallet className="size-4" aria-hidden="true" /> Payment account
+    </button>
+  );
 
   return (
     <div className="ad-jobs">
-      <PageHeading title="Payroll" right={newButton} />
+      <BoardHeading title="Payroll" lead="What clients owe and what has been paid." phoneRight={newButton} right={<>{accountButton}{newButton}</>} />
 
       {items.length === 0 ? (
         <>
@@ -188,7 +195,8 @@ function LivePayroll() {
         </div>
         </>
       ) : (
-        <section aria-label="Payroll" data-search-scope className="min-w-0">
+        <section aria-label="Payroll" data-search-scope className="ad-pay min-w-0 min-[768px]:flex min-[768px]:flex-col">
+          <div className="ad-pay-bar">
           <form role="search" aria-label="Find pay periods" onSubmit={onFind} className="ad-jobs-sbar">
             <div className="ad-jobs-loc">
               <SelectMenu
@@ -222,13 +230,17 @@ function LivePayroll() {
               </button>
             ))}
           </div>
+          </div>
           <ActiveChips chips={chips} onClearAll={clearAll} className="mt-3" />
 
-          <PaymentAccountCard />
+          {/* Desktop: the payment account card moves to the end of the page (the header button jumps to it). */}
+          <div className="min-[768px]:order-last">
+            <PaymentAccountCard />
+          </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 min-[768px]:order-[-1] min-[768px]:mt-0 min-[768px]:mb-6 min-[900px]:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.label} className="ap-card min-w-0 rounded-2xl p-4">
+              <div key={s.label} className="ap-card ad-bstat min-w-0 rounded-2xl p-4">
                 <span className="block text-[13px] leading-tight font-semibold text-(--ap-muted)">{s.label}</span>
                 <b className={`mt-1.5 block text-[24px] leading-none font-bold tracking-tight tabular-nums ${s.tone || "text-(--ap-ink)"}`}>{formatNaira(sumKobo(s.list.map((p) => p.total)))}</b>
                 <span className="mt-1 block text-[12px] text-(--ap-faint)">
@@ -295,8 +307,8 @@ const COLS = "min-[768px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.
 
 function PayrollTable({ rows, onOpen, actionLabel, onAction, busyId }: { rows: PayrollPeriod[]; onOpen: (id: string) => void; actionLabel: (p: PayrollPeriod) => string | null; onAction: (p: PayrollPeriod) => void; busyId: string | null }) {
   return (
-    <div role="table" aria-label="Pay periods" className="rounded-xl border border-(--ap-line) bg-(--ap-surface)">
-      <div role="row" className={`hidden ${COLS} items-end gap-x-4 rounded-t-xl border-b border-(--ap-line-2) px-4 py-3 min-[768px]:grid`}>
+    <div role="table" aria-label="Pay periods" className="rounded-xl border border-(--ap-line) bg-(--ap-surface) min-[768px]:overflow-clip min-[768px]:rounded-[20px]">
+      <div role="row" className={`hidden ${COLS} items-end gap-x-4 rounded-t-xl border-b border-(--ap-line-2) px-4 py-3 min-[768px]:grid min-[768px]:bg-(--ap-tint-soft) min-[768px]:px-5`}>
         <span role="columnheader" className={TH}>Client</span>
         <span role="columnheader" className={TH}>Period</span>
         <span role="columnheader" className={TH}>Amount</span>
@@ -308,7 +320,7 @@ function PayrollTable({ rows, onOpen, actionLabel, onAction, busyId }: { rows: P
         const label = actionLabel(p);
         const sub = subLine(p);
         return (
-          <div key={p.id} role="row" onClick={rowOpenClick(() => onOpen(p.id))} className={`ad-clickrow grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-(--ap-line-2) px-4 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) ${COLS}`}>
+          <div key={p.id} role="row" onClick={rowOpenClick(() => onOpen(p.id))} className={`ad-clickrow grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-(--ap-line-2) px-4 py-3 first:border-t-0 hover:bg-(--ap-tint-soft) min-[768px]:min-h-[68px] min-[768px]:px-5 ${COLS}`}>
             <div role="cell" className="flex min-w-0 items-center gap-3">
               <ClientAvatar name={p.clientName} size={36} />
               <div className="min-w-0 leading-tight">

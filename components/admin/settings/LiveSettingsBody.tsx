@@ -1,6 +1,6 @@
 "use client";
 
-import { PageHeading } from "@/components/applicant/primitives";
+import { BoardHeading } from "@/components/admin/BoardHeading";
 import { SectionCard } from "@/components/applicant/SectionCard";
 import { Field, FormGrid, INPUT_CLS } from "@/components/applicant/apply/parts";
 import { AccountSecurityActions } from "@/components/shared/AccountSecurityActions";
@@ -18,7 +18,7 @@ export function LiveSettingsBody() {
   const ownPhoto = useOwnPhoto("admin", true);
   const signOut = usePortalSignOut("admin", { title: "Sign out of Beeliv Admin?", description: "You will be signed out on this device.", confirmLabel: "Sign out", cancelLabel: "Stay signed in" });
   return <div>
-    <PageHeading title="Settings" subtitle="Manage your account and preferences." />
+    <BoardHeading title="Settings" lead="Your account, security and how Beeliv contacts you." />
     <div className="flex min-w-0 flex-col gap-5">
       <SectionCard id="s-profile" title="Account & profile">
         <div className="mb-5 flex items-center gap-3.5">
