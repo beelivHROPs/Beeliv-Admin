@@ -174,7 +174,7 @@ function Table({ rows }: { rows: WarningRow[] }) {
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[64px]`}>
           <div role="cell" className="min-w-0">
-            <StaffCell staff={r.staff} sub={r.outlet} />
+            <StaffCell staff={r.staff} sub={r.outlet} href={warningHref(r.id)} />
           </div>
           <div role="cell" className="min-w-0 leading-tight">
             <Link href={warningHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.type}>
@@ -211,7 +211,7 @@ function Cards({ rows }: { rows: WarningRow[] }) {
               <Link href={warningHref(r.id)} className="sr-only">
                 Open record
               </Link>
-              <StaffCell staff={r.staff} size={42} sub={`${r.type} · ${r.severity} · ${dayLabelOf(r.effectiveDate)}`} />
+              <StaffCell staff={r.staff} size={42} href={warningHref(r.id)} sub={`${r.type} · ${r.severity} · ${dayLabelOf(r.effectiveDate)}`} />
             </div>
             <span className="shrink-0">
               <WarningStatusChip status={r.status} />

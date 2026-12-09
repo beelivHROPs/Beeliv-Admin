@@ -106,7 +106,7 @@ export function DetailTabs<K extends string>({ label, tabs, value, onChange, idB
 export function StepBar({ steps, current, label, note }: { steps: readonly string[]; current: number; label: string; note?: ReactNode }) {
   return (
     <section aria-label={label} className="dk-card dk-steps max-[767px]:hidden">
-      <ol className="dk-steps-list">
+      <ol className="dk-steps-list" data-many={steps.length > 6 ? "" : undefined}>
         {steps.map((s, i) => {
           const state = i < current ? "done" : i === current ? "now" : "todo";
           return (

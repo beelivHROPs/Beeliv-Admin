@@ -117,6 +117,14 @@ function InvitePage({ kind, title, description, steps, step = 0, summary, onClos
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
+  // Hide the page underneath while the invite is open, so the invite sits in the normal flow and the layout
+  // (and the sidebar) grows with it instead of the form spilling past the end of the page.
+  useEffect(() => {
+    const h = document.getElementById("applicant-view");
+    if (!h) return;
+    h.classList.add("ad-inv-open");
+    return () => h.classList.remove("ad-inv-open");
+  }, []);
   if (!isClient) return null;
   const host = document.getElementById("applicant-view") ?? document.body;
   const page = PAGE[kind];

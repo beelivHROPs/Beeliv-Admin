@@ -1899,9 +1899,9 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
 
   /* ---- Invite page (InviteFrame): laid over the page's content area, the sidebar and top bar stay ---- */
   .ad-inv-page {
-    position: absolute; top: 0; left: 0; right: 0; min-height: 100%; z-index: 40;
-    background: var(--ap-bg); padding: 20px 28px 72px;
+    position: relative; background: var(--ap-bg); padding: 20px 28px 72px;
   }
+  .ad-inv-open > :not(.ad-inv-page) { display: none !important; }
   .ad-inv-back { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; font-weight: 700; color: var(--ap-violet); }
   .ad-inv-back:hover { text-decoration: underline; text-underline-offset: 4px; }
   .ad-inv-title { margin-top: 6px; font-family: var(--font-newsreader), system-ui, sans-serif; font-weight: 500; font-size: 36px; line-height: 1.1; letter-spacing: -0.01em; color: var(--ap-ink); }
@@ -1956,3 +1956,9 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
 @media (min-width: 1361px) {
   .ad-inv-page { padding-inline: 40px; }
 }
+
+/* Long step lists (8 recruitment stages): circle on top, full name underneath, one even line between circles. */
+.dk-steps-list[data-many] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; align-items: start; }
+.dk-steps-list[data-many] .dk-step { position: relative; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 12.5px; line-height: 1.3; }
+.dk-steps-list[data-many] .dk-step:not(:last-child)::after { position: absolute; top: 13px; left: calc(50% + 20px); right: calc(-50% + 20px); min-width: 0; }
+.dk-steps-list[data-many] .dk-step-l { white-space: normal; overflow: visible; padding-inline: 4px; }
