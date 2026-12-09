@@ -84,7 +84,7 @@ const LEAVE_TONE: Record<LeaveStatus, ChipTone> = { pending: "warn", approved: "
 export const LeaveStatusChip = ({ status }: { status: LeaveStatus }) => <StatusChip tone={LEAVE_TONE[status]}>{LEAVE_LABEL[status]}</StatusChip>;
 
 export const WARNING_LABEL: Record<WarningStatus, string> = { issued: "Issued", acknowledged: "Acknowledged", disputed: "Disputed", withdrawn: "Withdrawn" };
-const WARNING_TONE: Record<WarningStatus, ChipTone> = { issued: "info", acknowledged: "ok", disputed: "bad", withdrawn: "mute" };
+const WARNING_TONE: Record<WarningStatus, ChipTone> = { issued: "warn", acknowledged: "ok", disputed: "bad", withdrawn: "mute" };
 export const WarningStatusChip = ({ status }: { status: WarningStatus }) => <StatusChip tone={WARNING_TONE[status]}>{WARNING_LABEL[status]}</StatusChip>;
 
 const ACK: Record<AckState, { tone: ChipTone; label: string }> = {

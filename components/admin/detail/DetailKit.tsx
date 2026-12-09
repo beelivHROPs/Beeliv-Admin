@@ -60,7 +60,7 @@ export function DetailHeader({ visual, title, status, line, meta, actions, below
         <span className="shrink-0">{visual}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="dk-title">{title}</h1>
+            <h1 className="ap-serif dk-title">{title}</h1>
             {status}
           </div>
           {line ? <p className="dk-line">{line}</p> : null}

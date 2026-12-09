@@ -193,7 +193,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
         onClick={() => open("documents")}
       />
     ) : null,
-  ].filter(Boolean);
+  ].filter(Boolean).filter((el) => phone || !String((el as { key?: string | null }).key).startsWith("docs")); // board: 3 cards on desktop; documents sit under "Needs you" and the Documents tab
 
   const warningsChip =
     s.warnings.length > 0 ? (

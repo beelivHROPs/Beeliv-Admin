@@ -16,7 +16,7 @@ import { ShowMore, SHOW_MORE_STEP } from "@/components/admin/ShowMore";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { BODY_ROW, CARD_ITEM, CARD_LIST, HEAD_ROW, ListCard, ListToolbar, TABLE_CARD } from "@/components/admin/listKit";
 import { DatePicker } from "@/components/applicant/form-fields";
-import { FileText, Plus, Search, X } from "@/components/applicant/icons";
+import { ChevronRight, FileText, Plus, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { todayISO } from "@/lib/client/format";
@@ -160,16 +160,31 @@ function InCard(p: Parameters<typeof EmptyCard>[0]) {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
+const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_20px]";
+
+/** Severity as on the board: a coloured dot and the word (grey low, amber medium, red high). */
+function Severity({ value }: { value: string }) {
+  const v = value.toLowerCase();
+  const tone = v.includes("high") || v.includes("final") ? "bad" : v.includes("medium") || v.includes("moderate") ? "warn" : "mute";
+  return (
+    <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-(--ap-muted)">
+      <span className="dk-dot" data-tone={tone} style={tone === "mute" ? { background: "var(--ap-faint)" } : undefined} aria-hidden="true" />
+      {value}
+    </span>
+  );
+}
+
+const ACK_NOTE = { awaiting: "Waiting for staff", acknowledged: "Acknowledged", "not-required": "No reply needed" } as const;
 
 function Table({ rows }: { rows: WarningRow[] }) {
   return (
     <div role="table" aria-label="Warnings and records" className={`${TABLE_CARD} hidden @min-[860px]:block`}>
       <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
         <span role="columnheader">Staff</span>
-        <span role="columnheader">Record</span>
-        <span role="columnheader">Effective</span>
+        <span role="columnheader">Type</span>
+        <span role="columnheader">Date</span>
         <span role="columnheader">Status</span>
+        <span role="columnheader" className="sr-only">Open</span>
       </div>
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[64px]`}>
@@ -180,20 +195,17 @@ function Table({ rows }: { rows: WarningRow[] }) {
             <Link href={warningHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.type}>
               {r.type}
             </Link>
-            <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.severity}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)" title={r.reference}>
-              {r.reference}
-            </span>
+            <Severity value={r.severity} />
           </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] text-(--ap-ink-2)">{dayLabelOf(r.effectiveDate)}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-(--ap-muted)" title={r.issuedBy}>
-              By {r.issuedBy}
-            </span>
+          <div role="cell" className="min-w-0">
+            <span className="block truncate text-[14px] text-(--ap-ink-2)" title={`${r.reference} · by ${r.issuedBy}`}>{dayLabelOf(r.effectiveDate)}</span>
           </div>
           <div role="cell" className="flex min-w-0 flex-col items-start gap-1">
             <WarningStatusChip status={r.status} />
-            <span className="text-[12px] text-(--ap-muted)">{r.ack === "awaiting" ? "Awaiting staff" : r.ack === "acknowledged" ? "Acknowledged" : "No acknowledgement needed"}</span>
+            {r.status === "withdrawn" ? null : <span className="text-[12.5px] text-(--ap-muted)">{ACK_NOTE[r.ack]}</span>}
+          </div>
+          <div role="cell" aria-hidden="true" className="text-(--ap-faint)">
+            <ChevronRight className="size-[18px]" />
           </div>
         </div>
       ))}
