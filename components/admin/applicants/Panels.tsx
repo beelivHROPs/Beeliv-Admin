@@ -18,6 +18,7 @@ import { AnswersView } from "./Answers";
 import { LiveDocuments } from "./LiveDocuments";
 import { LiveProfile } from "./LiveProfile";
 import { StageChip } from "./parts";
+import { KvCard, StatCard } from "@/components/admin/detail/DetailKit";
 
 function Card({ title, children, right, closed }: { title: string; children: ReactNode; right?: ReactNode; closed?: boolean }) {
   return (
@@ -55,6 +56,8 @@ export function OverviewPanel({ a }: { a: ApplicantDetail }) {
     <div className="flex flex-col gap-4">
       {/* Live: what the applicant filled in on their Profile (applicant-profile-views.sql). */}
       {teamAccessMode() === "live" ? <LiveProfile applicationId={a.id} /> : null}
+      <DesktopOverview a={a} />
+      <div className="flex flex-col gap-4 min-[768px]:hidden">
       <Card title="About">
         <Facts
           items={[
@@ -108,6 +111,33 @@ export function OverviewPanel({ a }: { a: ApplicantDetail }) {
           Only the last digits are shown. Revealing a full value needs a reason and is recorded.
         </SensitiveNote>
       </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Desktop overview (approved DK_XApplicantDetail board): one About card with label / value rows, then three stat cards. */
+function DesktopOverview({ a }: { a: ApplicantDetail }) {
+  const first = a.name.split(" ")[0];
+  const last = a.experience[0];
+  return (
+    <div className="flex flex-col gap-[22px] max-[767px]:hidden">
+      <KvCard
+        title={`About ${first}`}
+        rows={[
+          { label: "Last role", value: last ? `${last.role} · ${last.employer}` : null },
+          { label: "Location", value: a.location },
+          { label: "Available from", value: a.availability },
+          { label: "Preferred locations", value: a.preferredLocations.join(", ") },
+          { label: "Expected pay", value: a.expectedSalary.allowed ? a.expectedSalary.value : "Not shown for your access level" },
+          { label: "Profile", value: `${a.profilePercent}% complete` },
+        ]}
+      />
+      <div className="dk-stats">
+        <StatCard label="Service test" value={/\d/.test(a.assessmentState) ? a.assessmentState : "Not yet"} caption={/\d/.test(a.assessmentState) ? undefined : a.assessmentState || "Not taken"} />
+        <StatCard label="Documents" value={`${a.documentsPercent}%`} caption="received" />
+        <StatCard label="Talent pool" value={a.inTalentPool ? "Yes" : "No"} caption={a.inTalentPool ? "In the pool" : "Can be added"} />
+      </div>
     </div>
   );
 }

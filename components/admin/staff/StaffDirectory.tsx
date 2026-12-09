@@ -83,8 +83,8 @@ export function StaffDirectory() {
   return (
     <>
       {/* Keep invitation state mounted when the first saved staff record changes the empty view. */}
-      <PageHeading title="Staff Directory" right={<span className="flex flex-wrap items-center gap-2.5"><AddStaffButton /><InviteButton kind="staff" /></span>} />
-    <AdminState status={page ? "ready" : live.status} title="Staff Directory" what="the staff directory" retry={live.retry}>
+      <PageHeading title="Staff directory" right={<span className="flex flex-wrap items-center gap-2.5"><AddStaffButton /><InviteButton kind="staff" /></span>} />
+    <AdminState status={page ? "ready" : live.status} title="Staff directory" what="the staff directory" retry={live.retry}>
       {!page ? null : page.workspaceEmpty ? (
         <>
 
@@ -169,15 +169,6 @@ export function StaffDirectory() {
 
 const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_24px]";
 
-function HrCell({ row }: { row: StaffRow }) {
-  const h = row.assignedHr;
-  return (
-    <span className="min-w-0 truncate">
-      {h.primary?.name ?? "Unassigned"}
-      {h.additional > 0 ? ` +${h.additional}` : null}
-    </span>
-  );
-}
 
 function StaffTable({ rows }: { rows: StaffRow[] }) {
   return (
@@ -206,15 +197,12 @@ function StaffTable({ rows }: { rows: StaffRow[] }) {
           <div role="cell" className="min-w-0 leading-tight">
             <b className="block text-[14px] [overflow-wrap:anywhere]">{r.client}</b>
             <span className="mt-0.5 block text-[13px] [overflow-wrap:anywhere] text-(--ap-muted)">
-              {r.outlet} · Started {formatDateTime(r.assignmentStart)}
+              {r.outlet}
+              {r.assignmentStart ? ` · since ${new Date(r.assignmentStart).toLocaleString("en-GB", { month: "short" })}` : ""}
             </span>
           </div>
           <div role="cell" className="min-w-0">
             <StaffStatusMark status={r.status} />
-            <span className="mt-1 flex min-w-0 text-[12px] text-(--ap-muted)">
-              <span className="shrink-0">HR:&nbsp;</span>
-              <HrCell row={r} />
-            </span>
           </div>
           <span role="cell" className="text-(--ap-faint)">
             <ChevronRight className="size-4" aria-hidden="true" />

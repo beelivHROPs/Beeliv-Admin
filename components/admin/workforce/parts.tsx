@@ -84,7 +84,7 @@ const LEAVE_TONE: Record<LeaveStatus, ChipTone> = { pending: "warn", approved: "
 export const LeaveStatusChip = ({ status }: { status: LeaveStatus }) => <StatusChip tone={LEAVE_TONE[status]}>{LEAVE_LABEL[status]}</StatusChip>;
 
 export const WARNING_LABEL: Record<WarningStatus, string> = { issued: "Issued", acknowledged: "Acknowledged", disputed: "Disputed", withdrawn: "Withdrawn" };
-const WARNING_TONE: Record<WarningStatus, ChipTone> = { issued: "info", acknowledged: "ok", disputed: "bad", withdrawn: "mute" };
+const WARNING_TONE: Record<WarningStatus, ChipTone> = { issued: "warn", acknowledged: "ok", disputed: "bad", withdrawn: "mute" };
 export const WarningStatusChip = ({ status }: { status: WarningStatus }) => <StatusChip tone={WARNING_TONE[status]}>{WARNING_LABEL[status]}</StatusChip>;
 
 const ACK: Record<AckState, { tone: ChipTone; label: string }> = {
@@ -96,12 +96,12 @@ export const AckChip = ({ ack }: { ack: AckState }) => <StatusChip tone={ACK[ack
 
 /* ---------- people ---------- */
 
-export function StaffCell({ staff, sub, size = 40 }: { staff: PersonRef; sub?: ReactNode; size?: number }) {
+export function StaffCell({ staff, sub, size = 40, href }: { staff: PersonRef; sub?: ReactNode; size?: number; href?: string }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <AdminAvatar name={staff.name} photoUrl={staff.photoUrl} personId={staff.id} size={size} />
       <span className="min-w-0 leading-tight">
-        <Link href={staffHref(staff.id)} className="block text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet) min-[768px]:break-words max-[767px]:truncate">
+        <Link href={href ?? staffHref(staff.id)} className="block text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet) min-[768px]:break-words max-[767px]:truncate">
           {staff.name}
         </Link>
         {sub ? <span className="block truncate text-[12px] text-(--ap-muted)">{sub}</span> : null}
