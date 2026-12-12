@@ -56,6 +56,11 @@ export const ACTION_LABEL: Record<OfferAction, string> = {
   convert: "Convert to staff",
 };
 
+/** The status pills on the desktop list (DK_XOffers board). Drafts and Approved stay reachable through All and the URL. */
+/** Desktop label for the approval pill (board wording). */
+export const LIST_TAB_LABEL: Partial<Record<OfferTab, string>> = { "pending-approval": "Needs approval" };
+export const LIST_TABS: OfferTab[] = ["all", "pending-approval", "sent", "accepted", "closed"];
+
 export const isTab = (v: string): v is OfferTab => (TAB_ORDER as string[]).includes(v);
 
 /** The lifecycle in order, for the stepper. Closed outcomes replace the last steps. */

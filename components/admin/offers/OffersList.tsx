@@ -24,13 +24,17 @@ import { ANY, BODY_ROW, CARD_ITEM, CARD_LIST, ListCard, ListToolbar, NoResults, 
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useOffers } from "@/lib/admin/offers/hooks";
 import type { OfferQuery, OfferRow, OfferTab } from "@/lib/admin/offers/types";
-import { applicantRecordHref, formatYmd, isTab, NEW_OFFER_HREF, offerEditHref, offerHref, TAB_LABEL, TAB_ORDER } from "./meta";
+import { applicantRecordHref, formatYmd, isTab, LIST_TAB_LABEL, LIST_TABS, NEW_OFFER_HREF, TAB_ORDER, offerEditHref, offerHref, STATUS_LABEL, STATUS_TONE, TAB_LABEL } from "./meta";
 import { OfferStatusChip, Restricted } from "./parts";
+import { StatusChip } from "@/components/client/StatusChip";
+import { ChevronRight } from "@/components/applicant/icons";
+import { useIsPhone } from "@/components/applicant/motion";
 
 const withAny = (label: string, opts: { value: string; label: string }[]) => [{ value: ANY, label }, ...opts];
 
 export function OffersList() {
   const url = useUrlParams();
+  const phone = useIsPhone();
   const rawTab = url.get("tab");
   const query: OfferQuery = { search: url.get("q"), tab: isTab(rawTab) ? rawTab : "all", clientId: url.get("client"), vacancyId: url.get("vacancy") };
   const [limit, setLimit] = useState(SHOW_MORE_STEP);
@@ -124,13 +128,13 @@ export function OffersList() {
       <ListCard flat title="Offers" summary={`${page.total} ${page.total === 1 ? "offer" : "offers"}${narrowed || query.tab !== "all" ? " match your filters" : ""}`}>
       <ListToolbar
         tabsLabel="Filter offers by lifecycle"
-        tabs={TAB_ORDER.map((t) => ({ key: t, label: TAB_LABEL[t], count: page.tabCounts[t] }))}
+        tabs={(phone ? TAB_ORDER : LIST_TABS).map((t) => ({ key: t, label: (!phone && LIST_TAB_LABEL[t]) || TAB_LABEL[t], count: page.tabCounts[t] }))}
         tab={query.tab}
         onTab={(k: OfferTab) => {
           setLimit(SHOW_MORE_STEP);
           url.set({ tab: k === "all" ? undefined : k });
         }}
-        search={{ value: searchText, onChange: onSearch, label: "Search offers", placeholder: "Search applicant, vacancy, client or outlet" }}
+        search={{ value: searchText, onChange: onSearch, label: "Search offers", placeholder: "Search applicant, role or client" }}
         groups={[{ key: "who-where", title: "Who / Where", filters: filterDefs }]}
         tabChipLabel="Status"
         onClearFilters={clearFilters}
@@ -172,12 +176,54 @@ export function OffersList() {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_minmax(0,1.1fr)_40px]";
+const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_130px_40px]";
 
 /** Desktop and tablet: names and titles wrap instead of ending in an ellipsis; the reference joins the role line. Phones keep the one-line truncation. */
 const WRAP = "min-[768px]:overflow-visible min-[768px]:text-clip min-[768px]:whitespace-normal min-[768px]:[overflow-wrap:anywhere]";
 
-function ApplicantCell({ r, detail }: { r: OfferRow; detail?: string }) {
+/** "15 Dec", with the year only when it is not this year (board dates). */
+function shortDate(d: Date): string {
+  const opts: Intl.DateTimeFormatOptions = d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
+  return d.toLocaleDateString("en-GB", opts).replace("Sept", "Sep");
+}
+const ymdShort = (ymd: string) => (ymd ? shortDate(new Date(`${ymd}T12:00:00`)) : "");
+const isoShort = (iso: string) => shortDate(new Date(iso));
+
+/** The one line under the status chip on the board: what happens next, or when it ended. */
+function statusLine(r: OfferRow): string {
+  const expires = r.expiresAt ? ymdShort(r.expiresAt) : "";
+  switch (r.status) {
+    case "pending-approval":
+      return "Sent to Head of Ops";
+    case "approved":
+      return "Ready to send";
+    case "sent":
+    case "viewed":
+      return expires ? `Respond by ${expires}` : `Starts ${ymdShort(r.startDate)}`;
+    case "expired":
+      return expires ? `Ended ${expires}` : `Ended ${isoShort(r.updatedAt)}`;
+    case "declined":
+      return `Said no on ${isoShort(r.updatedAt)}`;
+    case "withdrawn":
+      return `Withdrawn ${isoShort(r.updatedAt)}`;
+    case "accepted":
+    case "draft":
+      return `Starts ${ymdShort(r.startDate)}`;
+  }
+}
+
+/** The one inline action the board shows. It opens the offer, where the real action (and its permission check) lives. */
+function RowAction({ r }: { r: OfferRow }) {
+  const label = r.status === "pending-approval" ? "Approve" : r.status === "expired" ? "Re-send" : r.status === "approved" ? "Send" : r.status === "draft" ? "Edit draft" : null;
+  if (!label) return null;
+  return (
+    <Link href={r.status === "draft" ? offerEditHref(r.id) : offerHref(r.id)} className="ap-btn ap-btn-s ap-btn-sm h-10 px-4 text-[14px] font-semibold">
+      {label}
+    </Link>
+  );
+}
+
+function ApplicantCell({ r, detail, badge = true }: { r: OfferRow; detail?: string; badge?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <AdminAvatar name={r.applicant.name} photoUrl={r.applicant.photoUrl} placementId={r.applicant.id} size={40} />
@@ -186,43 +232,45 @@ function ApplicantCell({ r, detail }: { r: OfferRow; detail?: string }) {
           {r.applicant.name}
         </Link>
         <span className={`mt-0.5 block truncate text-[13px] text-(--ap-muted) ${WRAP}`} title={r.role === r.vacancy ? r.role : `${r.role} · ${r.vacancy}`}>
-          {detail ?? (r.role === r.vacancy ? r.role : `${r.role} · ${r.vacancy}`)}
+          {detail ?? r.role}
         </span>
         <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint) min-[768px]:hidden" title={r.reference}>
           {r.reference}
         </span>
       </div>
-      {r.needsAttention ? <AttentionBadge className="size-5 shrink-0" halo={false} /> : null}
+      {badge && r.needsAttention ? <AttentionBadge className="size-5 shrink-0" halo={false} /> : null}
     </div>
   );
 }
 
-function OfferTable({ rows, menuFor }: { rows: OfferRow[]; menuFor: (r: OfferRow) => React.ReactNode }) {
+function OfferTable({ rows }: { rows: OfferRow[]; menuFor: (r: OfferRow) => React.ReactNode }) {
   return (
     <div role="table" aria-label="Offers" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[860px]:block`}>
       <div role="row" className={`sticky top-[72px] z-10 grid ${COLS} items-end gap-x-4 rounded-t-xl border-b border-(--ap-line-2) bg-(--ap-surface) px-4 py-3`}>
         <span role="columnheader" className={TH}>Applicant</span>
-        <span role="columnheader" className={TH}>Client and outlet</span>
+        <span role="columnheader" className={TH}>Client</span>
         <span role="columnheader" className={TH}>Status</span>
-        <span role="columnheader" className="sr-only">Actions</span>
+        <span role="columnheader" className="sr-only">Action</span>
+        <span role="columnheader" className="sr-only">Open</span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0`}>
+        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[72px] px-4 py-2.5 first:border-t-0`}>
           <div role="cell" className="min-w-0">
-            <ApplicantCell r={r} />
+            <ApplicantCell r={r} badge={false} />
           </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <b className="block text-[14px] [overflow-wrap:anywhere]">{r.client}</b>
-            <span className="mt-0.5 block text-[13px] [overflow-wrap:anywhere] text-(--ap-muted)">{r.outlet}</span>
+          <div role="cell" className="min-w-0 text-[14px] [overflow-wrap:anywhere] text-(--ap-muted)">
+            {r.client}
           </div>
           <div role="cell" className="min-w-0">
-            <OfferStatusChip status={r.status} />
-            <span className="mt-1 block text-[12px] text-(--ap-muted)">
-              Starts {formatYmd(r.startDate)}
-              {r.expiresAt ? ` · respond by ${formatYmd(r.expiresAt)}` : ""}
-            </span>
+            <StatusChip tone={STATUS_TONE[r.status]}>{r.status === "pending-approval" ? "Needs approval" : STATUS_LABEL[r.status]}</StatusChip>
+            <span className="mt-1 block text-[12px] text-(--ap-muted)">{statusLine(r)}</span>
           </div>
-          <div role="cell">{menuFor(r)}</div>
+          <div role="cell" className="flex justify-end">
+            <RowAction r={r} />
+          </div>
+          <div role="cell" aria-hidden="true" className="flex justify-center text-(--ap-faint)">
+            <ChevronRight className="size-[18px]" />
+          </div>
         </div>
       ))}
     </div>
