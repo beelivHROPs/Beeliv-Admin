@@ -47,9 +47,9 @@ export const liveClientReviewAdapter: ClientReviewAdapter = {
     const s = q.search.trim().toLowerCase();
     const filtered = all.filter((r) => (!q.clientId || r.clientId === q.clientId) && (!q.vacancyId || r.vacancyId === q.vacancyId)
       && (!s || [r.candidateName, r.vacancy, r.client, r.outlet ?? ""].some((v) => v.toLowerCase().includes(s))));
-    const tabCounts: Record<ReviewTab, number> = { ready: 0, awaiting: 0, feedback: 0, closed: 0 };
+    const tabCounts: Record<ReviewTab, number> = { all: filtered.length, ready: 0, awaiting: 0, feedback: 0, closed: 0 };
     for (const r of filtered) tabCounts[tabOf(r)]++;
-    const rows = filtered.filter((r) => tabOf(r) === q.tab);
+    const rows = filtered.filter((r) => q.tab === "all" || tabOf(r) === q.tab);
     const uniq = (pairs: [string, string][]) => [...new Map(pairs.filter(([id]) => id)).entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
     return {
       rows: rows.slice(0, q.limit), total: rows.length, tabCounts,

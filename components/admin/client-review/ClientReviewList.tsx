@@ -24,18 +24,25 @@ import { Search, UsersRound, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useClientReviews } from "@/lib/admin/client-review/hooks";
-import { TAB_LABEL, TAB_ORDER, type ClientReviewPage, type ClientReviewQuery, type ClientReviewRow, type ReviewTab } from "@/lib/admin/client-review/types";
+import { DESK_TAB_LABEL, DESK_TAB_ORDER, TAB_LABEL, TAB_ORDER, type ClientReviewPage, type ClientReviewQuery, type ClientReviewRow, type ReviewTab } from "@/lib/admin/client-review/types";
 import { applicantHref } from "@/lib/admin/links";
 import { clientReviewHref, daysText, ReviewChip, submittedOn } from "./meta";
+import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
+import { ArrowRight, ChevronRight } from "@/components/applicant/icons";
+import { useIsPhone } from "@/components/applicant/motion";
+import { newOfferForApplicantHref } from "@/components/admin/offers/meta";
 
-const isTab = (v: string): v is ReviewTab => (TAB_ORDER as string[]).includes(v);
+const isTab = (v: string): v is ReviewTab => ([...TAB_ORDER, "all"] as string[]).includes(v);
 const withAny = (label: string, opts: { value: string; label: string }[]) => [{ value: ANY, label }, ...opts];
 
 export function ClientReviewList() {
   const url = useUrlParams();
+  const phone = useIsPhone();
   const rawTab = url.get("tab");
+  // Desktop opens on All (board); phones keep their first tab, Ready to submit.
+  const defaultTab: ReviewTab = phone ? "ready" : "all";
   const batch = useBatch(`${url.get("q")}|${url.get("tab")}|${url.get("client")}|${url.get("vacancy")}`);
-  const query: ClientReviewQuery = { search: url.get("q"), tab: isTab(rawTab) ? rawTab : "ready", clientId: url.get("client"), vacancyId: url.get("vacancy"), limit: batch.limit };
+  const query: ClientReviewQuery = { search: url.get("q"), tab: isTab(rawTab) ? rawTab : defaultTab, clientId: url.get("client"), vacancyId: url.get("vacancy"), limit: batch.limit };
 
   const live = useClientReviews(query);
   const [shown, setShown] = useState<ClientReviewPage | null>(null);
@@ -62,7 +69,7 @@ export function ClientReviewList() {
   if (live.status === "restricted") {
     return (
       <>
-        <PageHeading title="Client Review" />
+        <PageHeading title="Client review" />
         <Restricted what="Client Review" />
       </>
     );
@@ -70,17 +77,17 @@ export function ClientReviewList() {
   if (live.status === "error") {
     return (
       <>
-        <PageHeading title="Client Review" />
+        <PageHeading title="Client review" />
         <ErrorPanel title="We could not load Client Review" retry={live.retry} />
       </>
     );
   }
-  if (!page) return <ListSkeleton title="Client Review" label="Loading Client Review" />;
+  if (!page) return <ListSkeleton title="Client review" label="Loading Client Review" />;
 
   if (page.workspaceEmpty) {
     return (
       <>
-        <PageHeading title="Client Review" />
+        <PageHeading title="Client review" />
         <div className={EMPTY_CARD}>
           <EmptyState
             icon={UsersRound}
@@ -114,15 +121,16 @@ export function ClientReviewList() {
 
   return (
     <div>
-      <PageHeading title="Client Review" />
+      <PageHeading title="Client review" />
+      <ReviewStats counts={page.tabCounts} />
 
-      <ListCard flat title="Client Review" summary={`${page.total} ${page.total === 1 ? "submission" : "submissions"}${anyFilter ? " match your filters" : ""}`}>
+      <ListCard flat title="Client review" summary={`${page.total} ${page.total === 1 ? "submission" : "submissions"}${anyFilter ? " match your filters" : ""}`}>
       <ListToolbar
         tabsLabel="Filter Client Review by stage"
-        tabs={TAB_ORDER.map((t) => ({ key: t, label: TAB_LABEL[t], count: page.tabCounts[t] }))}
+        tabs={(phone ? TAB_ORDER : DESK_TAB_ORDER).map((t) => ({ key: t, label: (!phone && DESK_TAB_LABEL[t]) || TAB_LABEL[t], count: page.tabCounts[t] }))}
         tab={query.tab}
-        onTab={(k: ReviewTab) => patch({ tab: k === "ready" ? undefined : k })}
-        search={{ value: searchText, onChange: onSearch, label: "Search Client Review", placeholder: "Search candidate or vacancy" }}
+        onTab={(k: ReviewTab) => patch({ tab: k === defaultTab ? undefined : k })}
+        search={{ value: searchText, onChange: onSearch, label: "Search Client Review", placeholder: phone ? "Search candidate or vacancy" : "Search candidate or job" }}
         filters={[
           { key: "client", label: "Client", value: query.clientId || ANY, onChange: (v) => setFilter("client", v), options: withAny("All clients", page.facets.clients.map((c) => ({ value: c.id, label: c.name }))) },
           { key: "vacancy", label: "Vacancy", value: query.vacancyId || ANY, onChange: (v) => setFilter("vacancy", v), options: withAny("All vacancies", page.facets.vacancies.map((v) => ({ value: v.id, label: v.name }))) },
@@ -203,40 +211,111 @@ function Who({ r, size }: { r: ClientReviewRow; size: number }) {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_132px]";
+const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,0.85fr)_minmax(0,1.2fr)_176px_40px]";
 
-function Table({ rows, menuFor }: { rows: ClientReviewRow[]; menuFor: (r: ClientReviewRow) => React.ReactNode }) {
+/** Desktop stat cards (board). Only counts the data has: "Passed interview", "Oldest n days" and "this week" are not shown. */
+function ReviewStats({ counts }: { counts: Record<ReviewTab, number> }) {
+  const cards: [string, number][] = [
+    ["Ready to send", counts.ready],
+    ["With clients", counts.awaiting],
+    ["Client answered", counts.feedback],
+  ];
   return (
-    <div role="table" aria-label="Client Review" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[860px]:block`}>
-      <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
-        <span role="columnheader">Candidate</span>
-        <span role="columnheader">Client decision</span>
-        <span role="columnheader">Next action</span>
-        <span role="columnheader" className="sr-only">
-          Actions
-        </span>
-      </div>
-      {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
-          <div role="cell" className="min-w-0">
-            <Who r={r} size={40} />
-          </div>
-          <div role="cell" className="min-w-0">
-            <ReviewChip status={r.status} decision={r.decision} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">
-              {r.submittedAt ? `Submitted ${submittedOn(r.submittedAt)}` : "Not yet submitted"}
-              {r.recordedByHr ? " · Recorded by HR" : ""}
-            </span>
-          </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <Next r={r} />
-            <div className="mt-1">
-              <Waiting r={r} />
-            </div>
-          </div>
-          <div role="cell">{menuFor(r)}</div>
+    <div className="mb-5 hidden grid-cols-3 gap-4 min-[768px]:grid">
+      {cards.map(([label, n]) => (
+        <div key={label} className="ap-card rounded-[18px] px-6 py-5">
+          <p className="text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase">{label}</p>
+          <p className="mt-1.5 text-[28px] leading-none font-bold text-(--ap-ink) tabular-nums">{n}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Board chip wording on desktop: Ready to send / With client / Client said yes / Client said no. */
+function deskChip(r: ClientReviewRow): [string, ChipTone] | null {
+  if (r.status === "ready") return ["Ready to send", "warn"];
+  if (r.status !== "submitted") return null;
+  if (r.decision === "awaiting") return ["With client", "plum"];
+  if (r.decision === "interested") return ["Client said yes", "ok"];
+  if (r.decision === "not-suitable") return ["Client said no", "bad"];
+  return ["Wants an interview", "info"];
+}
+
+function shortDay(iso: string): string {
+  const d = new Date(iso);
+  const opts: Intl.DateTimeFormatOptions = d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
+  return d.toLocaleDateString("en-GB", opts);
+}
+
+/** The board's Detail cell, from what the row actually carries. */
+function detailText(r: ClientReviewRow): string {
+  if (r.status === "ready") return r.nextAction ?? "Not sent yet";
+  const sent = r.submittedAt ? `Sent ${shortDay(r.submittedAt)}` : "Sent";
+  if (r.status === "submitted" && r.decision === "awaiting") return r.daysWaiting !== null ? `${sent} · ${daysText(r.daysWaiting).toLowerCase()}` : sent;
+  return `${sent}${r.recordedByHr ? " · recorded by HR" : ""}`;
+}
+
+/** One inline action, as on the board. Each opens the page where the real action and its checks live. */
+function RowAction({ r }: { r: ClientReviewRow }) {
+  if (r.status === "ready")
+    return (
+      <Link href={clientReviewHref(r.id)} className="ap-btn ap-btn-p ap-btn-sm h-11 gap-2 pr-1.5 pl-5 text-[15px] font-semibold whitespace-nowrap text-white!">
+        Send to client
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-white/15">
+          <ArrowRight className="size-4" />
+        </span>
+      </Link>
+    );
+  if (r.status === "submitted" && r.decision === "interested")
+    return (
+      <Link href={newOfferForApplicantHref(r.applicantId)} className="ap-btn ap-btn-s ap-btn-sm h-10 px-4 text-[14px] font-semibold whitespace-nowrap">
+        Make offer
+      </Link>
+    );
+  return null;
+}
+
+function Table({ rows }: { rows: ClientReviewRow[]; menuFor: (r: ClientReviewRow) => React.ReactNode }) {
+  return (
+    <div role="table" aria-label="Client review" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[860px]:block`}>
+      <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
+        <span role="columnheader">Candidate</span>
+        <span role="columnheader">Status</span>
+        <span role="columnheader">Detail</span>
+        <span role="columnheader" className="sr-only">Action</span>
+        <span role="columnheader" className="sr-only">Open</span>
+      </div>
+      {rows.map((r) => {
+        const chip = deskChip(r);
+        return (
+          <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[72px]`}>
+            <div role="cell" className="flex min-w-0 items-center gap-3">
+              <AdminAvatar name={r.candidateName} photoUrl={r.photoUrl} placementId={r.applicantId} size={40} />
+              <div className="min-w-0 leading-tight">
+                <Link href={clientReviewHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
+                  {r.candidateName}
+                </Link>
+                <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={`${r.vacancy} · ${clientText(r)}`}>
+                  {r.vacancy} · {r.client}
+                </span>
+              </div>
+            </div>
+            <div role="cell" className="min-w-0">
+              {chip ? <StatusChip tone={chip[1]}>{chip[0]}</StatusChip> : <ReviewChip status={r.status} decision={r.decision} />}
+            </div>
+            <div role="cell" className="min-w-0 truncate text-[13.5px] text-(--ap-muted)" title={detailText(r)}>
+              {detailText(r)}
+            </div>
+            <div role="cell" className="flex justify-end" data-no-row>
+              <RowAction r={r} />
+            </div>
+            <div role="cell" aria-hidden="true" className="flex justify-center text-(--ap-faint)">
+              <ChevronRight className="size-[18px]" />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

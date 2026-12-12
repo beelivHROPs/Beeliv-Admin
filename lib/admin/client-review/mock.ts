@@ -155,6 +155,9 @@ function detailOf(it: Item): ClientReviewDetail {
   };
 }
 
+/** Order of the All view: ready first, then with the client, decided, closed. */
+const STAGE_RANK: Record<ClientReviewQuery["tab"], number> = { all: 0, ready: 1, awaiting: 2, feedback: 3, closed: 4 };
+
 function tabOf(r: ClientReviewRow): ClientReviewQuery["tab"] {
   if (r.status === "ready") return "ready";
   if (r.status === "submitted") return r.decision === "awaiting" ? "awaiting" : "feedback";
@@ -189,12 +192,13 @@ export const mockClientReviewAdapter: ClientReviewAdapter = {
   async listSubmissions(q) {
     const mode = await previewGate();
     const facets: ClientReviewPage["facets"] = { clients: CLIENTS, vacancies: VACANCIES.map((v) => ({ id: v.id, name: v.name })) };
-    const zero = { ready: 0, awaiting: 0, feedback: 0, closed: 0 };
+    const zero = { all: 0, ready: 0, awaiting: 0, feedback: 0, closed: 0 };
     if (mode === "empty") return { rows: [], total: 0, tabCounts: zero, facets, workspaceEmpty: true };
     const base = items.map(rowOf).filter((r) => matches(r, q));
     const counts = { ...zero };
     base.forEach((r) => (counts[tabOf(r)] += 1));
-    const tabbed = base.filter((r) => tabOf(r) === q.tab).sort((a, b) => (b.daysWaiting ?? -1) - (a.daysWaiting ?? -1) || a.candidateName.localeCompare(b.candidateName));
+    counts.all = base.length;
+    const tabbed = base.filter((r) => q.tab === "all" || tabOf(r) === q.tab).sort((a, b) => (q.tab === "all" ? STAGE_RANK[tabOf(a)] - STAGE_RANK[tabOf(b)] : 0) || (b.daysWaiting ?? -1) - (a.daysWaiting ?? -1) || a.candidateName.localeCompare(b.candidateName));
     return { rows: tabbed.slice(0, q.limit), total: tabbed.length, tabCounts: counts, facets, workspaceEmpty: false };
   },
 
