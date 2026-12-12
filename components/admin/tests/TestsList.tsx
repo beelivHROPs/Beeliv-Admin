@@ -12,7 +12,7 @@ import { useCan } from "@/lib/admin/role-access";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
-import { FileText, Plus, Search, X } from "@/components/applicant/icons";
+import { ChevronRight, FileText, Plus, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
@@ -23,7 +23,8 @@ import { formatDateTime } from "@/lib/admin/sort";
 import { duplicateForm, setFormStatus, useForms } from "@/lib/admin/tests/hooks";
 import type { FormQuery, FormRow, FormSort, FormTab, FormsPage } from "@/lib/admin/tests/adapter";
 import type { FormStatus } from "@/lib/forms/types";
-import { AUDIENCE_LABEL, FormStatusChip, KindChip, NEW_FORM_HREF, Notice, Restricted, STATUS_LABEL, formHref, resultsHref } from "./parts";
+import { StatusChip } from "@/components/client/StatusChip";
+import { AUDIENCE_LABEL, FormStatusChip, KIND_LABEL, KindChip, NEW_FORM_HREF, Notice, Restricted, STATUS_LABEL, formHref, resultsHref } from "./parts";
 
 const ANY = "__any";
 const TABS: { key: FormTab; label: string }[] = [
@@ -70,10 +71,10 @@ export function TestsList() {
 
   const newButton = !canManage ? undefined : (
     <Link href={NEW_FORM_HREF} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
-      <Plus className="size-4" aria-hidden="true" /> New test or form
+      <Plus className="size-4" aria-hidden="true" /> New test<span className="min-[768px]:hidden"> or form</span>
     </Link>
   );
-  const heading = (right?: React.ReactNode) => <PageHeading title="Tests & Forms" right={right} />;
+  const heading = (right?: React.ReactNode) => <PageHeading title="Tests & forms" right={right} />;
 
   if (live.status === "error") {
     return (
@@ -91,7 +92,7 @@ export function TestsList() {
       </>
     );
   }
-  if (!page) return <ListSkeleton title="Tests & Forms" label="Loading tests and forms" />;
+  if (!page) return <ListSkeleton title="Tests & forms" label="Loading tests and forms" />;
 
   if (page.workspaceEmpty) {
     return (
@@ -137,13 +138,13 @@ export function TestsList() {
     <div>
       {heading(newButton)}
       {notice ? <Notice kind="ok" onClose={() => setNotice(null)}>{notice}</Notice> : null}
-      <ListCard flat title="Tests & Forms" summary={`${page.total} ${page.total === 1 ? "item" : "items"}${anyNarrowing ? " match your filters" : ""}`}>
+      <ListCard flat title="Tests & forms" summary={`${page.total} ${page.total === 1 ? "item" : "items"}${anyNarrowing ? " match your filters" : ""}`}>
         <ListToolbar
           tabsLabel="Filter by type"
           tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key] }))}
           tab={tab}
           onTab={(k: FormTab) => url.set({ tab: k === "all" ? undefined : k })}
-          search={{ value: searchText, onChange: onSearch, label: "Search tests and forms", placeholder: "Search by title or client" }}
+          search={{ value: searchText, onChange: onSearch, label: "Search tests and forms", placeholder: "Search title or client" }}
           filters={[
             {
               key: "status",
@@ -193,45 +194,57 @@ function Who({ r }: { r: FormRow }) {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1.3fr)_96px_40px]";
+const COLS = "grid-cols-[minmax(0,2.4fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.6fr)_40px]";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function Table({ rows, menuFor }: { rows: FormRow[]; menuFor: (r: FormRow) => React.ReactNode }) {
+/** Board line under the title: who it is for, then the question count. */
+function forLine(r: FormRow): string {
+  const who = r.audience === "applicants" ? (r.vacancyTitle ? `For ${r.vacancyTitle} applicants` : "For applicants") : r.audience === "staff" ? "For Beeliv staff" : "For a client's staff";
+  return `${who}${r.clientName ? ` (${r.clientName})` : ""} · ${plural(r.questionCount, "question", "questions")}`;
+}
+
+function Table({ rows }: { rows: FormRow[]; menuFor: (r: FormRow) => React.ReactNode }) {
   return (
     <div role="table" aria-label="Tests and forms" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[720px]:block`}>
       <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW}`}>
         <span role="columnheader" className={TH}>Title</span>
         <span role="columnheader" className={TH}>Type</span>
         <span role="columnheader" className={TH}>Status</span>
-        <span role="columnheader" className={`${TH} text-right`}>Submissions</span>
-        <span role="columnheader" className="sr-only">Actions</span>
+        <span role="columnheader" className={TH}>Answers</span>
+        <span role="columnheader" className="sr-only">Open</span>
       </div>
       {rows.map((r) => (
         <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
-          <div role="cell" className="min-w-0 leading-tight">
-            <Link href={formHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.title}>
-              {r.title}
-            </Link>
-            <Who r={r} />
+          <div role="cell" className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-(--ap-tint) text-(--ap-violet)">
+              <FileText className="size-[18px]" />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <Link href={formHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.title}>
+                {r.title}
+              </Link>
+              <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={forLine(r)}>
+                {forLine(r)}
+              </span>
+            </div>
           </div>
           <div role="cell" className="min-w-0">
-            <KindChip kind={r.kind} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted) tabular-nums">{plural(r.questionCount, "question", "questions")}</span>
+            {/* Board colours: Test plum, Appraisal amber (phones keep KindChip). */}
+            <StatusChip tone={r.kind === "test" ? "plum" : "warn"}>{KIND_LABEL[r.kind]}</StatusChip>
           </div>
           <div role="cell" className="min-w-0">
             <FormStatusChip status={r.status} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)" title={`${formatDateTime(r.updatedAt)} by ${r.updatedBy}`}>
-              Updated {formatDateTime(r.updatedAt)}
-            </span>
           </div>
-          <span role="cell" className="text-right text-[14px] tabular-nums">
+          <span role="cell" className="text-[15px] font-semibold tabular-nums">
             {r.submissionCount > 0 ? (
-              <Link href={resultsHref(r.id)} className="font-bold text-(--ap-violet) hover:text-(--ap-plum)">{r.submissionCount}</Link>
+              <Link href={resultsHref(r.id)} className="text-(--ap-ink) hover:text-(--ap-violet)">{r.submissionCount}</Link>
             ) : (
-              <span className="text-(--ap-muted)">0</span>
+              <span>0</span>
             )}
           </span>
-          <div role="cell">{menuFor(r)}</div>
+          <div role="cell" aria-hidden="true" className="flex justify-center text-(--ap-faint)">
+            <ChevronRight className="size-[18px]" />
+          </div>
         </div>
       ))}
     </div>

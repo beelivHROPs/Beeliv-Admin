@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TestsList } from "@/components/admin/tests/TestsList";
 
-export const metadata: Metadata = { title: "Tests & Forms" };
+export const metadata: Metadata = { title: "Tests & forms" };
 
 export default function Page() {
   // useSearchParams (filters live in the URL) needs a Suspense boundary.
