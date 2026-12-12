@@ -7,6 +7,7 @@
  * surrounding settings sections; no new containers.
  */
 import type { ReactNode } from "react";
+import { TimePicker } from "@/components/admin/TimePicker";
 import {
   playAdminSound,
   previewRingtone,
@@ -35,7 +36,8 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
   return <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className={`ap-switch shrink-0 ${FOCUS}`} />;
 }
 
-const TIME = "ap-input h-10 w-auto min-w-0 px-2.5 text-[15px]";
+/** Width of each quiet-hours time picker. */
+const TIME = "w-36 min-w-0";
 
 export function SoundSettingsRows() {
   const sound = useSoundPrefs();
@@ -105,9 +107,9 @@ export function SoundSettingsRows() {
           {sound.quiet.on ? (
             <Row title="Quiet from and to">
               <div className="flex items-center gap-2">
-                <input type="time" aria-label="Quiet hours start" value={sound.quiet.from} onChange={(e) => e.target.value && setSoundPrefs({ quiet: { from: e.target.value } })} className={TIME} />
+                <div className={TIME}><TimePicker label="Quiet hours start" value={sound.quiet.from} onChange={(v) => v && setSoundPrefs({ quiet: { from: v } })} /></div>
                 <span className="ap-sm">to</span>
-                <input type="time" aria-label="Quiet hours end" value={sound.quiet.to} onChange={(e) => e.target.value && setSoundPrefs({ quiet: { to: e.target.value } })} className={TIME} />
+                <div className={TIME}><TimePicker label="Quiet hours end" value={sound.quiet.to} onChange={(v) => v && setSoundPrefs({ quiet: { to: v } })} /></div>
               </div>
             </Row>
           ) : null}

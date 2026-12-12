@@ -21,7 +21,7 @@ import { playAdminSound } from "@/lib/admin/sound";
 import { useId, useState } from "react";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
 import { CancelButton, FIELD_LABEL, PrimaryButton } from "@/components/admin/offers/Sheet";
-import { InviteFrame } from "./InviteFrame";
+import { InviteFrame, SEND_STEPS, stepTitle } from "./InviteFrame";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { inviteUser, useTeamFacets } from "@/lib/admin/team-access/hooks";
@@ -60,6 +60,8 @@ function InviteChoices({ kind, prefill, onClose, onDone }: InviteSheetProps) {
   // added?" switches to the existing-client form below. Others (e.g. HR officers) only invite to an existing client.
   const canCreateClient = useCan("clients.create") && orgRecordsWritesAvailable();
   const [existingClient, setExistingClient] = useState(false);
+  // Desktop step bar: Details until the invitation is created, then Send invitation.
+  const [created, setCreated] = useState(false);
   if (kind === "client" && !prefill?.clientId && facets && (!liveMode || (canCreateClient && !existingClient)))
     return <ClientWizard facets={facets} onClose={onClose} onDone={onDone} live={liveMode} onUseExisting={liveMode ? () => setExistingClient(true) : undefined} />;
   if (kind === "staff" && facets) return <StaffWizard facets={facets} prefill={prefill} onClose={onClose} onDone={onDone} />;
@@ -67,6 +69,9 @@ function InviteChoices({ kind, prefill, onClose, onDone }: InviteSheetProps) {
     <InviteFrame
       kind={kind}
       title={INVITE_TITLE[kind]}
+      cardTitle={stepTitle(kind, created ? 1 : 0)}
+      steps={SEND_STEPS}
+      step={created ? 1 : 0}
       description={liveMode && kind === "client" ? "Invite a contact to an existing client and its selected outlets. The person completes their own account setup." : INTRO[kind]}
       onClose={onClose}
       width={560}
@@ -76,13 +81,13 @@ function InviteChoices({ kind, prefill, onClose, onDone }: InviteSheetProps) {
         )
       }
     >
-      {choices.status === "error" || choices.status === "restricted" ? <div role="alert" className="mt-4"><p>We could not load the invitation choices.</p><button type="button" className="ap-btn ap-btn-s mt-3" onClick={choices.retry}>Try again</button></div> : facets ? <InviteForm key={kind} kind={kind} prefill={prefill} facets={facets} onClose={onClose} onDone={onDone} /> : <div role="status" aria-busy="true" aria-label="Loading" className="ap-shimmer mt-4 h-40 rounded-xl" />}
+      {choices.status === "error" || choices.status === "restricted" ? <div role="alert" className="mt-4"><p>We could not load the invitation choices.</p><button type="button" className="ap-btn ap-btn-s mt-3" onClick={choices.retry}>Try again</button></div> : facets ? <InviteForm key={kind} kind={kind} prefill={prefill} facets={facets} onClose={onClose} onDone={onDone} onCreated={() => setCreated(true)} /> : <div role="status" aria-busy="true" aria-label="Loading" className="ap-shimmer mt-4 h-40 rounded-xl" />}
     </InviteFrame>
   );
 }
 
 /** The form renders its own footer buttons inside the sheet body so state stays in one place. */
-function InviteForm({ kind, prefill, facets, onClose, onDone }: { kind: InvitationKind; prefill?: InvitePrefill; facets: TeamFacets; onClose: () => void; onDone?: (inv: Invitation) => void }) {
+function InviteForm({ kind, prefill, facets, onClose, onDone, onCreated }: { kind: InvitationKind; prefill?: InvitePrefill; facets: TeamFacets; onClose: () => void; onDone?: (inv: Invitation) => void; onCreated?: () => void }) {
   const uid = useId();
   const liveMode = teamAccessMode() === "live";
   const [name, setName] = useState(prefill?.name ?? "");
@@ -118,6 +123,7 @@ function InviteForm({ kind, prefill, facets, onClose, onDone }: { kind: Invitati
         kind, name, email, roleId: roleId || undefined, jobTitle: kind === "internal" ? jobTitle.trim() || undefined : undefined, accessLevelId: levelId || undefined, clientId: clientId || undefined, outletIds, allClients: allClients && (!liveMode || roleId === "hr_manager"), scopeClientIds: scopeClients, personId: prefill?.personId, expiresInDays: Number(days), staffRole: staffRole || undefined, startDate: startDate || undefined,
       });
       setSent(inv);
+      onCreated?.();
       playAdminSound("saved"); // invitation created (the confirmation screen is already showing)
       onDone?.(inv);
     } catch (e) {

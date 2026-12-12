@@ -5,9 +5,12 @@
  * "Schedule interview". People in the plan get an Admin bell when it is added, changed or cancelled (the database sends it).
  * Times are Africa/Lagos (WAT, UTC+1 all year).
  */
+import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { useId, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { Sheet, SHEET_BTN } from "@/components/admin/interviews/ui";
+import { TimePicker } from "@/components/admin/TimePicker";
+import { DatePicker } from "@/components/applicant/form-fields";
 import { cancelPlan, PLAN_KINDS, savePlan, type Plan, type PlanInput, type PlanKind, type PlanSetup } from "@/lib/admin/calendar/plans";
 import { playAdminSound } from "@/lib/admin/sound";
 
@@ -133,9 +136,7 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
         <div className="grid gap-4 min-[560px]:grid-cols-2">
           <div>
             <label htmlFor={`${id}-k`} className={label}>Type</label>
-            <select id={`${id}-k`} className="ap-input mt-1.5" value={kind} onChange={(e) => setKind(e.target.value as PlanKind)}>
-              {PLAN_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
+            <div className="mt-1.5"><SelectMenu id={`${id}-k`} label="Type" value={kind} onChange={(v) => setKind(v as PlanKind)} options={PLAN_KINDS.map((k) => ({ value: k.value, label: k.label }))} /></div>
           </div>
           <label className="flex items-center gap-2.5 self-end pb-3 text-[15px] font-semibold text-(--ap-ink-2)">
             <input type="checkbox" className="size-4.5 accent-(--ap-violet)" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> All day
@@ -144,22 +145,22 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
         <div className="grid gap-4 min-[560px]:grid-cols-3">
           <div>
             <label htmlFor={`${id}-d`} className={label}>{allDay ? "First day" : "Date"}</label>
-            <input id={`${id}-d`} type="date" className="ap-input mt-1.5" value={day} onChange={(e) => { setDay(e.target.value); if (lastDay < e.target.value) setLastDay(e.target.value); }} />
+            <div className="mt-1.5"><DatePicker id={`${id}-d`} title={allDay ? "First day" : "Date"} value={day} onChange={(v) => { setDay(v); if (lastDay < v) setLastDay(v); }} /></div>
           </div>
           {allDay ? (
             <div>
               <label htmlFor={`${id}-l`} className={label}>Last day</label>
-              <input id={`${id}-l`} type="date" className="ap-input mt-1.5" value={lastDay} min={day} onChange={(e) => setLastDay(e.target.value)} />
+              <div className="mt-1.5"><DatePicker id={`${id}-l`} title="Last day" value={lastDay} min={day} onChange={setLastDay} /></div>
             </div>
           ) : (
             <>
               <div>
                 <label htmlFor={`${id}-f`} className={label}>Starts</label>
-                <input id={`${id}-f`} type="time" className="ap-input mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} />
+                <div className="mt-1.5"><TimePicker id={`${id}-f`} label="Starts" value={from} onChange={setFrom} /></div>
               </div>
               <div>
                 <label htmlFor={`${id}-u`} className={label}>Ends</label>
-                <input id={`${id}-u`} type="time" className="ap-input mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} />
+                <div className="mt-1.5"><TimePicker id={`${id}-u`} label="Ends" value={to} onChange={setTo} /></div>
               </div>
             </>
           )}
@@ -168,17 +169,11 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
           <div className="grid gap-4 min-[560px]:grid-cols-2">
             <div>
               <label htmlFor={`${id}-c`} className={label}>Client <span className="font-normal text-(--ap-muted)">(optional)</span></label>
-              <select id={`${id}-c`} className="ap-input mt-1.5" value={clientId} onChange={(e) => { setClientId(e.target.value); setOutletId(""); }}>
-                <option value="">No client</option>
-                {clientOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <div className="mt-1.5"><SelectMenu id={`${id}-c`} label="Client" placeholder="No client" value={clientId} onChange={(v) => { setClientId(v); setOutletId(""); }} options={[{ value: "", label: "No client" }, ...clientOptions.map((c) => ({ value: c.id, label: c.name }))]} /></div>
             </div>
             <div>
               <label htmlFor={`${id}-o`} className={label}>Outlet <span className="font-normal text-(--ap-muted)">(optional)</span></label>
-              <select id={`${id}-o`} className="ap-input mt-1.5" value={outletId} disabled={!client && !outlets.length} onChange={(e) => setOutletId(e.target.value)}>
-                <option value="">Any outlet</option>
-                {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
+              <div className="mt-1.5"><SelectMenu id={`${id}-o`} label="Outlet" placeholder="Any outlet" value={outletId} onChange={setOutletId} options={[{ value: "", label: "Any outlet" }, ...outlets.map((o) => ({ value: o.id, label: o.name }))]} /></div>
             </div>
           </div>
         ) : null}

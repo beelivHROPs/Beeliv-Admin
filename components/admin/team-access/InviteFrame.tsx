@@ -48,6 +48,17 @@ const NEXT: Record<InvitationKind, string[]> = {
   ],
 };
 
+/**
+ * The real steps of a one-form invite (live staff, existing staff, team member, existing client): fill in the details
+ * and create the invitation, then send it by email or create an access link (InviteLinkResult).
+ */
+export const SEND_STEPS = ["Details", "Send invitation"];
+
+/** Desktop card heading for a step, e.g. "Invite staff: Details". Never repeats the page title on its own. */
+export function stepTitle(kind: InvitationKind, step: number): string {
+  return `${PAGE[kind].title}: ${SEND_STEPS[step]}`;
+}
+
 /** Where the person came from, for the back link. */
 function backLabel(kind: InvitationKind): string {
   const path = typeof window === "undefined" ? "" : window.location.pathname;
@@ -62,6 +73,7 @@ export type InviteSummary = { name: string; detail: string; kind: "person" | "bu
 export function InviteFrame({
   kind,
   title,
+  cardTitle,
   description,
   steps,
   step = 0,
@@ -76,6 +88,8 @@ export function InviteFrame({
   kind: InvitationKind;
   /** The card's heading (the step's name). Phones show it as the sheet title. */
   title: string;
+  /** Desktop only: the card heading when it should differ from the phone sheet title (e.g. "Invite staff: Details"). */
+  cardTitle?: string;
   description?: ReactNode;
   /** Step names, when the form has steps. */
   steps?: string[];
@@ -100,7 +114,7 @@ export function InviteFrame({
     );
   }
   return (
-    <InvitePage kind={kind} title={title} description={description} steps={steps} step={step} summary={summary} onClose={onClose} busy={busy} footer={footer} onSubmit={onSubmit}>
+    <InvitePage kind={kind} title={cardTitle ?? title} description={description} steps={steps} step={step} summary={summary} onClose={onClose} busy={busy} footer={footer} onSubmit={onSubmit}>
       {children}
     </InvitePage>
   );
