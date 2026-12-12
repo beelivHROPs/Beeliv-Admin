@@ -18,8 +18,7 @@ import { DetailSkeleton, NoticeBanner, type Notice } from "@/components/admin/cl
 import { CardLink, DetailBack, DetailGrid, DetailHeader, DetailTile, DK_GHOST, DK_PRIMARY, KvCard, NextStep, PrimaryInner, RailCard, RailRow, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { ActivityList, Facts, Restricted, Section } from "@/components/admin/vacancies/parts";
-import { AttentionBadge } from "@/components/applicant/AttentionBadge";
-import { Briefcase, CircleHelp, Eye } from "@/components/applicant/icons";
+import { Briefcase, ChevronRight, CircleHelp, Mail } from "@/components/applicant/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useClientRequest } from "@/lib/admin/client-requests/hooks";
@@ -145,21 +144,24 @@ export function ClientRequestDetailView({ id }: { id: string }) {
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
       {/* Desktop and tablet (approved DETAIL board): tile, role x how many + status, one line, ONE plum primary. */}
       <DetailHeader
-        visual={<DetailTile icon={Briefcase} tone="sand" />}
+        visual={<DetailTile icon={Mail} tone="sand" />}
         title={`${d.role} × ${d.headcount}`}
-        status={
-          <>
-            <RequestStatusChip status={d.status} />
-            {d.needsAttention ? (
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--ap-ink-2)">
-                <AttentionBadge className="size-5" halo={false} /> Needs HR attention
-              </span>
-            ) : null}
-          </>
-        }
-        line={[clientText(d), d.department, `needed by ${ymdText(d.neededBy)}`, d.reference].filter(Boolean).join(" · ")}
-        meta={<span>HR: {d.assignedTo?.name ?? "Unassigned"}</span>}
+        status={<RequestStatusChip status={d.status} />}
+        line={[d.client, d.outlet && d.outlet !== d.client ? d.outlet : null, `needed by ${ymdText(d.neededBy)}`, d.reference].filter(Boolean).join(" · ")}
         actions={
+          cap.canAcknowledge ? (
+            // DK_XRequestDetail board: a new request has two choices only, Decline and Acknowledge.
+            <>
+              {cap.canDecline ? (
+                <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "decline")} className={DK_GHOST}>
+                  Decline
+                </button>
+              ) : null}
+              <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className={DK_PRIMARY}>
+                <PrimaryInner label="Acknowledge" />
+              </button>
+            </>
+          ) : (
           <>
             {secondary.length > 0 ? <RowMenu keep label={`More actions for ${d.role} request`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "decline" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
             {cap.canAssign && me && d.assignedTo?.id !== me.id ? (
@@ -176,12 +178,8 @@ export function ClientRequestDetailView({ id }: { id: string }) {
                 Create vacancy
               </Link>
             ) : null}
-            {cap.canAcknowledge ? (
-              <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className={DK_PRIMARY}>
-                <PrimaryInner label="Acknowledge" />
-              </button>
-            ) : null}
           </>
+          )
         }
       />
       {STEP_OF[d.status] !== null ? <StepBar label="Request progress" steps={STEPS} current={STEP_OF[d.status] ?? 0} /> : null}
@@ -198,17 +196,15 @@ export function ClientRequestDetailView({ id }: { id: string }) {
                   { label: "How many", value: d.headcount },
                   { label: "Department", value: d.department },
                   { label: "Reason", value: d.reason },
-                  { label: "Needed by", value: ymdText(d.neededBy) },
-                  { label: "Client / outlet", value: clientText(d) },
                   { label: "Asked by", value: `${d.requestedBy.name} · ${d.requestedBy.role}` },
-                  { label: "Sent", value: sentText(d.submittedAt) },
-                  { label: "Assigned HR", value: d.assignedTo?.name ?? "Unassigned" },
                 ]}
               >
-                <div className="dk-kv block!">
-                  <p className="dk-cap">Client&apos;s notes</p>
-                  <p className="mt-1 text-[14.5px] leading-snug break-words text-(--ap-ink-2)">{d.notes || "The client added no notes."}</p>
-                </div>
+                {d.notes ? (
+                  <div className="dk-kv block!">
+                    <p className="dk-cap">Client&apos;s notes</p>
+                    <p className="mt-1 text-[14.5px] leading-snug break-words text-(--ap-ink-2)">{d.notes}</p>
+                  </div>
+                ) : null}
                 {d.closingNote ? (
                   <div className="dk-kv block!">
                     <p className="dk-cap">{d.status === "declined" ? "Reason for declining" : "Fulfilment note"}</p>
@@ -216,29 +212,22 @@ export function ClientRequestDetailView({ id }: { id: string }) {
                   </div>
                 ) : null}
               </KvCard>
-              <RailCard title="Linked vacancy" action={d.linkedVacancy ? <CardLink href={vacancyHref(d.linkedVacancy.id)}>Open</CardLink> : null}>
-                {d.linkedVacancy ? (
+              {/* Only once a job is linked; before that the Next step card offers to open one (board). */}
+              {d.linkedVacancy ? (
+                <RailCard title="Linked job" action={<CardLink href={vacancyHref(d.linkedVacancy.id)}>Open</CardLink>}>
                   <RailRow icon={Briefcase} title={d.linkedVacancy.title} href={vacancyHref(d.linkedVacancy.id)} />
-                ) : (
-                  <div className="dk-row block!">
-                    <p className="dk-sub m-0">No vacancy is linked yet. Create one from this request, or link an existing vacancy from the Vacancies screen.</p>
-                    {cap.canAssign && canCreateVacancy ? (
-                      <Link href={createVacancyHref(d.id)} className={`${DK_GHOST} mt-3`}>
-                        Create vacancy from this request
-                      </Link>
-                    ) : null}
-                  </div>
-                )}
-              </RailCard>
+                </RailCard>
+              ) : null}
             </>
           }
           rail={
             <>
               {cap.canAcknowledge ? (
-                <NextStep title="Acknowledge the request" body="The client sees it as acknowledged in their app.">
+                <NextStep title={d.assignedTo || !cap.canAssign ? "Acknowledge the request" : "Assign an HR officer"}>
                   {cap.canAssign ? (
                     <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "assign")} className={`${DK_GHOST} w-full justify-between!`}>
                       {d.assignedTo ? `HR: ${d.assignedTo.name}` : "Choose HR officer"}
+                      <ChevronRight className="size-4" aria-hidden="true" />
                     </button>
                   ) : null}
                   <button type="button" disabled={actions.busy} onClick={() => actions.start(target, "acknowledge")} className={`${DK_PRIMARY} dk-wide`}>
@@ -252,9 +241,6 @@ export function ClientRequestDetailView({ id }: { id: string }) {
                   </Link>
                 </NextStep>
               ) : null}
-              <RailCard title="What the client sees">
-                <RailRow icon={Eye} title={CLIENT_SEES[d.status]} sub="Fulfilled and Declined both read Closed to the client." />
-              </RailCard>
               <RailCard title="Activity">
                 <Timeline
                   empty="No activity yet."
