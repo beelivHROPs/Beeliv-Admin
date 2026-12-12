@@ -248,7 +248,11 @@ function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
 
 const OPTED_OUT_HINT = "This person turned off \"Show me in the talent pool\" or paused their account. Do not suggest them for other roles.";
 
+/** How far along the hiring journey the person is, as on the board: new application short, shortlisting most of the way, shortlisted and beyond full. */
+const journeyPercent = (r: ApplicantRow) => (r.stage <= 0 ? 35 : r.stage === 1 ? (r.shortlisted ? 100 : 70) : 100);
+
 function NextState({ row: r }: { row: ApplicantRow }) {
+  // Approved DK_XApplicants board: the next step in bold, with a short journey bar underneath.
   return (
     <div className="min-w-0 leading-tight" title={`Documents ${r.documentsPercent}% · Profile ${r.profilePercent}%`}>
       {r.poolOptedOut ? (
@@ -256,18 +260,15 @@ function NextState({ row: r }: { row: ApplicantRow }) {
           Opted out of suggestions
         </span>
       ) : r.nextAction ? (
-        <span className="flex min-w-0 items-center gap-2 text-[14px]">
-          {r.needsAttention ? <span aria-label="Needs attention" className="ap-dot-attn" /> : null}
-          <span className="font-bold [overflow-wrap:anywhere] text-(--ap-ink)">{r.nextAction}</span>
+        <span className="block text-[14px] font-bold [overflow-wrap:anywhere] text-(--ap-ink)">
+          {r.needsAttention ? <span className="sr-only">Needs attention: </span> : null}
+          {r.nextAction}
         </span>
       ) : (
         <span className="block text-[13px] text-(--ap-muted)">Nothing waiting</span>
       )}
-      {/* The old table's progress hint, kept: one thin bar for the profile and documents completed so far. */}
-      <span className="mt-1.5 flex items-center gap-2 text-[12px] text-(--ap-muted)">
-        <span className="h-1.5 w-[110px] shrink-0 overflow-hidden rounded-full bg-(--ap-line-2)" aria-hidden="true">
-          <span className="block h-full rounded-full bg-(--ap-violet)" style={{ width: `${Math.max(0, Math.min(100, Math.round((r.documentsPercent + r.profilePercent) / 2)))}%` }} />
-        </span>
+      <span className="mt-2 block h-[5px] w-[110px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--ap-violet)_14%,var(--ap-surface))]" aria-hidden="true">
+        <span className="block h-full rounded-full bg-(--ap-violet)" style={{ width: `${journeyPercent(r)}%` }} />
       </span>
     </div>
   );

@@ -14,33 +14,23 @@
  * Reused: FilterTabs not needed; FilterSelect, StatusChip, confirmAction,
  * NoticeBanner (interviews), Disc, EmptyState, ErrorPanel, AdminAvatar.
  */
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { QUIET_ICON_BTN } from "@/components/admin/standard/MoreMenu";
 import { NoticeBanner, type Notice } from "@/components/admin/interviews/ui";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
-import { Calendar, ChevronLeft, ChevronRight, Exclaim, Pencil, Plus, Repeat, Trash2 } from "@/components/applicant/icons";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Repeat } from "@/components/applicant/icons";
 import { PageHeading } from "@/components/applicant/primitives";
 import { FilterSelect } from "@/components/client/records-filters";
-import { addDays, dayMonth, parseDate, startOfWeek, todayISO, weekday } from "@/lib/client/format";
+import { addDays, dayMonth, parseDate, startOfWeek, todayISO } from "@/lib/client/format";
 import { copyLastWeek, publishWeek, removeShift, unpublishWeek, useSchedule } from "@/lib/admin/workforce/hooks";
-import type { SchedulePage, ShiftRow, ShiftState, WeekRoster } from "@/lib/admin/workforce/types";
-import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { HistoryList, range, staffHref, stamp } from "./parts";
+import type { SchedulePage, ShiftRow, WeekRoster } from "@/lib/admin/workforce/types";
+import { HistoryList, range, stamp } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
 import { ShiftSheet } from "./ShiftSheet";
-import { isPastShiftDate } from "@/lib/admin/workforce/lagos";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { PhoneScheduling } from "./PhoneScheduling";
-
-/** Quiet marker: a small dot plus the word (the chip was heavy once a day holds several shifts). */
-const STATE_MARK: Record<ShiftState, { dot: string; label: string } | null> = {
-  published: null,
-  draft: { dot: "bg-(--ap-amber,#c98a1b)", label: "Draft" },
-  changed: { dot: "bg-(--ap-violet)", label: "Changed" },
-  removing: { dot: "bg-(--ap-rose)", label: "Removing" },
-};
+import { RosterGrid } from "./RosterGrid";
 
 /** `?outlet=<id>&week=<YYYY-MM-DD>` preselects an outlet and week (link from a staff profile). Anything else is ignored. */
 function initialQuery(params: URLSearchParams | null) {
@@ -57,7 +47,7 @@ export function SchedulingView() {
   if (live.data && live.data !== shown) setShown(live.data);
   const page = live.data ?? shown;
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [sheet, setSheet] = useState<{ shift: ShiftRow | null; date: string } | null>(null);
+  const [sheet, setSheet] = useState<{ shift: ShiftRow | null; date: string; staffId?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (live.status === "error" || live.status === "restricted") return <FailurePanel status={live.status} title="Scheduling" what="Scheduling" retry={live.retry} />;
@@ -171,118 +161,77 @@ export function SchedulingView() {
         title="Scheduling"
         right={
           <div className="flex flex-wrap items-center gap-2">
-            {roster.canCreateSchedule ? (
-              <button type="button" disabled={busy} onClick={() => setSheet({ shift: null, date: today >= roster.weekStart && today <= weekEnd ? today : roster.weekStart })} className={`ap-btn h-11 ${showPublish ? "ap-btn-s" : "ap-btn-p text-white!"}`}>
-                <Plus className="size-4" aria-hidden="true" /> Add shift
+            {roster.canCreateSchedule && roster.canCopyLastWeek ? (
+              <button type="button" disabled={busy} onClick={() => void onCopy()} className="ap-btn ap-btn-s h-11">
+                Copy last week
               </button>
             ) : null}
             {showPublish ? (
               <button type="button" disabled={busy} onClick={() => void onPublish()} className="ap-btn ap-btn-p h-11 text-white!">
-                Publish week
+                Publish {roster.unpublishedCount} {roster.unpublishedCount === 1 ? "change" : "changes"}
+              </button>
+            ) : roster.canCreateSchedule ? (
+              <button type="button" disabled={busy} onClick={() => setSheet({ shift: null, date: today >= roster.weekStart && today <= weekEnd ? today : roster.weekStart })} className="ap-btn ap-btn-p h-11 text-white!">
+                <Plus className="size-4" aria-hidden="true" /> Add shift
               </button>
             ) : null}
-            <MoreMenu
-              disabled={busy}
-              items={[
-                ...(roster.canCreateSchedule && roster.canCopyLastWeek ? [{ label: "Copy last week", icon: Repeat, onSelect: () => void onCopy() }] : []),
-                ...(canUnpublish ? [{ label: "Unpublish this week", icon: Calendar, onSelect: () => void onUnpublish() }] : []),
-              ]}
-            >
-              <p className="text-[13px] leading-relaxed text-(--ap-muted)">
-                Created by {roster.createdBy}, {stamp(roster.createdAt)}. Last edited by {roster.lastEditedBy}, {stamp(roster.lastEditedAt)}.
-                {roster.lastPublishedAt ? ` Published by ${roster.lastPublishedBy}, ${stamp(roster.lastPublishedAt)}.` : " Never published."}
-              </p>
-              <p className="mt-2 text-[13px] leading-relaxed text-(--ap-muted)">Staff and the Client see only published shifts. </p>
-              {!roster.canPublishSchedule ? <p className="mt-2 text-[13px] leading-relaxed text-(--ap-ink-2)">Your account can prepare the roster but not publish it. Ask an HR Manager to publish.</p> : null}
-              {!roster.canCreateSchedule ? <p className="mt-2 text-[13px] leading-relaxed text-(--ap-ink-2)">Your account can view this roster but not change it.</p> : null}
-            </MoreMenu>
+            {canUnpublish ? (
+              <MoreMenu disabled={busy} items={[{ label: "Unpublish this week", icon: Calendar, onSelect: () => void onUnpublish() }]}>
+                <p className="text-[13px] leading-relaxed text-(--ap-muted)">Staff and the Client see only published shifts.</p>
+              </MoreMenu>
+            ) : null}
           </div>
         }
       />
 
-      <div className="mb-3 grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 min-[1100px]:grid-cols-[1fr_1fr_auto]">
-        <FilterSelect
-          label="Client"
-          value={clientId}
-          onChange={(v) => setQuery((q) => ({ ...q, outletId: page.facets.outlets.find((o) => o.clientId === v)?.id ?? q.outletId }))}
-          options={page.facets.clients.map((c) => ({ value: c.id, label: c.name }))}
-        />
-        <FilterSelect label="Outlet" value={roster.outletId} onChange={(v) => setQuery((q) => ({ ...q, outletId: v }))} options={outletOptions.map((o) => ({ value: o.id, label: o.name }))} />
-        <div className="flex items-center gap-2 min-[560px]:col-span-2 min-[1100px]:col-span-1">
-          <button type="button" aria-label="Previous week" className="ap-btn ap-btn-s h-11 min-w-11" onClick={() => setQuery((q) => ({ ...q, weekStart: addDays(q.weekStart, -7) }))}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="w-[230px]">
+          <FilterSelect
+            label="Client"
+            value={clientId}
+            onChange={(v) => setQuery((q) => ({ ...q, outletId: page.facets.outlets.find((o) => o.clientId === v)?.id ?? q.outletId }))}
+            options={page.facets.clients.map((c) => ({ value: c.id, label: c.name }))}
+          />
+        </div>
+        <div className="w-[200px]">
+          <FilterSelect label="Outlet" value={roster.outletId} onChange={(v) => setQuery((q) => ({ ...q, outletId: v }))} options={outletOptions.map((o) => ({ value: o.id, label: o.name }))} />
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" aria-label="Previous week" className="ap-btn ap-btn-s size-10 min-w-10 rounded-full p-0" onClick={() => setQuery((q) => ({ ...q, weekStart: addDays(q.weekStart, -7) }))}>
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
-          <p className="min-w-0 flex-1 text-center text-[14px] font-semibold whitespace-nowrap text-(--ap-ink) max-[559px]:text-[13px]" aria-live="polite">
+          <p className="min-w-[150px] text-center text-[16px] font-bold whitespace-nowrap text-(--ap-ink)" aria-live="polite">
             {dayMonth(roster.weekStart)} - {dayMonth(weekEnd)} {parseDate(weekEnd).getFullYear()}
           </p>
-          <button type="button" aria-label="Next week" className="ap-btn ap-btn-s h-11 min-w-11" onClick={() => setQuery((q) => ({ ...q, weekStart: addDays(q.weekStart, 7) }))}>
+          <button type="button" aria-label="Next week" className="ap-btn ap-btn-s size-10 min-w-10 rounded-full p-0" onClick={() => setQuery((q) => ({ ...q, weekStart: addDays(q.weekStart, 7) }))}>
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
-          <button type="button" className="ap-btn ap-btn-s h-11 shrink-0" onClick={() => setQuery((q) => ({ ...q, weekStart: startOfWeek(todayISO()) }))}>
+          <button type="button" className="ap-btn ap-btn-s h-10 shrink-0" onClick={() => setQuery((q) => ({ ...q, weekStart: startOfWeek(todayISO()) }))}>
             This week
           </button>
         </div>
       </div>
 
-      <p className="mb-4 flex items-start gap-2 px-1 text-[13px] leading-snug text-(--ap-muted)">
-        <span aria-hidden="true" className={`mt-[5px] size-2 shrink-0 rounded-full ${statusLine.dot}`} />
-        <span>{statusLine.text}</span>
-      </p>
-
-      <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
-        {roster.shifts.length === 0 ? (
-          <EmptyCard
-            icon={Calendar}
-            title="No shifts this week"
-            description={roster.canCreateSchedule ? "Add shifts one by one, or copy last week to start from it." : "No shifts have been created for this week."}
-            action={
-              roster.canCreateSchedule ? (
-                <span className="flex flex-wrap justify-center gap-2">
-                  <button type="button" className="ap-btn ap-btn-p text-white!" onClick={() => setSheet({ shift: null, date: roster.weekStart })}>
-                    <Plus className="size-4" aria-hidden="true" /> Add shift
-                  </button>
-                  {roster.canCopyLastWeek ? (
-                    <button type="button" disabled={busy} className="ap-btn ap-btn-s" onClick={() => void onCopy()}>
-                      <Repeat className="size-4" aria-hidden="true" /> Copy last week
-                    </button>
-                  ) : null}
-                </span>
-              ) : undefined
-            }
-          />
+      <div className={`transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
+        {roster.shifts.length === 0 && roster.staff.length === 0 ? (
+          <EmptyCard icon={Calendar} title="No shifts this week" description="No staff are assigned to this outlet yet." />
         ) : (
-          <div className="grid grid-cols-1 gap-3 @min-[640px]:grid-cols-2 @min-[1000px]:grid-cols-3 @min-[1400px]:grid-cols-4">
-            {days.map((d) => {
-              const list = roster.shifts.filter((s) => s.date === d);
-              return (
-                <section key={d} aria-label={`${weekday(d, "long")} ${dayMonth(d)}`} className={`ap-card min-w-0 rounded-2xl p-3 ${d === today ? "bg-[color-mix(in_srgb,var(--cal-gold)_8%,var(--ap-surface))]" : ""}`}>
-                  <h3 className="mb-2.5 flex items-center gap-2 text-[14px] font-bold">
-                    <span aria-hidden="true" className={`flex size-8 items-center justify-center rounded-full text-[14px] font-bold tabular-nums ${d === today ? "bg-(--cal-gold) text-(--cal-gold-ink) shadow-(--ap-shadow)" : "bg-(--ap-line-2) text-(--ap-ink)"}`}>{parseDate(d).getDate()}</span>
-                    <span className="flex flex-col leading-tight">
-                      <span className="text-[14px] font-bold text-(--ap-ink)">{weekday(d)}{d === today ? <span className="ml-1.5 text-[12px] font-semibold text-(--ap-muted)">Today</span> : null}</span>
-                      <span className="text-[12px] font-normal text-(--ap-muted)">{dayMonth(d)}</span>
-                    </span>
-                    {roster.canCreateSchedule ? (
-                      <button type="button" aria-label={`Add shift on ${weekday(d, "long")} ${dayMonth(d)}`} onClick={() => setSheet({ shift: null, date: d })} className="ap-hit ml-auto flex size-8 items-center justify-center rounded-full text-(--ap-muted) transition-colors hover:bg-(--ap-line-2) hover:text-(--ap-ink) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none">
-                        <Plus className="size-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </h3>
-                  {list.length === 0 ? (
-                    <p className="px-1 py-2 text-[13px] text-(--ap-faint)">No shifts</p>
-                  ) : (
-                    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                      {list.map((s) => (
-                        <ShiftItem key={s.id} s={s} editable={roster.canCreateSchedule} busy={busy} onEdit={() => setSheet({ shift: s, date: s.date })} onRemove={() => void onRemove(s)} />
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              );
-            })}
-          </div>
+          <RosterGrid
+            roster={roster}
+            days={days}
+            today={today}
+            busy={busy}
+            onAdd={(d, staffId) => setSheet({ shift: null, date: d, staffId })}
+            onEdit={(s) => setSheet({ shift: s, date: s.date })}
+            onRemove={(s) => void onRemove(s)}
+          />
         )}
       </div>
+
+      <p className="mt-3 px-1 text-[13px] leading-snug text-(--ap-muted)">
+        {statusLine.text} Last edited by {roster.lastEditedBy}, {stamp(roster.lastEditedAt)}.
+        {roster.lastPublishedAt ? ` Published by ${roster.lastPublishedBy}, ${stamp(roster.lastPublishedAt)}.` : ""}
+      </p>
 
       <details className="mt-5 rounded-2xl border border-(--ap-line-2) px-4 py-3">
         <summary className="cursor-pointer list-none text-[14px] font-semibold text-(--ap-muted) hover:text-(--ap-ink) [&::-webkit-details-marker]:hidden">
@@ -299,6 +248,7 @@ export function SchedulingView() {
           roster={roster}
           shift={sheet.shift}
           defaultDate={sheet.date}
+          defaultStaffId={sheet.staffId}
           onClose={() => setSheet(null)}
           onSaved={(r, text) => {
             setRoster(r);
@@ -374,59 +324,3 @@ function MoreMenu({ items, disabled, children }: { items: { label: string; icon:
 }
 
 
-const PAST_TIP = "Past shifts can't be changed";
-
-function ShiftItem({ s, editable, busy, onEdit, onRemove }: { s: ShiftRow; editable: boolean; busy: boolean; onEdit: () => void; onRemove: () => void }) {
-  const mark = STATE_MARK[s.state];
-  // Shifts dated before yesterday (Africa/Lagos) are read-only; the server refuses changes to them.
-  const past = isPastShiftDate(s.date);
-  const ghost = "inline-flex size-8 items-center justify-center rounded-full text-(--ap-muted) transition-colors hover:bg-(--ap-line-2) hover:text-(--ap-ink) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none disabled:opacity-50";
-  return (
-    <li className={`rounded-xl border border-(--ap-line-2) bg-(--ap-tint-soft) p-3 transition-colors hover:border-(--ap-line) ${s.state === "removing" ? "opacity-70" : ""}`}>
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-          <p className={`text-[14px] font-bold whitespace-nowrap text-(--ap-violet) tabular-nums ${s.state === "removing" ? "line-through" : ""}`}>{range(s.start, s.end)}</p>
-          <span className="text-[12px] whitespace-nowrap text-(--ap-faint)">{s.breakMins} min break</span>
-        </div>
-        {editable && s.state !== "removing" ? (
-          <div className="-mt-1 -mr-1 flex shrink-0">
-            <button type="button" disabled={busy || past} onClick={onEdit} aria-label={past ? `${s.staff.name}'s shift is in the past and can't be changed` : `Edit ${s.staff.name}'s shift`} title={past ? PAST_TIP : "Edit"} className={ghost}>
-              <Pencil className="size-3.5" aria-hidden="true" />
-            </button>
-            <button type="button" disabled={busy || past} onClick={onRemove} aria-label={past ? `${s.staff.name}'s shift is in the past and can't be removed` : `Remove ${s.staff.name}'s shift`} title={past ? PAST_TIP : "Remove"} className={ghost}>
-              <Trash2 className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
-      </div>
-      <span className="mt-2 flex items-center gap-2">
-        <AdminAvatar name={s.staff.name} photoUrl={s.staff.photoUrl} personId={s.staff.id} size={28} />
-        <Link href={staffHref(s.staff.id)} className="min-w-0 truncate text-[14px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
-          {s.staff.name}
-        </Link>
-      </span>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] leading-snug text-(--ap-muted)">
-        <span className="break-words">
-          {s.role}, {s.section}
-        </span>
-        {mark ? (
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold whitespace-nowrap text-(--ap-ink-2)">
-            <span aria-hidden="true" className={`size-2 rounded-full ${mark.dot}`} />
-            {mark.label}
-          </span>
-        ) : null}
-      </p>
-      {s.conflicts.length > 0 ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {s.conflicts.map((c) => (
-            <span key={`${c.kind}-${c.id}`} title={c.label} className="inline-flex min-h-6 items-center gap-1 rounded-full bg-(--ap-rose-bg) px-2.5 py-0.5 text-[12px] font-bold text-(--ap-rose)">
-              <Exclaim className="size-3.5 shrink-0" aria-hidden="true" />
-              {c.kind === "double-booking" ? "Double-booked" : "On leave"}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {s.conflicts.length > 0 ? <p className="mt-1 text-[12px] text-(--ap-ink-2)">{s.conflicts.map((c) => c.label).join(" ")}</p> : null}
-    </li>
-  );
-}
