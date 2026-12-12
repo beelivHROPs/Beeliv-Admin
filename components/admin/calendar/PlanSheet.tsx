@@ -5,6 +5,7 @@
  * "Schedule interview". People in the plan get an Admin bell when it is added, changed or cancelled (the database sends it).
  * Times are Africa/Lagos (WAT, UTC+1 all year).
  */
+import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { useId, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { Sheet, SHEET_BTN } from "@/components/admin/interviews/ui";
@@ -135,9 +136,7 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
         <div className="grid gap-4 min-[560px]:grid-cols-2">
           <div>
             <label htmlFor={`${id}-k`} className={label}>Type</label>
-            <select id={`${id}-k`} className="ap-input mt-1.5" value={kind} onChange={(e) => setKind(e.target.value as PlanKind)}>
-              {PLAN_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
+            <div className="mt-1.5"><SelectMenu id={`${id}-k`} label="Type" value={kind} onChange={(v) => setKind(v as PlanKind)} options={PLAN_KINDS.map((k) => ({ value: k.value, label: k.label }))} /></div>
           </div>
           <label className="flex items-center gap-2.5 self-end pb-3 text-[15px] font-semibold text-(--ap-ink-2)">
             <input type="checkbox" className="size-4.5 accent-(--ap-violet)" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> All day
@@ -170,17 +169,11 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
           <div className="grid gap-4 min-[560px]:grid-cols-2">
             <div>
               <label htmlFor={`${id}-c`} className={label}>Client <span className="font-normal text-(--ap-muted)">(optional)</span></label>
-              <select id={`${id}-c`} className="ap-input mt-1.5" value={clientId} onChange={(e) => { setClientId(e.target.value); setOutletId(""); }}>
-                <option value="">No client</option>
-                {clientOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <div className="mt-1.5"><SelectMenu id={`${id}-c`} label="Client" placeholder="No client" value={clientId} onChange={(v) => { setClientId(v); setOutletId(""); }} options={[{ value: "", label: "No client" }, ...clientOptions.map((c) => ({ value: c.id, label: c.name }))]} /></div>
             </div>
             <div>
               <label htmlFor={`${id}-o`} className={label}>Outlet <span className="font-normal text-(--ap-muted)">(optional)</span></label>
-              <select id={`${id}-o`} className="ap-input mt-1.5" value={outletId} disabled={!client && !outlets.length} onChange={(e) => setOutletId(e.target.value)}>
-                <option value="">Any outlet</option>
-                {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
+              <div className="mt-1.5"><SelectMenu id={`${id}-o`} label="Outlet" placeholder="Any outlet" value={outletId} onChange={setOutletId} options={[{ value: "", label: "Any outlet" }, ...outlets.map((o) => ({ value: o.id, label: o.name }))]} /></div>
             </div>
           </div>
         ) : null}
