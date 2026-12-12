@@ -8,6 +8,8 @@
 import { useId, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { Sheet, SHEET_BTN } from "@/components/admin/interviews/ui";
+import { TimePicker } from "@/components/admin/TimePicker";
+import { DatePicker } from "@/components/applicant/form-fields";
 import { cancelPlan, PLAN_KINDS, savePlan, type Plan, type PlanInput, type PlanKind, type PlanSetup } from "@/lib/admin/calendar/plans";
 import { playAdminSound } from "@/lib/admin/sound";
 
@@ -144,22 +146,22 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
         <div className="grid gap-4 min-[560px]:grid-cols-3">
           <div>
             <label htmlFor={`${id}-d`} className={label}>{allDay ? "First day" : "Date"}</label>
-            <input id={`${id}-d`} type="date" className="ap-input mt-1.5" value={day} onChange={(e) => { setDay(e.target.value); if (lastDay < e.target.value) setLastDay(e.target.value); }} />
+            <div className="mt-1.5"><DatePicker id={`${id}-d`} title={allDay ? "First day" : "Date"} value={day} onChange={(v) => { setDay(v); if (lastDay < v) setLastDay(v); }} /></div>
           </div>
           {allDay ? (
             <div>
               <label htmlFor={`${id}-l`} className={label}>Last day</label>
-              <input id={`${id}-l`} type="date" className="ap-input mt-1.5" value={lastDay} min={day} onChange={(e) => setLastDay(e.target.value)} />
+              <div className="mt-1.5"><DatePicker id={`${id}-l`} title="Last day" value={lastDay} min={day} onChange={setLastDay} /></div>
             </div>
           ) : (
             <>
               <div>
                 <label htmlFor={`${id}-f`} className={label}>Starts</label>
-                <input id={`${id}-f`} type="time" className="ap-input mt-1.5" value={from} onChange={(e) => setFrom(e.target.value)} />
+                <div className="mt-1.5"><TimePicker id={`${id}-f`} label="Starts" value={from} onChange={setFrom} /></div>
               </div>
               <div>
                 <label htmlFor={`${id}-u`} className={label}>Ends</label>
-                <input id={`${id}-u`} type="time" className="ap-input mt-1.5" value={to} onChange={(e) => setTo(e.target.value)} />
+                <div className="mt-1.5"><TimePicker id={`${id}-u`} label="Ends" value={to} onChange={setTo} /></div>
               </div>
             </>
           )}
