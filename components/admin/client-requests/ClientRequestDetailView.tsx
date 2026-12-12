@@ -161,7 +161,7 @@ export function ClientRequestDetailView({ id }: { id: string }) {
         meta={<span>HR: {d.assignedTo?.name ?? "Unassigned"}</span>}
         actions={
           <>
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.role} request`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "decline" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
+            {secondary.length > 0 ? <RowMenu keep label={`More actions for ${d.role} request`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "decline" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
             {cap.canAssign && me && d.assignedTo?.id !== me.id ? (
               <button type="button" disabled={actions.busy} onClick={() => void actions.assign(target, me.id)} className={DK_GHOST}>
                 Assign to me

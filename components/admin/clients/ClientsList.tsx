@@ -9,12 +9,14 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Search, X } from "@/components/applicant/icons";
+import { ChevronRight, Mail, Search, X } from "@/components/applicant/icons";
+import { useClientRequests } from "@/lib/admin/client-requests/hooks";
+import { RequestStatusChip, requestHref } from "@/components/admin/client-requests/meta";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
 import { useAdminScope } from "@/lib/admin/scope";
 import { Disc } from "@/components/admin/overview/Disc";
-import { BODY_ROW, CARD_ITEM, CARD_LIST, HEAD_ROW, ListCard, ListToolbar, TABLE_CARD, TH, useBatch } from "@/components/admin/listKit";
+import { CARD_ITEM, CARD_LIST, ListCard, ListToolbar, useBatch } from "@/components/admin/listKit";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { AddClientButton } from "@/components/admin/org-records/OrgActions";
 import { InviteButton } from "@/components/admin/team-access/InviteButton";
@@ -23,7 +25,7 @@ import { AdminState, useUrlParams } from "@/components/admin/staff/parts";
 import { useClientsList } from "@/lib/admin/clients/hooks";
 import { CLIENT_SORTS, type ClientRow, type ClientsPage, type OrgStatus } from "@/lib/admin/clients/types";
 import { hrOf, hrPeople, useHrCoverage } from "./ClientHr";
-import { HrNames, NO_HR_LINE, NoHrChip, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
+import { NO_HR_LINE, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
 
 export function ClientsList() {
   const allClients = useAdminScope().allClients;
@@ -54,7 +56,7 @@ export function ClientsList() {
     <AdminState status={page ? "ready" : live.status} title="Clients & Outlets" what="your clients" retry={live.retry}>
       {!page ? null : (
         <div>
-          <PageHeading title="Clients" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/clients/requests" className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent">Requests</Link><AddClientButton hrefFor={clientHref} /><InviteButton kind="client" /></span>} />
+          <PageHeading title="Clients & outlets" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/clients/requests" className="ap-btn ap-btn-s h-12 gap-2 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent"><Mail className="size-4 max-[767px]:hidden" aria-hidden="true" />Requests</Link><AddClientButton hrefFor={clientHref} /><span className="min-[768px]:hidden"><InviteButton kind="client" /></span></span>} />
           <ScopeNote />
           {page.workspaceEmpty ? (
             <ScopeGate>
@@ -96,13 +98,14 @@ export function ClientsList() {
                   </div>
                 ) : (
                   <>
-                    <Table rows={page.rows} />
+                    <ClientCards rows={page.rows} />
                     <Cards rows={page.rows} />
                   </>
                 )}
               </div>
               <ShowMore shown={page.rows.length} total={page.total} onMore={batch.more} onClear={q || status ? () => { setText(""); url.set({ q: undefined, status: undefined }); } : null} />
               </ListCard>
+              <OpenRequests />
             </>
           )}
         </div>
@@ -111,76 +114,89 @@ export function ClientsList() {
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_24px]";
-
-function Hr({ r }: { r: ClientRow }) {
-  return <HrNames names={r.hrNames} primary={r.assignedHr.primary?.name ?? null} />;
-}
-
-function HrBlock({ r }: { r: ClientRow }) {
-  return r.assignedHr.primary ? (
-    <span className="mt-1 flex min-w-0 text-[12px] text-(--ap-muted)">
-      <span className="shrink-0">HR:&nbsp;</span>
-      <Hr r={r} />
-    </span>
-  ) : (
-    <span className="mt-1 block text-[12px] leading-snug text-(--ap-muted)">
-      <NoHrChip />
-      <span className="mt-0.5 block">{NO_HR_LINE}</span>
-    </span>
-  );
-}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function Table({ rows }: { rows: ClientRow[] }) {
+/** Desktop client cards (approved DK_XClients board): name, reference, status, three small stats, HR, Open client. */
+function ClientCards({ rows }: { rows: ClientRow[] }) {
+  const stat = "rounded-[14px] bg-(--ap-tint-soft) px-3.5 py-3 leading-tight";
   return (
-    <div role="table" aria-label="Clients" className={`${TABLE_CARD} hidden @min-[860px]:block`}>
-      <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
-        <span role="columnheader">Client</span>
-        <span role="columnheader">Footprint</span>
-        <span role="columnheader">Status</span>
-        <span role="columnheader" className="sr-only">
-          Open
-        </span>
-      </div>
+    <ul className="hidden grid-cols-2 gap-5 @min-[860px]:grid" aria-label="Clients">
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[64px]`}>
-          <div role="cell" className="flex min-w-0 items-center gap-3">
+        <li key={r.id} className="ad-clickrow flex min-w-0 cursor-pointer flex-col gap-4 rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-6">
+          <div className="flex min-w-0 items-start gap-3.5">
             <Disc icon={Store} />
-            <div className="min-w-0 leading-tight">
-              <Link href={clientHref(r.id)} className="block text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.name}>
+            <div className="min-w-0 flex-1 leading-tight">
+              <Link href={clientHref(r.id)} className="block truncate text-[16px] font-bold text-(--ap-ink) hover:text-(--ap-violet)" title={r.name}>
                 {r.name}
               </Link>
-              <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)" title={r.reference}>
+              <span className="mt-1 block truncate text-[13px] text-(--ap-muted)" title={r.reference}>
                 {r.reference}
               </span>
             </div>
+            <OrgStatusChip status={r.status} />
           </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <Link href={clientTabHref(r.id, "staff")} className="block truncate text-[14px] font-bold text-(--ap-violet) tabular-nums">
-              {plural(r.activeStaff, "active staff member", "active staff")}
+          <div className="grid grid-cols-3 gap-2.5">
+            <Link href={clientTabHref(r.id, "staff")} className={`${stat} hover:bg-(--ap-tint)`}>
+              <b className="block text-[22px] tabular-nums text-(--ap-ink)">{r.activeStaff}</b>
+              <span className="mt-1 block text-[13px] text-(--ap-muted)">Active staff</span>
             </Link>
-            <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted) tabular-nums">
-              {plural(r.outletsCount, "outlet", "outlets")} · {plural(r.openVacancies, "open vacancy", "open vacancies")}
+            <span className={stat}>
+              <b className="block text-[22px] tabular-nums text-(--ap-ink)">{r.outletsCount}</b>
+              <span className="mt-1 block text-[13px] text-(--ap-muted)">{r.outletsCount === 1 ? "Outlet" : "Outlets"}</span>
+            </span>
+            <span className={stat}>
+              <b className="block text-[22px] tabular-nums text-(--ap-ink)">{r.openVacancies}</b>
+              <span className="mt-1 block text-[13px] text-(--ap-muted)">Open jobs</span>
             </span>
           </div>
-          <div role="cell" className="min-w-0">
-            <OrgStatusChip status={r.status} />
+          <div className="flex min-w-0 items-center justify-between gap-3">
             {r.assignedHr.primary ? (
-              <HrBlock r={r} />
+              <span className="min-w-0 truncate text-[13px] text-(--ap-muted)">HR: {r.hrNames.join(", ")}</span>
             ) : (
-              <span className="mt-1 block text-[12px] font-semibold text-(--ap-rose)" title={NO_HR_LINE}>
-                No HR assigned
-              </span>
+              <span className="text-[13px] font-semibold text-(--ap-rose)" title={NO_HR_LINE}>No HR assigned</span>
             )}
+            <Link href={clientHref(r.id)} className="flex shrink-0 items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+              Open client <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
-          <span role="cell" className="text-(--ap-faint)">
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
+  );
+}
+
+/** Desktop: open requests from clients under the cards (approved DK_XClients board). Only new and in-progress ones. */
+function OpenRequests() {
+  const live = useClientRequests({ search: "", tab: "new", clientId: "", limit: 5 });
+  const rows = live.data?.rows ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <section className="mt-6 hidden overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface) min-[860px]:block" aria-labelledby="open-requests-h">
+      <div className="flex items-center justify-between border-b border-(--ap-line-2) px-6 py-4">
+        <h2 id="open-requests-h" className="text-[17px] font-bold text-(--ap-ink)">Open requests from clients</h2>
+        <Link href="/admin/clients/requests" className="flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+          All requests <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-3.5 border-t border-(--ap-line-2) px-6 py-3.5 first:border-t-0">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--ap-warn-soft,#fdf3d7) text-(--ap-warn,#a16207)" aria-hidden="true">
+              <Mail className="size-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <b className="block truncate text-[15px] text-(--ap-ink)">{r.role} × {r.headcount}</b>
+              <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">
+                {r.client} · needed {new Date(r.neededBy).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+              </span>
+            </span>
+            <RequestStatusChip status={r.status} />
+            <Link href={requestHref(r.id)} className="ap-btn ap-btn-s h-10 px-4 text-[14px] font-semibold">Review</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

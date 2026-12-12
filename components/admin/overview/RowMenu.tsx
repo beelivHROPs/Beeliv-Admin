@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ADMIN_THEME } from "@/components/admin/AdminShell";
-import { useIsClient } from "@/components/applicant/motion";
+import { useIsClient, useIsPhone } from "@/components/applicant/motion";
+import { ChevronRight } from "@/components/applicant/icons";
 
 export interface RowMenuItem {
   label: string;
@@ -20,7 +21,24 @@ export interface RowMenuItem {
  * larger screens get the anchored popover, flipped upward when there is no room below.
  * The trigger is a 44px target, centred on its row by the parent's items-center.
  */
-export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+/**
+ * Desktop lists follow the approved boards: a chevron at the end of the row and the whole row opens the record
+ * (its actions live on the detail page). Phones keep the three-dot menu. `keep` keeps the menu on desktop for
+ * rows that have no page to open (Team & Access, Home tasks).
+ */
+export function RowMenu({ label, items, keep }: { label: string; items: RowMenuItem[]; keep?: boolean }) {
+  const phone = useIsPhone();
+  if (!keep && !phone) {
+    return (
+      <span className="flex size-9 items-center justify-center text-(--ap-faint)" aria-hidden="true">
+        <ChevronRight className="size-[18px]" />
+      </span>
+    );
+  }
+  return <RowMenuInner label={label} items={items} />;
+}
+
+function RowMenuInner({ label, items }: { label: string; items: RowMenuItem[] }) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [up, setUp] = useState(false);

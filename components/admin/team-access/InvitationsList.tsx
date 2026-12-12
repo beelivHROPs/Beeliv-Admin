@@ -304,7 +304,7 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
     return (
       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
         {primary}
-        <RowMenu label={`More actions for the invitation to ${i.name}`} items={items} />
+        <RowMenu keep label={`More actions for the invitation to ${i.name}`} items={items} />
       </div>
     );
   };

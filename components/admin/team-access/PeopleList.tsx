@@ -159,7 +159,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
     const items = itemsFor(r);
     return items.length ? (
       <div data-no-row onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <RowMenu label={`Actions for ${r.name}`} items={items} />
+        <RowMenu keep label={`Actions for ${r.name}`} items={items} />
       </div>
     ) : null;
   };

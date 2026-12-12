@@ -188,7 +188,7 @@ type App = HrOverview["recentApplications"][number];
 const place = (a: App) => [a.outlet, a.location].filter(Boolean).join(", ");
 
 export function ApplicationsFlat({ items, className = "" }: { items: App[]; className?: string }) {
-  const menu = (a: App) => <RowMenu label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />;
+  const menu = (a: App) => <RowMenu keep label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />;
   return (
     <Flat title="Recent applications" href={PEOPLE_APPLICANTS} className={className}>
       {items.length === 0 ? (

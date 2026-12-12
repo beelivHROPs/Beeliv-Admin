@@ -172,7 +172,7 @@ export function AnnouncementDetailView({ id }: { id: string }) {
                 {actionLabel(a, d.status)}
               </button>
             ))}
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.title}`} items={secondary.map((a) => ({ label: actionLabel(a, d.status), tone: a === "end" ? ("default" as const) : ("danger" as const), onSelect: () => void actions.start(d, a) }))} /> : null}
+            {secondary.length > 0 ? <RowMenu keep label={`More actions for ${d.title}`} items={secondary.map((a) => ({ label: actionLabel(a, d.status), tone: a === "end" ? ("default" as const) : ("danger" as const), onSelect: () => void actions.start(d, a) }))} /> : null}
           </div>
         </div>
       </header>

@@ -120,7 +120,7 @@ function useHrModel({ ov, needs }: { ov: HrOverview; needs: Need[] }): Model {
     jobsToPublish: { key: "jobsToPublish", label: "Jobs to publish", value: toPublish, note: "Sent by HR", href: "/admin/jobs?tab=pending" },
     leave: { key: "leave", label: "Leave requests", value: leaveCount, note: "Waiting", href: "/admin/workforce/leave?tab=pending", part: leaveCount, whole: leave ? leave.tabCounts.pending + leave.tabCounts.approved + leave.tabCounts.declined + leave.tabCounts.cancelled : 0 },
     openJobs: { key: "openJobs", label: "Open jobs", value: ov.metrics.openVacancies, note: `of ${jobsAll} jobs`, href: OPEN_JOBS_HREF, part: ov.metrics.openVacancies, whole: jobsAll },
-    assessments: assessPending === null ? null : { key: "assessments", label: "Assessments", value: assessPending, note: "Pending", href: "/admin/recruitment/assessments", part: assessPending, whole: assess?.tabCounts.all },
+    assessments: assessPending === null ? null : { key: "assessments", label: "Assessments", value: assessPending, note: "Pending", href: "/admin/recruitment/tests", part: assessPending, whole: assess?.tabCounts.all },
     placedWeek: placedWeek > 0 ? { key: "placedWeek", label: "Placed this week", value: placedWeek, note: "Approved hires", href: METRIC_HREF.approvedPlaced } : null,
     attention: urgent.length ? { key: "attention", label: "Needs attention", value: urgent.length, note: "Urgent items", href: urgent[0].href } : null,
     docs: factFromNeed("docs", "Documents to check", ""),

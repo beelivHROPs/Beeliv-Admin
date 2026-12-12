@@ -166,7 +166,7 @@ function StageChip({ stage }: { stage: number }) {
 export function ApplicationsPanel({ items, className = "" }: { items: HrOverview["recentApplications"]; className?: string }) {
   const place = (a: HrOverview["recentApplications"][number]) => [a.outlet, a.location].filter(Boolean).join(", ");
   const menu = (a: HrOverview["recentApplications"][number]) => (
-    <RowMenu label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />
+    <RowMenu keep label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />
   );
   return (
     <Panel title="Recent applications" href={PEOPLE_APPLICANTS} className={className}>

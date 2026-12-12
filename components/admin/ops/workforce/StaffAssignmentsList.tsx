@@ -219,7 +219,7 @@ function Table({ rows, onReassign }: { rows: OpsStaffRow[]; onReassign: (id: str
           )}
           <span role="cell" className="text-right text-[13px] text-(--ap-muted)">{r.previousCount > 0 ? `${r.previousCount} earlier` : "None"}</span>
           <div role="cell" data-no-row>
-            <RowMenu label={`Actions for ${r.name}`} items={menuItems(r, onReassign)} />
+            <RowMenu keep label={`Actions for ${r.name}`} items={menuItems(r, onReassign)} />
           </div>
           <div role="cell" aria-hidden="true">
             <ChevronRight className="size-4 text-(--ap-faint)" />
@@ -250,7 +250,7 @@ function PhoneList({ rows, onReassign }: { rows: OpsStaffRow[]; onReassign: (id:
             )}
           </div>
           <div data-no-row>
-            <RowMenu label={`Actions for ${r.name}`} items={menuItems(r, onReassign)} />
+            <RowMenu keep label={`Actions for ${r.name}`} items={menuItems(r, onReassign)} />
           </div>
         </li>
       ))}

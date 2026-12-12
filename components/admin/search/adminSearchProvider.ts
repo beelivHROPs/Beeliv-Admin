@@ -165,7 +165,7 @@ const EXTRA_PAGES: [string, string, LucideIcon, string[]][] = [
   ["/admin/recruitment/applicants", "Applicants", Users, ["candidates", "pipeline", "recruitment"]],
   ["/admin/recruitment/vacancies", "Vacancies", BriefcaseBusiness, ["jobs", "openings"]],
   ["/admin/recruitment/interviews", "Interviews", CalendarCheck2, ["schedule interview", "meetings"]],
-  ["/admin/recruitment/assessments", "Assessments", ClipboardList, ["tests results", "scores"]],
+  ["/admin/recruitment/tests", "Tests & forms", ClipboardList, ["tests results", "scores"]],
   ["/admin/recruitment/tests", "Tests and forms", ClipboardList, ["quiz", "forms", "appraisal"]],
   ["/admin/recruitment/offers", "Offers", FileCheck2, ["offer letters", "hire"]],
   ["/admin/recruitment/documentation", "Documentation review", Files, ["documents", "cv", "id", "check documents"]],
