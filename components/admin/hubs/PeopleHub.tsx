@@ -20,7 +20,9 @@ import { StaffDirectory } from "@/components/admin/staff/StaffDirectory";
 import { staffHref } from "@/components/admin/staff/parts";
 import { TalentPoolList } from "@/components/admin/talent-pool/TalentPoolList";
 import { InviteButton } from "@/components/admin/team-access/InviteButton";
-import { ChevronRight, Search } from "@/components/applicant/icons";
+import { Award as Star, ChevronRight, Search, FileText } from "@/components/applicant/icons";
+import { useIsPhone } from "@/components/applicant/motion";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { UserPlus } from "@/components/client/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { AdminPageHeader, DeskPills, MoreMenu } from "@/components/admin/standard";
@@ -50,13 +52,15 @@ export function PeopleHub() {
 
 /** Live: only views with REAL data (Applicants from submitted applications, Staff from org records). Talent pool and
  *  "All" return when the talent-pool backend exists; they are never filled with sample people. */
-const LIVE_VIEWS: View[] = ["applicants", "staff"];
+const LIVE_VIEWS: View[] = ["all", "applicants", "staff"];
 
 function PreviewPeopleHub({ live }: { live: boolean }) {
   const url = useUrlParams();
   const raw = url.get("view");
   const views = live ? VIEWS.filter((v) => LIVE_VIEWS.includes(v.key)) : VIEWS;
-  const view: View = views.some((v) => v.key === raw) ? (raw as View) : "applicants";
+  const phone = useIsPhone();
+  // Desktop opens on "All" like the approved People board; phones keep Applicants first.
+  const view: View = views.some((v) => v.key === raw) ? (raw as View) : phone ? "applicants" : "all";
 
   function choose(k: View) {
     // Each list keeps its own filters in the URL, so switching starts clean.
@@ -67,14 +71,15 @@ function PreviewPeopleHub({ live }: { live: boolean }) {
   const [inviting, setInviting] = useState(false);
 
   // Phones: one tab row with the count INSIDE each tab, shown under the search card (see PhoneScopeSlot).
-  const nA = useApplicantsList({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 1 }).data?.total;
-  const nPAll = useTalentPool({ search: "", tab: "all", skill: "", department: "", location: "", lastContact: "", sort: "newest", page: 1, pageSize: 1 }).data?.total;
-  const nSAll = useStaffList({ search: "", clientId: "", outletId: "", department: "", role: "", status: "", sort: "name", page: 1, pageSize: 1 }).data?.total;
-  const nP = live ? undefined : nPAll;
-  const nS = live ? undefined : nSAll;
+  const aPage = useApplicantsList({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 1 }).data;
+  const pPage = useTalentPool({ search: "", tab: "all", skill: "", department: "", location: "", lastContact: "", sort: "newest", page: 1, pageSize: 1 }).data;
+  const sPage = useStaffList({ search: "", clientId: "", outletId: "", department: "", role: "", status: "", sort: "name", page: 1, pageSize: 1 }).data;
+  const nA = aPage?.total;
+  const nP = live ? undefined : pPage?.total;
+  const nS = sPage?.total;
   const phoneTabs = <ListTabs label="Choose who to show" tabs={views.map((v) => ({ ...v, count: v.key === "applicants" ? nA : v.key === "pool" ? nP : v.key === "staff" ? nS : nA !== undefined && nP !== undefined && nS !== undefined ? nA + nP + nS : undefined }))} value={view} onChange={choose} />;
 
-  const allCount = nA !== undefined && nP !== undefined && nS !== undefined ? nA + nP + nS : undefined;
+  const allCount = nA !== undefined && nS !== undefined && (live || nP !== undefined) ? nA + nS + (nP ?? 0) : undefined;
   const deskPills = (
     <DeskPills
       label="Choose who to show"
@@ -87,16 +92,24 @@ function PreviewPeopleHub({ live }: { live: boolean }) {
       <AdminPageHeader
         title="People"
         summary={<ScopeNote className="" />}
-        primary={view === "staff" ? <InviteButton kind="staff" /> : undefined}
-        more={view !== "staff" && canInvite ? <MoreMenu label="More: people actions" sections={[{ items: [{ key: "invite-staff", label: "Invite staff", icon: UserPlus, onSelect: () => setInviting(true) }] }]} /> : undefined}
+        primary={view === "staff" || (!phone && canInvite) ? <InviteButton kind="staff" /> : undefined}
+        more={phone && view !== "staff" && canInvite ? <MoreMenu label="More: people actions" sections={[{ items: [{ key: "invite-staff", label: "Invite staff", icon: UserPlus, onSelect: () => setInviting(true) }] }]} /> : undefined}
       />
       {inviting ? <InviteSheet kind="staff" onClose={() => setInviting(false)} /> : null}
       <ScopeGate>
+        {!phone ? (
+          <SummaryCards
+            onSee={choose}
+            applicants={aPage ? { total: aPage.total, note: `${aPage.tabCounts.new} new to review` } : null}
+            pool={!live && pPage ? { total: pPage.total, note: `${pPage.openVacancies.length} open ${pPage.openVacancies.length === 1 ? "job" : "jobs"} to match` } : null}
+            staff={sPage ? { total: sPage.total, note: `${sPage.statusCounts["on-leave"]} on leave · ${sPage.statusCounts.suspended} suspended` } : null}
+          />
+        ) : null}
         <PhoneScopeProvider value={phoneTabs}>
           {/* Desktop and tablet: the search comes first, then ONE pill row (All first, counts inside) which each list shows under its search field. */}
           <DeskScopeProvider value={deskPills}>
             {view === "all" ? (
-              <AllPeople onSee={choose} />
+              <AllPeople onSee={choose} live={live} />
             ) : (
               <div className={HIDE_INNER_TITLE}>
                 {view === "applicants" ? <ApplicantsList /> : view === "pool" ? <TalentPoolList /> : <StaffDirectory />}
@@ -111,7 +124,80 @@ function PreviewPeopleHub({ live }: { live: boolean }) {
 
 const PEEK = 5;
 
-function AllPeople({ onSee }: { onSee: (v: View) => void }) {
+type Stat = { total: number; note: string } | null;
+
+/** Desktop summary cards (approved People board): Applicants, Talent pool, Staff. Each opens its view. Real counts only. */
+function SummaryCards({ applicants, pool, staff, onSee }: { applicants: Stat; pool: Stat; staff: Stat; onSee: (v: View) => void }) {
+  const cards: { key: View; label: string; icon: typeof Star; stat: Stat }[] = [
+    { key: "applicants", label: "Applicants", icon: FileText, stat: applicants },
+    { key: "pool", label: "Talent pool", icon: Star, stat: pool },
+    { key: "staff", label: "Staff", icon: UserPlus, stat: staff },
+  ];
+  const shown = cards.filter((c) => c.stat);
+  if (shown.length === 0) return null;
+  return (
+    <div className="mb-6 grid gap-5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+      {shown.map(({ key, label, icon: Icon, stat }) => (
+        <button key={key} type="button" onClick={() => onSee(key)} className="flex min-w-0 items-center gap-4 rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-5 text-left transition-colors hover:border-(--ap-tint-2)">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--ap-tint-soft) text-(--admin-primary)" aria-hidden="true">
+            <Icon className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase">{label}</span>
+            <b className="mt-1 block text-[26px] tabular-nums text-(--ap-ink)">{stat?.total}</b>
+            <span className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-(--ap-muted)">
+              <span className="dk-dot" aria-hidden="true" />
+              {stat?.note}
+            </span>
+          </span>
+          <ChevronRight className="size-[18px] shrink-0 text-(--ap-faint)" aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type PersonRow = { key: string; href: string; name: string; kind: string; role: string; place: string; needs: string; tone: "plum" | "ok" | "warn" | "bad" };
+const STAFF_NEEDS: Record<string, { needs: string; tone: PersonRow["tone"] }> = {
+  active: { needs: "Active", tone: "ok" },
+  "on-leave": { needs: "On leave", tone: "warn" },
+  suspended: { needs: "Suspended", tone: "bad" },
+};
+
+/** Desktop "All": one table of everyone (approved People board): person, client / place, what they need. */
+function AllTable({ rows }: { rows: PersonRow[] }) {
+  const cols = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_24px]";
+  return (
+    <div role="table" aria-label="People" className="ad-dtable overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface)">
+      <div role="row" className={`grid ${cols} items-end gap-x-4 px-4 py-3 text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase`}>
+        <span role="columnheader">Person</span>
+        <span role="columnheader">Client / place</span>
+        <span role="columnheader">Needs</span>
+        <span role="columnheader" className="sr-only">Open</span>
+      </div>
+      {rows.map((r) => (
+        <div key={r.key} role="row" className={`ad-clickrow grid ${cols} min-h-[64px] cursor-pointer items-center gap-x-4 border-t border-(--ap-line-2) px-4`}>
+          <div role="cell" className="flex min-w-0 items-center gap-3">
+            <AdminAvatar name={r.name} size={40} />
+            <span className="min-w-0 leading-tight">
+              <Link href={r.href} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">{r.name}</Link>
+              <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.kind} · {r.role}</span>
+            </span>
+          </div>
+          <div role="cell" className="min-w-0 truncate text-[14px] text-(--ap-ink-2)">{r.place || "—"}</div>
+          <div role="cell" className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-(--ap-ink-2)">
+            <span className="dk-dot" data-tone={r.tone} aria-hidden="true" />
+            <span className="truncate">{r.needs}</span>
+          </div>
+          <div role="cell" aria-hidden="true" className="text-(--ap-faint)"><ChevronRight className="size-[18px]" /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AllPeople({ onSee, live }: { onSee: (v: View) => void; live: boolean }) {
+  const phone = useIsPhone();
   const deskScope = useDeskScope();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
@@ -122,22 +208,28 @@ function AllPeople({ onSee }: { onSee: (v: View) => void }) {
     timer.current = setTimeout(() => setQ(v.trim()), 250);
   };
 
-  const applicants = useApplicantsList({ search: q, tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: PEEK });
-  const pool = useTalentPool({ search: q, tab: "all", skill: "", department: "", location: "", lastContact: "", sort: "newest", page: 1, pageSize: PEEK });
-  const staff = useStaffList({ search: q, clientId: "", outletId: "", department: "", role: "", status: "", sort: "name", page: 1, pageSize: PEEK });
+  const size = phone ? PEEK : 20;
+  const applicants = useApplicantsList({ search: q, tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: size });
+  const pool = useTalentPool({ search: q, tab: "all", skill: "", department: "", location: "", lastContact: "", sort: "newest", page: 1, pageSize: size });
+  const staff = useStaffList({ search: q, clientId: "", outletId: "", department: "", role: "", status: "", sort: "name", page: 1, pageSize: size });
 
-  const loading = [applicants, pool, staff].some((l) => !l.data && l.status === "loading");
+  const loading = [applicants, staff, ...(live ? [] : [pool])].some((l) => !l.data && l.status === "loading");
   const a = applicants.data;
-  const p = pool.data;
+  // Live: the talent pool has no backend yet, so it is never shown with sample people.
+  const p = live ? undefined : pool.data;
   const s = staff.data;
+  const desk: PersonRow[] = [
+    ...(a?.rows ?? []).map((r) => ({ key: `a-${r.id}`, href: applicantHref(r.id), name: r.name, kind: "Applicant", role: r.vacancy, place: r.client, needs: r.nextAction ?? "Nothing waiting", tone: (r.needsAttention ? "bad" : "plum") as PersonRow["tone"] })),
+    ...(s?.rows ?? []).map((r) => ({ key: `s-${r.id}`, href: staffHref(r.id), name: r.name, kind: "Staff", role: r.role, place: r.client, ...STAFF_NEEDS[r.status] })),
+    ...(p?.rows ?? []).map((r) => ({ key: `p-${r.id}`, href: applicantHref(r.applicantId), name: r.name, kind: "Talent pool", role: r.department, place: r.location, needs: "Ready for a new role", tone: "plum" as const })),
+  ];
   const none = !loading && !(a?.total || p?.total || s?.total);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="ap-card rounded-[20px] p-4.5 min-[768px]:rounded-none min-[768px]:border-0 min-[768px]:bg-transparent min-[768px]:p-0 min-[768px]:shadow-none">
-        <SearchBar className="" search={{ value: text, onChange: onSearch, label: "Search people", placeholder: "Search by name, role or client" }} />
+        <SearchBar className="" inline={phone ? undefined : deskScope ?? undefined} search={{ value: text, onChange: onSearch, label: "Search people", placeholder: "Search name, role or client" }} />
         <PhoneScopeSlot />
-        {deskScope}
       </div>
       {loading ? <div className="ap-shimmer h-[240px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading people" /> : null}
       {none ? (
@@ -145,21 +237,22 @@ function AllPeople({ onSee }: { onSee: (v: View) => void }) {
           <EmptyState icon={Search} title={q ? "No one matches your search" : "No people yet"} description={q ? "Check the spelling, or try a role or client name." : "Applicants appear here after they register. Staff appear once they are invited and assigned."} />
         </div>
       ) : null}
-      {a && a.total > 0 ? (
+      {!phone && !none && !loading ? <AllTable rows={desk} /> : null}
+      {phone && a && a.total > 0 ? (
         <Group title="Applicants" total={a.total} onSee={() => onSee("applicants")}>
           {a.rows.map((r) => (
             <Row key={r.id} href={applicantHref(r.id)} name={r.name} line={`${r.vacancy}${r.client ? ` · ${r.client}` : ""}`} />
           ))}
         </Group>
       ) : null}
-      {p && p.total > 0 ? (
+      {phone && p && p.total > 0 ? (
         <Group title="Talent pool" total={p.total} onSee={() => onSee("pool")}>
           {p.rows.map((r) => (
             <Row key={r.id} href={applicantHref(r.applicantId)} name={r.name} line={[r.department, r.location].filter(Boolean).join(" · ")} />
           ))}
         </Group>
       ) : null}
-      {s && s.total > 0 ? (
+      {phone && s && s.total > 0 ? (
         <Group title="Staff" total={s.total} onSee={() => onSee("staff")}>
           {s.rows.map((r) => (
             <Row key={r.id} href={staffHref(r.id)} name={r.name} line={`${r.role} · ${r.client}`} />
