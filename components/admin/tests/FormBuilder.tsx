@@ -290,7 +290,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
           </Link>
         ) : null}
         {!isNew ? (
-          <RowMenu
+          <RowMenu keep
             label="More actions"
             items={[
               { label: "Duplicate", onSelect: () => void duplicate() },
@@ -338,7 +338,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
               </button>
             ) : null}
             {!isNew ? (
-              <RowMenu
+              <RowMenu keep
                 label="More actions"
                 items={[
                   { label: "Duplicate", onSelect: () => void duplicate() },

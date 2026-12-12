@@ -202,7 +202,7 @@ export function VacancyDetailView({ id }: { id: string }) {
                 {ACTION_LABEL[a]}
               </button>
             ))}
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${v.title}`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "cancel" || a === "close" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
+            {secondary.length > 0 ? <RowMenu keep label={`More actions for ${v.title}`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "cancel" || a === "close" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
           </div>
         </div>
       </header>

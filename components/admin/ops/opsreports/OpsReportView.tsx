@@ -70,7 +70,7 @@ function Inner({ report }: { report: OpsReportId }) {
       <BackLink href={OPS_REPORTS_HREF} label="Reports" />
     </>
   );
-  const moreMenu = <RowMenu label="More" items={[{ label: "Export CSV", onSelect: () => setMockNote(true) }]} />;
+  const moreMenu = <RowMenu keep label="More" items={[{ label: "Export CSV", onSelect: () => setMockNote(true) }]} />;
   const heading = (
     <div className="max-[767px]:hidden">
       <PageHeading title={title} right={moreMenu} />

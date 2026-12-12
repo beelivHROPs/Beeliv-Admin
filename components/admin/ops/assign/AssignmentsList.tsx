@@ -222,7 +222,7 @@ function Table({ rows, onAssign }: { rows: AssignmentRow[]; onAssign: (id: strin
           <span role="cell" className="text-right text-[14px] text-(--ap-ink-2) tabular-nums">{r.openVacancies}</span>
           <span role="cell" className="text-right text-[14px] text-(--ap-ink-2) tabular-nums">{r.pendingItems}</span>
           <div role="cell" data-no-row>
-            <RowMenu label={`Actions for ${r.name}`} items={menuItems(r, onAssign)} />
+            <RowMenu keep label={`Actions for ${r.name}`} items={menuItems(r, onAssign)} />
           </div>
           <div role="cell" aria-hidden="true">
             <ChevronRight className="size-4 text-(--ap-faint)" />
@@ -253,7 +253,7 @@ function PhoneList({ rows, onAssign }: { rows: AssignmentRow[]; onAssign: (id: s
             )}
           </div>
           <div data-no-row>
-            <RowMenu label={`Actions for ${r.name}`} items={menuItems(r, onAssign)} />
+            <RowMenu keep label={`Actions for ${r.name}`} items={menuItems(r, onAssign)} />
           </div>
         </li>
       ))}

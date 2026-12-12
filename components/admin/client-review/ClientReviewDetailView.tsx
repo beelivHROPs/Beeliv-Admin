@@ -140,7 +140,7 @@ export function ClientReviewDetailView({ id }: { id: string }) {
                 Move to Talent Pool
               </button>
             ) : null}
-            {secondary.length > 0 ? <RowMenu label={`More actions for ${d.candidateName}`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "withdraw" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
+            {secondary.length > 0 ? <RowMenu keep label={`More actions for ${d.candidateName}`} items={secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "withdraw" ? ("danger" as const) : ("default" as const), onSelect: () => actions.start(target, a) }))} /> : null}
           </div>
         </div>
         <p className="mt-4 border-t border-(--ap-line-2) pt-3 text-[13px] text-(--ap-muted)">The client&apos;s answer informs Beeliv. It does not approve or hire anyone. Final approval belongs to Operations.</p>

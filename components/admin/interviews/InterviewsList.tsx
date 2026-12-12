@@ -11,10 +11,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Calendar, FileText, Menu, Plus, Search, X } from "@/components/applicant/icons";
+import { Calendar, ChevronRight, FileText, Menu, Plus, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
-import { BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, TABLE_CARD, TH, useBatch, ListCard, ListToolbar } from "@/components/admin/listKit";
+import { BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, TABLE_CARD, useBatch, ListCard, ListToolbar } from "@/components/admin/listKit";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { formatDateTime } from "@/lib/admin/sort";
 import { RowMenu, type RowMenuItem } from "@/components/admin/overview/RowMenu";
@@ -226,16 +226,6 @@ export function InterviewsList() {
 
 /* ---------- bits ---------- */
 
-function Schedule({ r }: { r: InterviewRow }) {
-  if (!r.at) return <span className="text-[14px] text-(--ap-muted)">Not scheduled</span>;
-  return (
-    <div className="min-w-0 leading-tight">
-      <span className="block truncate text-[14px] text-(--ap-ink-2)">{formatDateTime(r.at)}</span>
-      {r.method ? <span className="mt-0.5 block truncate text-[12px] text-(--ap-muted)">{METHOD_LABEL[r.method]}</span> : null}
-    </div>
-  );
-}
-
 /** Score (guide only) with the recommendation chip beside it. */
 function Score({ r }: { r: InterviewRow }) {
   if (r.totalScore === null) return <span className="text-[14px] text-(--ap-muted)">No score yet</span>;
@@ -246,16 +236,6 @@ function Score({ r }: { r: InterviewRow }) {
       </span>
       <RecommendationChip rec={r.recommendation} />
     </div>
-  );
-}
-
-function Next({ r }: { r: InterviewRow }) {
-  if (!r.nextAction) return <span className="text-[13px] text-(--ap-muted)">Nothing waiting</span>;
-  return (
-    <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-(--ap-ink-2)" title={r.nextAction}>
-      {r.needsAttention ? <span aria-label="Needs attention" className="ap-dot-attn" /> : null}
-      <span className="truncate">{r.nextAction}</span>
-    </span>
   );
 }
 
@@ -281,52 +261,74 @@ function grouped(rows: InterviewRow[]): { label: string; rows: InterviewRow[] }[
   return GROUPS.filter((g) => by.has(g)).map((g) => ({ label: g, rows: by.get(g) ?? [] }));
 }
 
-const COLS = "grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_40px]";
+const COLS = "grid-cols-[130px_minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_150px_40px]";
 
-function Table({ rows, menuFor }: { rows: InterviewRow[]; menuFor: (r: InterviewRow) => React.ReactNode }) {
+/** Board time column: "10:00" today, "Thu 10 · 14:00" otherwise, the date alone once done or overdue. */
+function When({ r, group }: { r: InterviewRow; group: string }) {
+  if (!r.at) return <span className="text-[14px] text-(--ap-muted)">Not booked</span>;
+  const d = new Date(r.at);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+  const text = group === "Today" ? time : group === "Done" || group === "Needs an outcome" || group === "Cancelled" ? d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : `${day} · ${time}`;
+  return <b className="text-[15px] tabular-nums text-(--ap-ink)">{text}</b>;
+}
+
+/** One inline action, as on the board: Join a video call today, Record an outcome, or Book one. */
+function RowAction({ r, group }: { r: InterviewRow; group: string }) {
+  const detail = `/admin/recruitment/interviews/${r.id}`;
+  const btn = "ap-btn ap-btn-sm h-10 px-4 text-[14px] font-semibold";
+  if (group === "Today" && r.link) return <a href={r.link} target="_blank" rel="noreferrer" className={`${btn} ap-btn-p`}>Join</a>;
+  if (group === "Needs an outcome") return <Link href={detail} className={`${btn} ap-btn-s`}>Record outcome</Link>;
+  if (r.status === "to-schedule") return <Link href={detail} className={`${btn} ap-btn-s`}>Book</Link>;
+  return null;
+}
+
+function Table({ rows }: { rows: InterviewRow[]; menuFor: (r: InterviewRow) => React.ReactNode }) {
   return (
     <div role="table" aria-label="Interviews" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[900px]:block`}>
-      <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
+      <div role="row" className="sr-only">
+        <span role="columnheader">When</span>
         <span role="columnheader">Candidate</span>
-        <span role="columnheader">Schedule</span>
+        <span role="columnheader">How</span>
         <span role="columnheader">Status</span>
-        <span role="columnheader">Outcome</span>
-        <span role="columnheader" className="sr-only">
-          Actions
-        </span>
+        <span role="columnheader">Action</span>
+        <span role="columnheader">Open</span>
       </div>
       {grouped(rows).map(({ label, rows: list }) => (
         <div key={label} role="rowgroup" aria-label={label}>
           <div className="ad-grouphead">{label}</div>
-      {list.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
-          <div role="cell" className="flex min-w-0 items-center gap-2.5">
-            <Initials name={r.candidateName} size="size-10" />
-            <div className="min-w-0 leading-tight">
-              <Link href={`/admin/recruitment/interviews/${r.id}`} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
-                {r.candidateName}
-              </Link>
-              <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={`${r.vacancy} · ${r.stageName}`}>
-                {r.vacancy} · {r.stageName}
-              </span>
+          {list.map((r) => (
+            <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[72px]`}>
+              <div role="cell" className="min-w-0">
+                <When r={r} group={label} />
+              </div>
+              <div role="cell" className="flex min-w-0 items-center gap-3">
+                <Initials name={r.candidateName} size="size-10" />
+                <div className="min-w-0 leading-tight">
+                  <Link href={`/admin/recruitment/interviews/${r.id}`} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
+                    {r.candidateName}
+                  </Link>
+                  <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={`${r.vacancy} · ${r.client} · ${r.stageName}`}>
+                    {r.vacancy} · {r.client}
+                  </span>
+                </div>
+              </div>
+              <div role="cell" className="min-w-0 truncate text-[14px] text-(--ap-muted)">
+                {r.method ? METHOD_LABEL[r.method] : "Not set"}
+                {r.location ? ` · ${r.location}` : ""}
+              </div>
+              <div role="cell" className="flex min-w-0 flex-col items-start gap-1">
+                <InterviewStatusChip status={r.status} />
+                {r.totalScore !== null ? <Score r={r} /> : null}
+              </div>
+              <div role="cell" className="flex justify-end">
+                <RowAction r={r} group={label} />
+              </div>
+              <div role="cell" aria-hidden="true" className="flex justify-center text-(--ap-faint)">
+                <ChevronRight className="size-[18px]" />
+              </div>
             </div>
-          </div>
-          <div role="cell" className="min-w-0">
-            <Schedule r={r} />
-          </div>
-          <div role="cell" className="min-w-0">
-            <InterviewStatusChip status={r.status} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{r.interviewer?.name ?? "Not assigned"}</span>
-          </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <Score r={r} />
-            <div className="mt-1 min-w-0">
-              <Next r={r} />
-            </div>
-          </div>
-          <div role="cell">{menuFor(r)}</div>
-        </div>
-      ))}
+          ))}
         </div>
       ))}
     </div>

@@ -189,7 +189,7 @@ export function ContentDetailView({ id }: { id: string }) {
               </button>
             ))}
             {secondary.length > 0 || d.canDelete ? (
-              <RowMenu
+              <RowMenu keep
                 label={`More actions for ${d.title}`}
                 items={[
                   ...secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "archive" ? ("danger" as const) : ("default" as const), onSelect: () => void actions.start(d, a) })),

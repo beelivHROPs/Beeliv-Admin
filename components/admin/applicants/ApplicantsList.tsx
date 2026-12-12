@@ -224,7 +224,7 @@ function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
               <Link href={applicantHref(r.id)} className="block text-[15px] font-bold [overflow-wrap:anywhere] text-(--ap-ink) hover:text-(--ap-violet)">
                 {r.name}
               </Link>
-              <span className="mt-0.5 block text-[13px] text-(--ap-muted)">Applied {formatDateTime(r.appliedAt)}</span>
+              <span className="mt-0.5 block text-[13px] text-(--ap-muted)">Applied {new Date(r.appliedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
             </div>
           </div>
           <div role="cell" className="min-w-0 leading-tight">
@@ -256,19 +256,18 @@ function NextState({ row: r }: { row: ApplicantRow }) {
           Opted out of suggestions
         </span>
       ) : r.nextAction ? (
-        <span className="flex min-w-0 items-center gap-2 text-[13px]">
+        <span className="flex min-w-0 items-center gap-2 text-[14px]">
           {r.needsAttention ? <span aria-label="Needs attention" className="ap-dot-attn" /> : null}
-          <span className="[overflow-wrap:anywhere] text-(--ap-ink-2)">{r.nextAction}</span>
+          <span className="font-bold [overflow-wrap:anywhere] text-(--ap-ink)">{r.nextAction}</span>
         </span>
       ) : (
         <span className="block text-[13px] text-(--ap-muted)">Nothing waiting</span>
       )}
       {/* The old table's progress hint, kept: one thin bar for the profile and documents completed so far. */}
       <span className="mt-1.5 flex items-center gap-2 text-[12px] text-(--ap-muted)">
-        <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-(--ap-line-2)" aria-hidden="true">
+        <span className="h-1.5 w-[110px] shrink-0 overflow-hidden rounded-full bg-(--ap-line-2)" aria-hidden="true">
           <span className="block h-full rounded-full bg-(--ap-violet)" style={{ width: `${Math.max(0, Math.min(100, Math.round((r.documentsPercent + r.profilePercent) / 2)))}%` }} />
         </span>
-        <span className="tabular-nums">Docs {r.documentsPercent}% · Profile {r.profilePercent}%</span>
       </span>
     </div>
   );
