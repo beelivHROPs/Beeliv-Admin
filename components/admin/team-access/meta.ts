@@ -34,6 +34,22 @@ export const statusTone = (r: ActivityRow): ChipTone => ACCOUNT_TONE[r.status];
 const DAY_KEY = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 /** "Active now", "Last active today at 2:32 pm", "Last active yesterday at 11:28 am", "Last active 19 Nov 2026 at 2:21 pm",
  *  or "Not signed in yet". Local time of the person viewing. */
+/** Desktop board (DK_XTeam) wording: Today, Yesterday, 3 days ago, 2 weeks ago. Full text stays in the tooltip and on phones. */
+export function lastSeenShort(r: ActivityRow): string {
+  if (!r.lastActiveAt) return "Not signed in yet";
+  const t = Date.parse(r.lastActiveAt);
+  if (!Number.isFinite(t)) return "Not signed in yet";
+  const now = new Date();
+  if (now.getTime() - t < ACTIVE_NOW_MS) return "Active now";
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((start(now) - start(new Date(t))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function lastActiveText(r: ActivityRow): string {
   if (!r.lastActiveAt) return "Not signed in yet";
   const t = Date.parse(r.lastActiveAt);
