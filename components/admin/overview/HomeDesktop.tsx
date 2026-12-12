@@ -188,7 +188,7 @@ type App = HrOverview["recentApplications"][number];
 const place = (a: App) => [a.outlet, a.location].filter(Boolean).join(", ");
 
 export function ApplicationsFlat({ items, className = "" }: { items: App[]; className?: string }) {
-  const menu = (a: App) => <RowMenu keep label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />;
+  const menu = (a: App) => <RowMenu label={`Actions for ${a.applicantName}`} items={[{ label: "View applicant", href: applicantHref(a.applicantId) }, { label: "View this stage", href: stageHref(a.stage) }]} />;
   return (
     <Flat title="Recent applications" href={PEOPLE_APPLICANTS} className={className}>
       {items.length === 0 ? (
@@ -205,7 +205,7 @@ export function ApplicationsFlat({ items, className = "" }: { items: App[]; clas
               <span role="columnheader" className="sr-only">Actions</span>
             </div>
             {items.map((a, i) => (
-              <div key={a.id} role="row" className={`grid ${APP_COLS} items-center gap-x-3 py-2 min-h-14 ${rowLine(i)}`}>
+              <div key={a.id} role="row" className={`ad-clickrow grid cursor-pointer ${APP_COLS} items-center gap-x-3 py-2 min-h-14 ${rowLine(i)}`}>
                 <div role="cell" className="flex min-w-0 items-center gap-2.5">
                   <AdminAvatar name={a.applicantName} size={36} viewable />
                   <Link href={applicantHref(a.applicantId)} className="min-w-0 text-[13.5px] leading-snug font-semibold text-(--ap-ink) hover:text-(--ap-violet)">
