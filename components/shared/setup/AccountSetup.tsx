@@ -478,7 +478,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       const unchanged = detailsOk(data) && name.trim() === data.fullName && phone === data.phone;
       return {
         content: (
-          <div className="flex flex-col gap-5 min-[1024px]:max-w-[520px]">
+          <div className="grid grid-cols-1 items-start gap-5 min-[1024px]:grid-cols-2">
             <div className="flex flex-col gap-2">
               <label htmlFor="setup-name" className="text-[15px] font-semibold text-(--ap-ink)">
                 Full name
