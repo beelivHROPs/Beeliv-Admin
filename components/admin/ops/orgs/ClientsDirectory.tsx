@@ -18,6 +18,7 @@ import { AssignSheet, type AssignDone } from "@/components/admin/ops/assign/Assi
 import { HrAvatar, NoHrChip } from "@/components/admin/ops/assign/parts";
 import { OpsOnly } from "@/components/admin/ops/parts";
 import { AddClientButton } from "@/components/admin/org-records/OrgActions";
+import { InviteButton } from "@/components/admin/team-access/InviteButton";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { SHOW_MORE_STEP, ShowMore } from "@/components/admin/ShowMore";
 import { Restricted } from "@/components/admin/vacancies/parts";
@@ -80,7 +81,7 @@ function Inner() {
     url.set({ q: undefined, hr: undefined, status: undefined });
   };
   const narrowed = !!(query.search || query.hrId || query.status);
-  const heading = <PageHeading title="Clients & Outlets" right={<AddClientButton hrefFor={opsClientHref} />} />;
+  const heading = <PageHeading title="Clients & Outlets" right={<span className="flex flex-wrap items-center gap-2.5"><AddClientButton hrefFor={opsClientHref} /><InviteButton kind="client" autoOpen={false} /></span>} />;
 
   if (live.status === "error")
     return (
