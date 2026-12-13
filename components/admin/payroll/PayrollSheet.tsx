@@ -9,7 +9,7 @@
  */
 import { Fragment, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { ChevronDown, Download } from "@/components/applicant/icons";
+import { Check, ChevronDown, Download } from "@/components/applicant/icons";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow, AttendanceStatus } from "@/lib/admin/workforce/types";
 import { dayRate, downloadPeriodCsv, printPeriodPdf } from "@/lib/admin/payroll/export";
@@ -31,6 +31,36 @@ const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en
 /** One grid for the day list so every column lines up (date, shift, in, out, hours, status). */
 const DAY_GRID = "grid grid-cols-[130px_110px_80px_80px_60px_minmax(0,1fr)] items-center gap-x-4";
 
+/** The system's own count from Attendance: worked = on time + late. Compared with the days on the pay line. */
+type Tally = { worked: number; late: number; absent: number; leave: number };
+function tally(rows: AttendanceRow[]): Tally {
+  const t = { worked: 0, late: 0, absent: 0, leave: 0 };
+  for (const r of rows) {
+    if (r.status === "present" || r.status === "late") t.worked += 1;
+    if (r.status === "late") t.late += 1;
+    if (r.status === "absent") t.absent += 1;
+    if (r.status === "on-leave") t.leave += 1;
+  }
+  return t;
+}
+type Verdict = { ok: boolean; text: string };
+function verdict(paid: number | null, worked: number): Verdict {
+  if (paid === null) return { ok: false, text: "No days entered" };
+  if (paid === worked) return { ok: true, text: "Matches" };
+  const d = Math.abs(paid - worked);
+  // Paid > worked: days paid with no attendance behind them. Paid < worked: days worked but not on the pay line.
+  return { ok: false, text: `${d} ${d === 1 ? "day" : "days"} ${paid > worked ? "not worked" : "unpaid"}` };
+}
+function CheckChip({ v }: { v: Verdict }) {
+  return v.ok ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ap-ok)_12%,transparent)] px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap text-(--ap-ok)">
+      <Check className="size-3.5" aria-hidden="true" /> {v.text}
+    </span>
+  ) : (
+    <span className="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--ap-warn)_14%,transparent)] px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap text-(--ap-warn)" title={v.text === "No days entered" ? undefined : "Days on the pay line compared with days worked in Attendance (on time or late)"}>{v.text}</span>
+  );
+}
+
 /**
  * Clean list, not a gridded sheet (lead 2026-12-13: "so bad and unstructured"): five columns that fit the page
  * with no sideways scroll. Staff + role, days, day rate, pay, bank account (number, then bank and name). Click a
@@ -43,7 +73,9 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
   for (const r of att.data?.rows ?? []) byPerson.set(r.staff.id, [...(byPerson.get(r.staff.id) ?? []), r]);
   const bankMap = banks instanceof Map ? banks : null;
   const showBank = banks !== "none";
-  const cols = showBank ? 6 : 5;
+  const cols = showBank ? 7 : 6;
+  const ready = Boolean(att.data);
+  const matches = ready ? p.lines.filter((l) => verdict(l.days, tally(byPerson.get(l.personId) ?? []).worked).ok).length : 0;
 
   return (
     <section className="dk-card overflow-clip" aria-labelledby="pay-sheet-h">
@@ -51,8 +83,13 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
         <div>
           <h2 id="pay-sheet-h" className="dk-h2">Pay breakdown</h2>
           <p className="dk-sub mt-0.5">
-            {p.lines.length} {p.lines.length === 1 ? "person" : "people"} · click a person to see their days
+            {p.lines.length} {p.lines.length === 1 ? "person" : "people"} · days checked against Attendance
           </p>
+          {ready ? (
+            <p className={`mt-2 text-[14px] font-bold ${matches === p.lines.length ? "text-(--ap-ok)" : "text-(--ap-warn)"}`}>
+              {matches === p.lines.length ? "Everyone's days match Attendance" : `${matches} of ${p.lines.length} match Attendance · ${p.lines.length - matches} to check`}
+            </p>
+          ) : null}
         </div>
         <ExportButtons disabled={p.lines.length === 0} onCsv={() => downloadPeriodCsv(p, bankMap)} onPdf={() => printPeriodPdf(p, bankMap)} />
       </div>
@@ -61,13 +98,14 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
         <p className="dk-sub px-6 pb-6">No staff lines on this pay period.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-[14px]">
+          <table className="w-full min-w-[900px] border-collapse text-[14px]">
             <thead className="border-y border-(--ap-line) bg-(--ap-line-2)">
               <tr>
                 <th scope="col" className={`${TH} pl-6`}>Staff</th>
                 <th scope="col" className={`${TH} text-right`}>Days</th>
                 <th scope="col" className={`${TH} text-right`}>Day rate</th>
                 <th scope="col" className={`${TH} text-right`}>Pay</th>
+                <th scope="col" className={`${TH} pl-6`}>Attendance check</th>
                 {showBank ? <th scope="col" className={`${TH} pl-8`}>Bank account</th> : null}
                 <th scope="col" className="w-[52px]"><span className="sr-only">Days</span></th>
               </tr>
@@ -80,6 +118,8 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                 const isOpen = open === key;
                 const rows = (byPerson.get(l.personId) ?? []).sort((a, z) => a.date.localeCompare(z.date));
                 const toggle = () => setOpen(isOpen ? null : key);
+                const t = tally(rows);
+                const v = verdict(l.days, t.worked);
                 return (
                   <Fragment key={key}>
                     <tr onClick={toggle} className={`cursor-pointer border-b border-(--ap-line-2) transition-colors ${isOpen ? "bg-(--ap-tint-soft)" : "hover:bg-(--ap-tint-soft)"}`}>
@@ -95,6 +135,7 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                       <td className="px-4 py-3.5 text-right tabular-nums">{l.days ?? "–"}</td>
                       <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{rate === null ? "–" : formatNaira(rate)}</td>
                       <td className="px-4 py-3.5 text-right font-bold text-(--ap-ink) tabular-nums">{formatNaira(l.amount)}</td>
+                      <td className="py-3.5 pr-4 pl-6">{ready ? <CheckChip v={v} /> : <span className="ap-shimmer block h-5 w-24 rounded-full" aria-hidden="true" />}</td>
                       {showBank ? (
                         <td className="py-3.5 pr-4 pl-8">
                           {banks === null ? (
@@ -130,14 +171,25 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                       <tr className="border-b border-(--ap-line-2) bg-(--ap-tint-soft)">
                         <td colSpan={cols} className="px-6 pt-1 pb-5">
                           <div className="rounded-2xl border border-(--ap-line) bg-(--ap-surface) px-5 py-4">
-                            <p className="text-[13px] text-(--ap-muted)">
-                              <b className="font-bold text-(--ap-ink)">Days from Attendance</b> · {att.status === "loading" && !att.data ? "loading…" : `${rows.length} ${rows.length === 1 ? "day" : "days"} recorded`}
-                              {l.days !== null && att.data && rows.length !== l.days ? <span className="text-(--ap-warn)"> · paid for {l.days}</span> : null}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                              {[
+                                ["Paid for", l.days ?? "–"],
+                                ["Worked", t.worked],
+                                ["Late", t.late],
+                                ["Absent", t.absent],
+                                ["On leave", t.leave],
+                              ].map(([k, n]) => (
+                                <span key={k} className="min-w-[64px]">
+                                  <span className="block text-[11.5px] font-bold tracking-[0.05em] text-(--ap-muted) uppercase">{k}</span>
+                                  <b className="block text-[20px] leading-tight font-bold text-(--ap-ink) tabular-nums">{n}</b>
+                                </span>
+                              ))}
+                              <span className="ml-auto">{ready ? <CheckChip v={v} /> : null}</span>
+                            </div>
                             {rows.length === 0 ? (
                               att.status === "loading" ? null : <p className="mt-2 text-[13px] text-(--ap-muted)">No attendance records for this person in this pay period.</p>
                             ) : (
-                              <div className="mt-3 text-[13px]">
+                              <div className="mt-4 border-t border-(--ap-line-2) pt-3 text-[13px]">
                                 <div className={`${DAY_GRID} border-b border-(--ap-line-2) pb-2 text-[11.5px] font-bold tracking-[0.05em] text-(--ap-muted) uppercase`}>
                                   <span>Date</span>
                                   <span>Shift</span>
