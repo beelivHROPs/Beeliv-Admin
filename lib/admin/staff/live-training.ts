@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { contentIsLive, getContent, listContent } from "@/lib/admin/sops-training/service";
 import { opsInsights, rec, str } from "@/lib/admin/ops/insights-api";
-import type { AgreementRecord, TrainingRecord } from "./types";
+import type { ActivityRecord, AgreementRecord, TrainingRecord } from "./types";
 
 export function useLiveTraining(reference: string): TrainingRecord[] | null | "loading" {
   const live = contentIsLive();
@@ -52,6 +52,31 @@ export function useLiveAgreements(staffId: string): AgreementRecord[] | null | "
           const r = rec(raw);
           const v = str(r.version);
           return { id: str(r.id) || str(r.code), name: str(r.title) || str(r.code), version: v ? `v${v.replace(/^v/i, "")}` : "–", state: r.accepted === true ? "Accepted" : "Pending", at: str(r.at) || null };
+        });
+        if (on) setGot({ id: staffId, rows });
+      })
+      .catch(() => on && setGot({ id: staffId, rows: [] }));
+    return () => {
+      on = false;
+    };
+  }, [live, staffId]);
+  if (!live) return null;
+  if (!got || got.id !== staffId) return "loading";
+  return got.rows;
+}
+
+/** Live History updates for one staff member: document reviews and uploads, leave and offers (org_staff_activity). Null off live. */
+export function useLiveStaffActivity(staffId: string): ActivityRecord[] | null | "loading" {
+  const live = contentIsLive();
+  const [got, setGot] = useState<{ id: string; rows: ActivityRecord[] } | null>(null);
+  useEffect(() => {
+    if (!live || !staffId) return;
+    let on = true;
+    opsInsights("staff-activity", staffId)
+      .then((j) => {
+        const rows: ActivityRecord[] = (Array.isArray(j.items) ? j.items : []).map((raw) => {
+          const r = rec(raw);
+          return { id: str(r.id), actor: str(r.actor) || "System", at: str(r.at), action: str(r.action), from: str(r.from) || null, to: str(r.to) || null };
         });
         if (on) setGot({ id: staffId, rows });
       })
