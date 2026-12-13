@@ -7,8 +7,8 @@
  * counts; the per-staff breakdown from the rows. Nothing is estimated: a person with no records in
  * the period is not listed, and "no record" is never counted as absent (policy BH-HR-001 has no rule).
  *
- * Client feedback (the client rating their staff) is a separate, later part: it needs its own data
- * and an approved database design first, so it is not shown here yet.
+ * Client feedback (the client rating their staff each month): ClientFeedback.tsx, approved board
+ * DK_XClientPerformance (Client rating number + feedback bars + staff ratings).
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -20,6 +20,7 @@ import { addDays, toISODate, todayISO } from "@/lib/client/format";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow } from "@/lib/admin/workforce/types";
 import { staffHref } from "@/components/admin/workforce/parts";
+import { ClientFeedback, RatingStat, useClientRatings } from "./ClientFeedback";
 
 type Period = "this-month" | "last-month" | "three-months";
 const PERIODS: { key: Period; label: string }[] = [
@@ -62,6 +63,8 @@ const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : null)
 export function ClientPerformance({ clientId }: { clientId: string }) {
   const [period, setPeriod] = useState<Period>("this-month");
   const { from, to } = rangeFor(period);
+  const ratings = useClientRatings(clientId, from, to);
+  const periodLabel = PERIODS.find((p) => p.key === period)?.label ?? "";
   const live = useAttendance({ search: "", tab: "all", from, to, clientId, outletId: "", pageSize: 2000 });
   const page = live.data;
 
@@ -120,14 +123,18 @@ export function ClientPerformance({ clientId }: { clientId: string }) {
         <div className="rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-6">
           <EmptyState icon={Clock} title="No attendance in this period" description="Once this client's staff sign in and out of their shifts, their punctuality shows here." />
         </div>
-      ) : (
+      ) : null}
+      {due === 0 ? <ClientFeedback load={ratings} periodLabel={periodLabel} /> : (
         <>
           <div className="dk-stats mb-5">
             <StatCard label="On time" value={rate === null ? "–" : `${rate}%`} caption={`${onTime} of ${due} shifts`} tone={rate !== null && rate >= 90 ? "ok" : "warn"} />
             <StatCard label="Late" value={late} caption={pct(late, due) !== null ? `${pct(late, due)}% of shifts` : undefined} tone={late > 0 ? "warn" : "ok"} />
             <StatCard label="Absent" value={absent} caption={absent === 1 ? "shift missed" : "shifts missed"} tone={absent > 0 ? "bad" : "ok"} />
-            <StatCard label="Left early" value={leftEarly} caption="checked out before the shift ended" tone={leftEarly > 0 ? "warn" : "ok"} />
+            <RatingStat load={ratings} />
           </div>
+          {leftEarly > 0 ? <p className="-mt-3 mb-4 px-1 text-[13px] text-(--ap-muted)">{leftEarly} {leftEarly === 1 ? "shift" : "shifts"} checked out before the shift ended.</p> : null}
+          <ClientFeedback load={ratings} periodLabel={periodLabel} />
+          <h2 className="mt-6 mb-3 text-[17px] font-bold text-(--ap-ink)">Punctuality by staff</h2>
 
           <div role="table" aria-label="Staff punctuality" className="overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface)">
             <div role="row" className="grid grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,0.8fr))_24px] items-end gap-x-4 px-6 py-3 text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase">
