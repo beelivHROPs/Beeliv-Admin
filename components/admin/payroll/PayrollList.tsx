@@ -29,6 +29,16 @@ import { BUCKET_LABEL, lagosToday, PayrollChip, shortDay, subLine } from "./part
 import { PaymentAccountCard } from "./PaymentAccount";
 import { payrollDetailHref } from "./PayrollDetail";
 import { PayrollDetailsSheet, PayrollEditSheet } from "./PayrollSheets";
+import { ExportButtons } from "./PayrollSheet";
+import { ADMIN_ROLE_CLASS } from "@/components/admin/nav";
+import { ALL_RANGE, DateRangeSelector, type RangeValue } from "@/components/client/charts/DateRangeSelector";
+import { downloadListCsv, printListPdf } from "@/lib/admin/payroll/export";
+
+const RANGE_PRESETS = [
+  { key: "today" as const, label: "Today" },
+  { key: "7d" as const, label: "Week" },
+  { key: "30d" as const, label: "Month" },
+];
 
 type Quick = "all" | PayrollBucket;
 const QUICK: Quick[] = ["all", "due", "overdue", "reported", "paid", "draft", "cancelled"];
@@ -66,12 +76,14 @@ function LivePayroll() {
   const [openId, setOpenId] = useState<string | null>(() => params.get("open"));
   const [editing, setEditing] = useState<PayrollPeriod | "new" | null>(null);
   const [quick, setQuick] = useState<Quick>("all");
+  // Date filter like Attendance (Today / Week / Month / Custom) plus All. A pay period matches when its dates overlap the range.
+  const [range, setRange] = useState<RangeValue>(ALL_RANGE);
   const [clientFilter, setClientFilter] = useState(ANY);
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const batch = useBatch([quick, clientFilter, search].join("|"));
+  const batch = useBatch([quick, clientFilter, search, range.from, range.to].join("|"));
 
   const onSearch = (v: string) => {
     setSearchText(v);
@@ -88,6 +100,7 @@ function LivePayroll() {
     setSearch("");
     setQuick("all");
     setClientFilter(ANY);
+    setRange(ALL_RANGE);
   };
 
   if (live.status === "restricted" && !base) return <RestrictedPanel title="Payroll" what="Payroll" />;
@@ -126,11 +139,20 @@ function LivePayroll() {
     (p) =>
       (quick === "all" || bucketOf(p) === quick) &&
       (clientFilter === ANY || p.clientId === clientFilter) &&
+      p.periodStart <= range.to &&
+      p.periodEnd >= range.from &&
       (!needle || [p.clientName, p.outletName ?? "", p.label, p.reference].some((t) => t.toLowerCase().includes(needle))),
   );
   const clientName = clients.find(([id]) => id === clientFilter)?.[1];
   const chips: ActiveChip[] = clientName ? [{ key: "client", label: "Client", text: clientName, onRemove: () => setClientFilter(ANY) }] : [];
-  const narrowing = quick !== "all" || clientFilter !== ANY || !!search;
+  const narrowing = quick !== "all" || clientFilter !== ANY || !!search || range.preset !== "all";
+  /** What the export covers, in words (goes at the top of the file). */
+  const exportText = [
+    range.preset === "all" ? "All dates" : `${range.from} to ${range.to}`,
+    clientName ?? "All clients",
+    quick !== "all" ? QUICK_LABEL[quick] : "All statuses",
+    search ? `matching "${search}"` : "",
+  ].filter(Boolean).join(" · ");
 
   async function quickAction(p: PayrollPeriod) {
     const b = bucketOf(p);
@@ -186,7 +208,7 @@ function LivePayroll() {
 
   return (
     <div className="ad-jobs">
-      <BoardHeading title="Payroll" lead="What clients owe and what has been paid." phoneRight={newButton} right={<>{accountButton}{newButton}</>} />
+      <BoardHeading title="Payroll" lead="What clients owe and what has been paid." phoneRight={newButton} right={<>{items.length > 0 ? <ExportButtons disabled={rows.length === 0} onCsv={() => downloadListCsv(rows, exportText)} onPdf={() => printListPdf(rows, exportText)} /> : null}{accountButton}{newButton}</>} />
 
       {items.length === 0 ? (
         <>
@@ -197,6 +219,10 @@ function LivePayroll() {
         </>
       ) : (
         <section aria-label="Payroll" data-search-scope className="ad-pay min-w-0 min-[768px]:flex min-[768px]:flex-col">
+          {/* Dates get their own line above the search / status / client bar (one control per line, nothing squeezed). */}
+          <div className="mb-3 flex">
+            <DateRangeSelector value={range} onChange={setRange} presets={RANGE_PRESETS} allLabel="All" customShowsDates themeClass={`admin-theme ${ADMIN_ROLE_CLASS}`} ariaLabel="Pay period dates" />
+          </div>
           <div className="ad-pay-bar">
           <form role="search" aria-label="Find pay periods" onSubmit={onFind} className="ad-jobs-sbar">
             <div className="ad-jobs-loc">

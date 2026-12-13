@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { DatePicker } from "@/components/applicant/form-fields";
-import { Pencil, Plus, X } from "@/components/applicant/icons";
+import { Check, Pencil, Plus, X } from "@/components/applicant/icons";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ClientAvatar } from "@/components/client/ClientAvatar";
 import { toast } from "@/components/ui/toast";
@@ -394,7 +394,9 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
   const remindable = canRemind && (p.status === "due" || p.status === "reported");
   // Cancelled periods are closed: no edit, no status change, no reminder (payroll-account-cancel.sql).
   const closed = p.status === "cancelled";
-  const manageable = canManage && !closed;
+  // Paid is final (lead 2026-12-13, fraud protection for both sides): no status change, no edit; the button reads "Saved".
+  const paidFinal = p.status === "paid";
+  const manageable = canManage && !closed && !paidFinal;
   const statusOptions = p.status === "draft" ? [{ value: "due", label: "Due (send to client)" }] : [{ value: "due", label: "Due" }, { value: "paid", label: "Paid" }];
 
   async function saveStatus() {
@@ -479,13 +481,13 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
             Send reminder
           </button>
         ) : null}
-        {canManage && p.status !== "paid" ? (
+        {canManage && !paidFinal ? (
           <button type="button" disabled={busy || !sel || sel === p.status} onClick={saveStatus} className="ap-btn ap-btn-p h-12 flex-1 text-[15px] font-semibold text-white!">
             {busy ? "Working..." : "Save status"}
           </button>
         ) : canManage ? (
-          <button type="button" disabled={busy || sel === p.status} onClick={saveStatus} className="ap-btn ap-btn-s h-12 flex-1 text-[15px] font-semibold">
-            Save status
+          <button type="button" disabled aria-disabled="true" className="ap-btn ap-btn-s h-12 flex-1 cursor-not-allowed text-[15px] font-semibold text-(--ap-ok)! opacity-100!">
+            <Check className="size-4" aria-hidden="true" /> Saved
           </button>
         ) : null}
       </>
@@ -566,6 +568,12 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
         </div>
       ) : null}
 
+      {canManage && paidFinal ? (
+        <p className="mt-5 flex items-start gap-2 rounded-xl bg-(--ap-ok-bg) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">
+          <Check className="mt-0.5 size-4 shrink-0 text-(--ap-ok)" aria-hidden="true" />
+          <span>Paid and locked. A paid pay period can&apos;t be moved back to due or edited, so neither side can change it after payment.</span>
+        </p>
+      ) : null}
       {manageable ? (
         <div className="mt-5">
           <div className={SECTION_LABEL}>Change status</div>

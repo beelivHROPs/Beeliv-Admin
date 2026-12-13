@@ -34,7 +34,7 @@ const BY_ACTION: Record<string, Record<string, string>> = {
   },
   status: {
     invalid_request: "Add at least one staff line or a service fee before sending this to the client.",
-    invalid_transition: "This pay period has already moved on. Reload to see where it is now.",
+    invalid_transition: "This pay period has already moved on, or it is paid (a paid period is final). Reload to see where it is now.",
   },
   remind: {
     invalid_transition: "Reminders can only be sent for pay periods that are due.",

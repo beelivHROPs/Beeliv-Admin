@@ -30,6 +30,7 @@ import { PersonDetailsSheet } from "./PersonDetailsSheet";
 import { ACCOUNT_LABEL, ACCOUNT_ORDER, INVITATIONS_HREF, lastActiveText, lastSeenShort, statusLabel, statusTone } from "./meta";
 import { Restricted } from "@/components/admin/offers/parts";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { recoveryRequest } from "@/lib/auth/recovery-transport";
 
 /** Desktop board DK_XTeam: name | role pill | scope | status | last active | menu. */
 const COLS = "grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,.9fr)_minmax(0,1.3fr)_40px]";
@@ -137,11 +138,29 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
     }
   }
 
+  /**
+   * "Setup not finished": the invitation was already used (they signed in), so it can't be resent. Instead this
+   * sends the same email as "Forgot password" for their own app: they set a password, sign in and finish setup.
+   */
+  async function sendSetupLink(r: AccessRow) {
+    const ok = await confirmAction({
+      title: `Send ${r.name} a new set-up link?`,
+      description: `We'll email ${r.email} a link to set a password. They sign in with it and finish setting up their account.`,
+      confirmLabel: "Send link",
+    });
+    if (!ok) return;
+    const portal = r.kind === "internal" ? "admin" : r.kind === "client" ? "client" : "talent";
+    const res = await recoveryRequest(portal, "request", { email: r.email });
+    if (res.ok) onNotice({ kind: "ok", text: `A new set-up link was emailed to ${r.email}.` });
+    else onNotice({ kind: "error", text: res.message });
+  }
+  const setupItem = (r: AccessRow): RowMenuItem[] => (r.status === "invited" && r.setupPending && r.email ? [{ label: "Send a new set-up link", onSelect: () => void sendSetupLink(r) }] : []);
+
   /** The row's actions. The three-dot menu and the Person details panel show the SAME list with the SAME handlers. */
   const itemsFor = (r: AccessRow) => {
     // Live: history, access changes and suspend / deactivate have no backend yet, so they are not offered (never a button that always fails).
-    if (teamAccessMode() === "live") return r.status === "invited" ? [{ label: "View invitation", href: `${INVITATIONS_HREF}` }] as RowMenuItem[] : [];
-    const items: RowMenuItem[] = [{ label: "View history", onSelect: () => setHistoryFor(r) }];
+    if (teamAccessMode() === "live") return r.status === "invited" ? [...setupItem(r), { label: "View invitation", href: `${INVITATIONS_HREF}` }] : [];
+    const items: RowMenuItem[] = [...setupItem(r), { label: "View history", onSelect: () => setHistoryFor(r) }];
     if (r.status === "invited") items.push({ label: "View invitation", href: `${INVITATIONS_HREF}` });
     if (caps.canChangeAccess && r.status !== "invited" && r.status !== "deactivated" && r.kind !== "internal") items.push({ label: r.kind === "client" ? "Change outlets and access" : "Change entitlements", onSelect: () => { setSheetError(null); setAccessFor(r); } });
     if (caps.canChangeState) {
