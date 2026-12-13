@@ -5,7 +5,7 @@ import { limitAuth } from "./auth/rate";
 
 /** Ops Activity, Setup checklist and published agreements (docs/contracts/ops-activity-setup.sql). Read only. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FN = { activity: "ops_activity_list", setup: "ops_setup_status", agreements: "admin_agreements_published", "staff-agreements": "org_staff_agreements", "staff-activity": "org_staff_activity" } as const;
+const FN = { activity: "ops_activity_list", setup: "ops_setup_status", agreements: "admin_agreements_published", "staff-agreements": "org_staff_agreements", "staff-activity": "org_staff_activity", "staff-personal": "org_staff_personal" } as const;
 
 /** `staffId` only for the staff actions (agreements accepted, history of one staff member; the functions check scope). */
 export async function opsInsights(action: string, staffId?: unknown): Promise<Record<string, unknown>> {
