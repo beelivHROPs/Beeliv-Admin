@@ -1867,9 +1867,9 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
   /* Payroll toolbar (DK_XPayroll): ONE line, search | status pills | client. Search applies as you type. */
   .ad-pay-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .ad-pay-bar .ad-jobs-sbar { display: contents; }
-  .ad-pay-bar .ad-jobs-q { order: 1; flex: 0 1 330px; min-width: 200px; height: 44px; border: 1px solid var(--ap-line); background: var(--ap-surface); }
+  .ad-pay-bar .ad-jobs-q { order: 1; flex: 1 1 380px; min-width: 300px; height: 44px; border: 1px solid var(--ap-line); background: var(--ap-surface); }
   .ad-pay-bar .ad-jobs-q input { font-size: 14px; }
-  .ad-pay-bar .ad-jobs-quick { order: 2; flex: 1 1 auto; min-width: 0; margin: 0; scrollbar-width: none; }
+  .ad-pay-bar .ad-jobs-quick { order: 2; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin: 0; scrollbar-width: none; }
   .ad-pay-bar .ad-jobs-quick::-webkit-scrollbar { display: none; }
   .ad-pay-bar .ad-jobs-quick small { display: none; }
   .ad-pay-bar .ad-jobs-qc { height: 38px; font-weight: 700; }

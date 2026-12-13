@@ -99,7 +99,9 @@ const PRINT_CSS = `
   * { box-sizing: border-box; }
   body { font: 11px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d1418; margin: 0; }
   header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #6b1f3f; padding-bottom: 8px; margin-bottom: 12px; }
-  header .brand { font: 700 18px/1.1 Georgia, serif; color: #6b1f3f; }
+  header .who { display: flex; align-items: center; gap: 12px; }
+  header .logo { height: 54px; width: auto; display: block; }
+  header .brand { font: 700 18px/1.1 Georgia, serif; color: #2a0b47; }
   header .doc { font-size: 15px; font-weight: 700; margin-top: 2px; }
   header .meta { text-align: right; color: #6f6469; font-size: 10px; }
   dl.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 18px; margin: 0 0 14px; padding: 10px 12px; background: #faf6f8; border: 1px solid #eadfe4; border-radius: 6px; }
@@ -116,6 +118,7 @@ const PRINT_CSS = `
   table.totals { width: 320px; margin: 12px 0 0 auto; }
   table.totals td { border: none; border-bottom: 1px solid #eadfe4; padding: 5px 4px; }
   table.totals tr.grand td { border-top: 2px solid #6b1f3f; border-bottom: none; font-weight: 800; font-size: 13px; }
+  @media screen { body { padding: 18px 22px; } }
   footer { margin-top: 16px; color: #8d8287; font-size: 9.5px; display: flex; justify-content: space-between; }
 `;
 
@@ -131,7 +134,7 @@ function openPrint(title: string, body: string): void {
 }
 
 const head = (doc: string, sub: string) =>
-  `<header><div><div class="brand">Beeliv Hospitality</div><div class="doc">${esc(doc)}</div></div><div class="meta">${esc(sub)}<br/>Exported ${esc(stamp())}</div></header>`;
+  `<header><div class="who"><img class="logo" src="${esc(window.location.origin)}/images/beeliv-logo-full-colour.png" alt="Beeliv Hospitality" /><div><div class="brand">Beeliv Hospitality</div><div class="doc">${esc(doc)}</div></div></div><div class="meta">${esc(sub)}<br/>Exported ${esc(stamp())}</div></header>`;
 const facts = (rows: [string, string][]) => `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
 const foot = (left: string, bank: boolean) => `<footer><span>${esc(left)}</span><span>${bank ? "Confidential: contains staff bank details" : "Confidential"}</span></footer>`;
 

@@ -208,7 +208,7 @@ function LivePayroll() {
 
   return (
     <div className="ad-jobs">
-      <BoardHeading title="Payroll" lead="What clients owe and what has been paid." phoneRight={newButton} right={<>{accountButton}{newButton}</>} />
+      <BoardHeading title="Payroll" lead="What clients owe and what has been paid." phoneRight={newButton} right={<>{items.length > 0 ? <ExportButtons disabled={rows.length === 0} onCsv={() => downloadListCsv(rows, exportText)} onPdf={() => printListPdf(rows, exportText)} /> : null}{accountButton}{newButton}</>} />
 
       {items.length === 0 ? (
         <>
@@ -219,6 +219,10 @@ function LivePayroll() {
         </>
       ) : (
         <section aria-label="Payroll" data-search-scope className="ad-pay min-w-0 min-[768px]:flex min-[768px]:flex-col">
+          {/* Dates get their own line above the search / status / client bar (one control per line, nothing squeezed). */}
+          <div className="mb-3 flex">
+            <DateRangeSelector value={range} onChange={setRange} presets={RANGE_PRESETS} allLabel="All" customShowsDates themeClass={`admin-theme ${ADMIN_ROLE_CLASS}`} ariaLabel="Pay period dates" />
+          </div>
           <div className="ad-pay-bar">
           <form role="search" aria-label="Find pay periods" onSubmit={onFind} className="ad-jobs-sbar">
             <div className="ad-jobs-loc">
@@ -243,13 +247,6 @@ function LivePayroll() {
               </button>
             </div>
           </form>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <DateRangeSelector value={range} onChange={setRange} presets={RANGE_PRESETS} allLabel="All" customShowsDates themeClass={`admin-theme ${ADMIN_ROLE_CLASS}`} ariaLabel="Pay period dates" />
-            <span className="ml-auto max-[767px]:hidden">
-              <ExportButtons disabled={rows.length === 0} onCsv={() => downloadListCsv(rows, exportText)} onPdf={() => printListPdf(rows, exportText)} />
-            </span>
-          </div>
 
           <div role="group" aria-label="Pay periods by status" className="ad-jobs-quick pill-row">
             <small>Quick:</small>
