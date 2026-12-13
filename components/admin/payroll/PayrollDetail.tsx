@@ -12,7 +12,7 @@
  */
 import Link from "next/link";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { DetailBack, DetailGrid, DetailHeader, DetailTile, DK_GHOST, KvCard, RailCard, StatCard, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
+import { DetailBack, DetailHeader, DetailTile, DK_GHOST, KvCard, RailCard, StatCard, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
 import { RestrictedPanel } from "@/components/admin/interviews/ui";
 import { PhoneDetailHead, PhoneFacts } from "@/components/admin/PhoneDetail";
 import { EmptyCard, DetailSkeleton } from "@/components/admin/workforce/states";
@@ -22,6 +22,7 @@ import { getPayrollPeriod, payrollBankDetails, usePayrollLoad } from "@/lib/admi
 import { bucketOf, formatNaira, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { dueLine, HISTORY_LABEL, longDay, PayrollChip, shortAt, stampAt } from "./parts";
 import { PayrollBankCell } from "./PayrollBankCell";
+import { PayrollSheet } from "./PayrollSheet";
 
 export const PAYROLL_HREF = "/admin/clients/payroll";
 export const payrollDetailHref = (id: string) => `${PAYROLL_HREF}/${encodeURIComponent(id)}`;
@@ -96,91 +97,9 @@ export function PayrollDetail({ id }: { id: string }) {
       </div>
 
       <div className="max-[767px]:hidden">
-        <DetailGrid
-          main={
-            <section className="dk-card dk-pad" aria-labelledby="pay-staff-h">
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 id="pay-staff-h" className="dk-h2">
-                  Staff on this pay period
-                </h2>
-                <span className="dk-sub">{p.lines.length} {p.lines.length === 1 ? "person" : "people"}</span>
-              </div>
-              {banks === "none" ? <p className="mb-3 rounded-xl bg-(--ap-tint-soft) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">{BANK_MISSING}</p> : null}
-              {p.lines.length === 0 ? (
-                <p className="dk-sub">No staff lines on this pay period.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] border-collapse text-left text-[14px]">
-                    <thead>
-                      <tr className="border-b border-(--ap-line-2)">
-                        <th scope="col" className="dk-cap py-2.5 pr-3 font-extrabold">Staff</th>
-                        <th scope="col" className="dk-cap py-2.5 pr-3 font-extrabold">Days</th>
-                        <th scope="col" className="dk-cap py-2.5 pr-3 text-right font-extrabold">Pay</th>
-                        {banks === "none" ? null : (
-                          <>
-                            <th scope="col" className="dk-cap py-2.5 pr-3 pl-4 font-extrabold">Bank</th>
-                            <th scope="col" className="dk-cap py-2.5 pr-3 font-extrabold">Account name</th>
-                            <th scope="col" className="dk-cap py-2.5 font-extrabold">Account number</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {p.lines.map((l) => {
-                        const b = banks instanceof Map ? banks.get(l.personId) : undefined;
-                        return (
-                          <tr key={l.id || l.personId} className="border-b border-(--ap-line-2) align-middle">
-                            <td className="py-3 pr-3">
-                              <span className="flex min-w-0 items-center gap-3">
-                                <AdminAvatar name={l.name} personId={l.personId} size={36} />
-                                <span className="min-w-0 leading-tight">
-                                  <span className="dk-nm truncate">{l.name}</span>
-                                  <span className="dk-sub block truncate">{l.role || "Role not set"}</span>
-                                </span>
-                              </span>
-                            </td>
-                            <td className="py-3 pr-3 whitespace-nowrap text-(--ap-ink-2)">{days(l.days)}</td>
-                            <td className="py-3 pr-3 text-right font-bold whitespace-nowrap tabular-nums">{formatNaira(l.amount)}</td>
-                            {banks === "none" ? null : banks === null ? (
-                              <td colSpan={3} className="py-3 pl-4">
-                                <span className="ap-shimmer block h-5 w-full rounded-md" aria-hidden="true" />
-                              </td>
-                            ) : b ? (
-                              <>
-                                <td className="py-3 pr-3 pl-4 text-(--ap-ink-2)">{b.bankName}</td>
-                                <td className="py-3 pr-3 text-(--ap-ink-2)">{b.accountName}</td>
-                                <td className="py-3">
-                                  <PayrollBankCell accountNumber={b.accountNumber} />
-                                </td>
-                              </>
-                            ) : (
-                              <td colSpan={3} className="py-3 pl-4 text-(--ap-muted)">No bank account on file</td>
-                            )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <dl className="m-0 mt-2 ml-auto max-w-[360px]">
-                <div className="dk-kv">
-                  <dt>Staff pay</dt>
-                  <dd className="tabular-nums">{formatNaira(p.staffPay)}</dd>
-                </div>
-                <div className="dk-kv">
-                  <dt>Beeliv service fee</dt>
-                  <dd className="tabular-nums">{formatNaira(p.fee)}</dd>
-                </div>
-                <div className="dk-kv">
-                  <dt className="font-bold text-(--ap-ink)!">Total to pay</dt>
-                  <dd className="text-[16px] tabular-nums">{formatNaira(p.total)}</dd>
-                </div>
-              </dl>
-            </section>
-          }
-          rail={
-            <>
+        {banks === "none" ? <p className="mb-3 rounded-xl bg-(--ap-tint-soft) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">{BANK_MISSING}</p> : null}
+        <PayrollSheet p={p} banks={banks} />
+        <div className="mt-[22px] grid grid-cols-1 items-start gap-[22px] min-[1100px]:grid-cols-2">
               <KvCard
                 title="Pay period"
                 rows={[
@@ -208,9 +127,7 @@ export function PayrollDetail({ id }: { id: string }) {
                   }))}
                 />
               </RailCard>
-            </>
-          }
-        />
+        </div>
       </div>
 
       {/* Phones: the staff list, one card per person (with account number). */}

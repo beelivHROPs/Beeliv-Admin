@@ -6,7 +6,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { addDays, dayMonth, todayISO } from "@/lib/client/format";
 import type { ISODate } from "@/lib/client/types";
 
-export type RangePreset = "today" | "7d" | "30d" | "custom";
+/** "all" = no date limit (only offered when a page passes `allLabel`). */
+export type RangePreset = "all" | "today" | "7d" | "30d" | "custom";
+/** The open-ended range used by the "all" segment. */
+export const ALL_RANGE: RangeValue = { preset: "all", from: "0000-01-01", to: "9999-12-31" };
 export type RangeValue = { preset: RangePreset; from: ISODate; to: ISODate };
 
 /** Resolve a preset to concrete dates (custom keeps its own). */
@@ -37,6 +40,7 @@ export function DateRangeSelector({
   customShowsDates = true,
   className = "",
   themeClass = "client-theme",
+  allLabel,
 }: {
   value: RangeValue;
   onChange: (v: RangeValue) => void;
@@ -47,6 +51,8 @@ export function DateRangeSelector({
   className?: string;
   /** Theme classes for the popup (it is portaled out of the app shell). Admin passes its own. */
   themeClass?: string;
+  /** Adds a first "All" segment (no date limit) labelled with this text. */
+  allLabel?: string;
 }) {
   const today = todayISO();
   const [open, setOpen] = useState(false);
@@ -58,6 +64,11 @@ export function DateRangeSelector({
 
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex items-center gap-0.5 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-0.5 ${className}`}>
+      {allLabel ? (
+        <button type="button" role="radio" aria-checked={value.preset === "all"} onClick={() => onChange(ALL_RANGE)} className={`${SEG} ${on("all")}`}>
+          {allLabel}
+        </button>
+      ) : null}
       {presets.map((p) => (
         <button key={p.key} type="button" role="radio" aria-checked={value.preset === p.key} onClick={() => onChange(resolveRange(p.key))} className={`${SEG} ${on(p.key)}`}>
           {p.label}
@@ -68,8 +79,9 @@ export function DateRangeSelector({
         onOpenChange={(o) => {
           setOpen(o);
           if (o) {
-            setFrom(value.from);
-            setTo(value.to);
+            // "All" has no real dates: start the custom panel on the last 30 days instead.
+            setFrom(value.preset === "all" ? addDays(today, -29) : value.from);
+            setTo(value.preset === "all" ? today : value.to);
           }
         }}
       >
