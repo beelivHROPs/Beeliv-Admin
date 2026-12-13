@@ -26,6 +26,7 @@ import { AdminState, useUrlParams } from "@/components/admin/staff/parts";
 import { useClientsList } from "@/lib/admin/clients/hooks";
 import { CLIENT_SORTS, type ClientRow, type ClientsPage, type OrgStatus } from "@/lib/admin/clients/types";
 import { hrOf, hrPeople, useHrCoverage } from "./ClientHr";
+import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInvited";
 import { NO_HR_LINE, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
 
 export function ClientsList() {
@@ -120,6 +121,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Desktop client cards (approved DK_XClients board): name, reference, status, three small stats, HR, Open client. */
 function ClientCards({ rows }: { rows: ClientRow[] }) {
+  const onboarding = useOnboardingLabel();
   const stat = "rounded-[14px] bg-(--ap-tint-soft) px-3.5 py-3 leading-tight";
   return (
     <ul className="hidden grid-cols-2 gap-5 @min-[860px]:grid" aria-label="Clients">
@@ -135,7 +137,7 @@ function ClientCards({ rows }: { rows: ClientRow[] }) {
                 {r.reference}
               </span>
             </div>
-            <OrgStatusChip status={r.status} />
+            <OrgStatusChip status={r.status} label={r.status === "onboarding" ? onboarding(r.name) : undefined} />
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             <Link href={clientTabHref(r.id, "staff")} className={`${stat} hover:bg-(--ap-tint)`}>
@@ -207,6 +209,7 @@ function OpenRequests() {
 }
 
 function Cards({ rows }: { rows: ClientRow[] }) {
+  const onboarding = useOnboardingLabel();
   // Phone rule: name + status, then one detail line. HR names stay on the client page; only "No HR" is flagged.
   return (
     <ul className={`${CARD_LIST} @min-[860px]:hidden`}>
@@ -221,7 +224,7 @@ function Cards({ rows }: { rows: ClientRow[] }) {
                 {plural(r.outletsCount, "outlet", "outlets")} · {r.activeStaff} staff · {r.openVacancies} open
                 {r.assignedHr.primary ? "" : <b className="font-semibold text-(--ap-rose)"> · No HR assigned</b>}
               </span>
-              <span className="mt-1 block"><OrgStatusChip status={r.status} /></span>
+              <span className="mt-1 block"><OrgStatusChip status={r.status} label={r.status === "onboarding" ? onboarding(r.name) : undefined} /></span>
             </div>
           </div>
         </li>

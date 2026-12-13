@@ -130,7 +130,7 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
       {tab === "clients" ? <ClientsNotInvited canInvite={c.canInviteClient} onInvite={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
       {tab === "accounts" ? <PeopleList key="accounts" list="accounts" caps={c} onNotice={setNotice} /> : null}
       {/* Live (team-access-read.sql): Internal team, Client users, Accounts and Roles show REAL people and permissions. */}
-      {tab === "invitations" ? <InvitationsList caps={c} onNotice={setNotice} /> : null}
+      {tab === "invitations" ? <InvitationsList caps={c} onNotice={setNotice} onInviteClient={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
       {tab === "roles" ? <RolesMatrix /> : null}
 
       {inviting ? <InviteSheet kind={inviting} prefill={inviting === "client" && inviteClientId ? { clientId: inviteClientId } : undefined} onClose={() => { setInviting(null); setInviteClientId(null); }} onDone={() => setNotice({ kind: "ok", text: liveMode ? "Invitation created. Choose Send invitation or create an access link from Invitations." : "Invitation recorded as pending. Email delivery is connected later." })} /> : null}
