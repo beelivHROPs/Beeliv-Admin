@@ -7,7 +7,8 @@
  */
 import { useEffect, useState } from "react";
 import { contentIsLive, getContent, listContent } from "@/lib/admin/sops-training/service";
-import type { TrainingRecord } from "./types";
+import { opsInsights, rec, str } from "@/lib/admin/ops/insights-api";
+import type { AgreementRecord, TrainingRecord } from "./types";
 
 export function useLiveTraining(reference: string): TrainingRecord[] | null | "loading" {
   const live = contentIsLive();
@@ -32,5 +33,34 @@ export function useLiveTraining(reference: string): TrainingRecord[] | null | "l
   }, [live, reference]);
   if (!live) return null;
   if (!got || got.ref !== reference) return "loading";
+  return got.rows;
+}
+
+/**
+ * Live Agreements for one staff member: the latest answer per agreement from their account setup
+ * (org_staff_agreements via /api/admin/ops-insights/staff-agreements; same access rule as the staff record).
+ */
+export function useLiveAgreements(staffId: string): AgreementRecord[] | null | "loading" {
+  const live = contentIsLive();
+  const [got, setGot] = useState<{ id: string; rows: AgreementRecord[] } | null>(null);
+  useEffect(() => {
+    if (!live || !staffId) return;
+    let on = true;
+    opsInsights("staff-agreements", staffId)
+      .then((j) => {
+        const rows: AgreementRecord[] = (Array.isArray(j.items) ? j.items : []).map((raw) => {
+          const r = rec(raw);
+          const v = str(r.version);
+          return { id: str(r.id) || str(r.code), name: str(r.title) || str(r.code), version: v ? `v${v.replace(/^v/i, "")}` : "–", state: r.accepted === true ? "Accepted" : "Pending", at: str(r.at) || null };
+        });
+        if (on) setGot({ id: staffId, rows });
+      })
+      .catch(() => on && setGot({ id: staffId, rows: [] }));
+    return () => {
+      on = false;
+    };
+  }, [live, staffId]);
+  if (!live) return null;
+  if (!got || got.id !== staffId) return "loading";
   return got.rows;
 }

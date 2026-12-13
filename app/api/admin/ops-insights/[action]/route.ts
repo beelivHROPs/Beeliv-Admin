@@ -10,7 +10,12 @@ export async function POST(request: Request, context: { params: Promise<{ action
   try {
     const { action } = await context.params;
     enforceOrigin(request, "admin");
-    return Response.json(await opsInsights(action), { headers: HEADERS });
+    // Small JSON body; only "staff-agreements" reads it (staffId).
+    const text = await request.text();
+    if (text.length > 512) throw new AuthFailure("invalid_request", 413);
+    let body: Record<string, unknown> = {};
+    try { const parsed: unknown = text ? JSON.parse(text) : {}; if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>; } catch { throw new AuthFailure("invalid_request", 400); }
+    return Response.json(await opsInsights(action, body.staffId), { headers: HEADERS });
   } catch (error) {
     const f = error instanceof AuthFailure ? error : error instanceof RateFailure ? new AuthFailure("rate_limited", 429) : new AuthFailure("unavailable", 503);
     return Response.json({ ok: false, reason: f.code }, { status: f.status, headers: HEADERS });
