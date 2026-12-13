@@ -10,9 +10,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Mail, Search, X } from "@/components/applicant/icons";
-import { useClientRequests } from "@/lib/admin/client-requests/hooks";
-import { RequestStatusChip, requestHref } from "@/components/admin/client-requests/meta";
-import { EmptyState, PageHeading } from "@/components/applicant/primitives";
+import { useInboxList } from "@/lib/admin/inbox/hooks";
+import { STATUS_CHIP, STATUS_LABEL } from "@/components/admin/inbox/meta";
+import { inboxItemHref } from "@/lib/admin/links";
+import { Chip, EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
 import { useAdminScope } from "@/lib/admin/scope";
 import { Disc } from "@/components/admin/overview/Disc";
@@ -166,16 +167,21 @@ function ClientCards({ rows }: { rows: ClientRow[] }) {
   );
 }
 
-/** Desktop: open requests from clients under the cards (approved DK_XClients board). Only new and in-progress ones. */
+/**
+ * Desktop: open requests from clients under the cards (approved DK_XClients board). Real client staff requests are
+ * Inbox "workforce-request" cases, so this reads the Inbox (live data on live sites), never the sample request list.
+ */
 function OpenRequests() {
-  const live = useClientRequests({ search: "", tab: "new", clientId: "", limit: 5 });
-  const rows = live.data?.rows ?? [];
+  const inbox = useInboxList();
+  const rows = (inbox.data?.cases ?? [])
+    .filter((c) => c.category === "workforce-request" && c.status !== "resolved")
+    .slice(0, 5);
   if (rows.length === 0) return null;
   return (
     <section className="mt-6 hidden overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface) min-[860px]:block" aria-labelledby="open-requests-h">
       <div className="flex items-center justify-between border-b border-(--ap-line-2) px-6 py-4">
         <h2 id="open-requests-h" className="text-[17px] font-bold text-(--ap-ink)">Open requests from clients</h2>
-        <Link href="/admin/clients/requests" className="flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+        <Link href="/admin/inbox" className="flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
           All requests <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
@@ -186,13 +192,13 @@ function OpenRequests() {
               <Mail className="size-[18px]" />
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-              <b className="block truncate text-[15px] text-(--ap-ink)">{r.role} × {r.headcount}</b>
+              <b className="block truncate text-[15px] text-(--ap-ink)">{r.subject}</b>
               <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">
-                {r.client} · needed {new Date(r.neededBy).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                {r.sender.organisation ?? r.sender.name} · {new Date(r.lastActivityAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               </span>
             </span>
-            <RequestStatusChip status={r.status} />
-            <Link href={requestHref(r.id)} className="ap-btn ap-btn-s h-10 px-4 text-[14px] font-semibold">Review</Link>
+            <Chip tone={STATUS_CHIP[r.status]}>{STATUS_LABEL[r.status]}</Chip>
+            <Link href={inboxItemHref(r.id)} className="ap-btn ap-btn-s h-10 px-4 text-[14px] font-semibold">Review</Link>
           </li>
         ))}
       </ul>

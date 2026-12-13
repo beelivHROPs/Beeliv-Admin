@@ -20,6 +20,7 @@ import { timeOfDay } from "@/lib/admin/format";
 import type { HrOverview } from "@/lib/admin/types";
 import { useAssessments } from "@/lib/admin/assessments/hooks";
 import { useShortlisting } from "@/lib/admin/shortlisting/hooks";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { useVacancies } from "@/lib/admin/vacancies/hooks";
 import { useOffers } from "@/lib/admin/offers/hooks";
 import { useLeave, useAttendance } from "@/lib/admin/workforce/hooks";
@@ -84,8 +85,12 @@ const todayIso = () => {
 
 function useHrModel({ ov, needs }: { ov: HrOverview; needs: Need[] }): Model {
   const need = (k: string) => needs.find((n) => n.key === k) ?? null;
-  const assess = useAssessments({ search: "", tab: "all", typeId: "", vacancyId: "", sort: "newest", page: 1, pageSize: 1 }).data;
-  const screen = useShortlisting({ search: "", tab: "to-screen", vacancyId: "", experience: "", location: "", skill: "", documents: "", sort: "newest", page: 1, pageSize: 3 }).data;
+  // Assessments and shortlisting have no live backend yet: never show their sample counts on a live site.
+  const sampleOk = teamAccessMode() !== "live";
+  const assessRaw = useAssessments({ search: "", tab: "all", typeId: "", vacancyId: "", sort: "newest", page: 1, pageSize: 1 }).data;
+  const screenRaw = useShortlisting({ search: "", tab: "to-screen", vacancyId: "", experience: "", location: "", skill: "", documents: "", sort: "newest", page: 1, pageSize: 3 }).data;
+  const assess = sampleOk ? assessRaw : null;
+  const screen = sampleOk ? screenRaw : null;
   const pending = useVacancies({ search: "", tab: "pending", status: "", department: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 3 }).data;
   const offers = useOffers({ search: "", tab: "all", clientId: "", vacancyId: "" }).data;
   const leave = useLeave({ search: "", tab: "pending", clientId: "", outletId: "", type: "", pageSize: 3 }).data;
