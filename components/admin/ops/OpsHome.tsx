@@ -252,7 +252,7 @@ function stripItems(c: OpsCompany, pending: number, attendanceHidden: boolean): 
     { key: "outlets", label: "Active outlets", value: c.activeOutlets, href: `${CLIENTS_HREF}?view=outlets` },
     { key: "staff", label: "Deployed staff", value: c.deployedStaff, href: STAFF_HREF },
     { key: "approvals", label: "Pending approvals", value: pending, href: APPROVALS_HREF },
-    { key: "requests", label: "Open workforce requests", value: c.openWorkforceRequests, href: "/admin/clients/requests?tab=new" },
+    { key: "requests", label: "Open workforce requests", value: c.openWorkforceRequests, href: "/admin/inbox" },
     { key: "exceptions", label: "Operational exceptions", value: exceptions, href: `${STAFF_HREF}?show=exceptions`, alert: true },
   ];
 }

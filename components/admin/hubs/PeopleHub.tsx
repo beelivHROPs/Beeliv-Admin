@@ -157,7 +157,8 @@ function SummaryCards({ applicants, pool, staff, onSee }: { applicants: Stat; po
   );
 }
 
-type PersonRow = { key: string; href: string; name: string; kind: string; role: string; place: string; needs: string; tone: "plum" | "ok" | "warn" | "bad" };
+/** `face`: ids the photo lookup uses (staff: person id + reference; applicant / pool: application id). */
+type PersonRow = { key: string; href: string; name: string; face: { personId?: string; staffReference?: string; placementId?: string }; kind: string; role: string; place: string; needs: string; tone: "plum" | "ok" | "warn" | "bad" };
 const STAFF_NEEDS: Record<string, { needs: string; tone: PersonRow["tone"] }> = {
   active: { needs: "Active", tone: "ok" },
   "on-leave": { needs: "On leave", tone: "warn" },
@@ -178,7 +179,7 @@ function AllTable({ rows }: { rows: PersonRow[] }) {
       {rows.map((r) => (
         <div key={r.key} role="row" className={`ad-clickrow grid ${cols} min-h-[64px] cursor-pointer items-center gap-x-4 border-t border-(--ap-line-2) px-4`}>
           <div role="cell" className="flex min-w-0 items-center gap-3">
-            <AdminAvatar name={r.name} size={40} />
+            <AdminAvatar name={r.name} {...r.face} size={40} viewable />
             <span className="min-w-0 leading-tight">
               <Link href={r.href} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">{r.name}</Link>
               <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.kind} · {r.role}</span>
@@ -219,9 +220,9 @@ function AllPeople({ onSee, live }: { onSee: (v: View) => void; live: boolean })
   const p = live ? undefined : pool.data;
   const s = staff.data;
   const desk: PersonRow[] = [
-    ...(a?.rows ?? []).map((r) => ({ key: `a-${r.id}`, href: applicantHref(r.id), name: r.name, kind: "Applicant", role: r.vacancy, place: r.client, needs: r.nextAction ?? "Nothing waiting", tone: (r.needsAttention ? "bad" : "plum") as PersonRow["tone"] })),
-    ...(s?.rows ?? []).map((r) => ({ key: `s-${r.id}`, href: staffHref(r.id), name: r.name, kind: "Staff", role: r.role, place: r.client, ...STAFF_NEEDS[r.status] })),
-    ...(p?.rows ?? []).map((r) => ({ key: `p-${r.id}`, href: applicantHref(r.applicantId), name: r.name, kind: "Talent pool", role: r.department, place: r.location, needs: "Ready for a new role", tone: "plum" as const })),
+    ...(a?.rows ?? []).map((r) => ({ key: `a-${r.id}`, href: applicantHref(r.id), name: r.name, face: { placementId: r.id }, kind: "Applicant", role: r.vacancy, place: r.client, needs: r.nextAction ?? "Nothing waiting", tone: (r.needsAttention ? "bad" : "plum") as PersonRow["tone"] })),
+    ...(s?.rows ?? []).map((r) => ({ key: `s-${r.id}`, href: staffHref(r.id), name: r.name, face: { personId: r.id, staffReference: r.reference }, kind: "Staff", role: r.role, place: r.client, ...STAFF_NEEDS[r.status] })),
+    ...(p?.rows ?? []).map((r) => ({ key: `p-${r.id}`, href: applicantHref(r.applicantId), name: r.name, face: { placementId: r.applicantId }, kind: "Talent pool", role: r.department, place: r.location, needs: "Ready for a new role", tone: "plum" as const })),
   ];
   const none = !loading && !(a?.total || p?.total || s?.total);
 

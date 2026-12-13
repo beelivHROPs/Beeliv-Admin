@@ -172,7 +172,7 @@ const EXTRA_PAGES: [string, string, LucideIcon, string[]][] = [
   ["/admin/recruitment/shortlisting", "Shortlisting", Layers, ["shortlist", "select candidates"]],
   ["/admin/recruitment/client-review", "Client review", Store, ["client feedback", "client decision"]],
   ["/admin/recruitment/talent-pool", "Talent pool", Layers, ["saved candidates", "pool"]],
-  ["/admin/clients/requests", "Client requests", MessageSquareText, ["requests", "client needs"]],
+  ["/admin/inbox", "Client requests", MessageSquareText, ["requests", "client needs"]],
   ["/admin/team-access/invitations", "Invitations", Mail, ["invite", "pending invites"]],
   ["/admin/policies", "Agreements and policies", ScrollText, ["terms", "privacy", "policy"]],
   ["/admin/lists/job-templates", "Job templates", Layers, ["template", "journey", "steps"]],
