@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Client page: Overview / Outlets / Staff / Vacancies / Requests / Contacts /
+ * Client page: Overview / Outlets / Staff / Performance / Vacancies / Requests / Contacts /
  * Compliance / Activity. Everything the Invite client wizard collected shows
  * here. Counts and "Staff" stay inside this page (nothing sends the user to the
  * Staff Directory list); a staff row opens that person's own profile, an outlet
@@ -10,6 +10,7 @@
  * Card / Facts / DataTable / NeedsConfirmation, EmptyState, ClientPageSkeleton / Error.
  */
 import { WhoCanSignIn } from "./WhoCanSignIn";
+import { ClientPerformance } from "./ClientPerformance";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -39,6 +40,7 @@ const TABS = [
   { key: "overview", label: "Overview" },
   { key: "outlets", label: "Outlets" },
   { key: "staff", label: "Staff" },
+  { key: "performance", label: "Performance" },
   { key: "vacancies", label: "Vacancies" },
   { key: "requests", label: "Requests" },
   { key: "contacts", label: "Contacts" },
@@ -88,6 +90,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
   const panel = {
     overview: <Overview c={c} go={setTab} />,
     outlets: <Outlets c={c} />,
+    performance: <ClientPerformance clientId={c.id} />,
     staff: <OrgStaffPanel staff={c.staff} outlets={c.outlets.map((o) => ({ id: o.id, name: o.name }))} />,
     vacancies: <VacanciesPanel clientId={c.id} />,
     requests: <Requests c={c} />,
