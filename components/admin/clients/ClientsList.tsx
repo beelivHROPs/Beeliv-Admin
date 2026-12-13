@@ -58,7 +58,7 @@ export function ClientsList() {
     <AdminState status={page ? "ready" : live.status} title="Clients & Outlets" what="your clients" retry={live.retry}>
       {!page ? null : (
         <div>
-          <PageHeading title="Clients & outlets" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/inbox" className="ap-btn ap-btn-s h-12 gap-2 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent"><Mail className="size-4 max-[767px]:hidden" aria-hidden="true" />Requests</Link><AddClientButton hrefFor={clientHref} /><span className="min-[768px]:hidden"><InviteButton kind="client" /></span></span>} />
+          <PageHeading title="Clients & outlets" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/inbox" className="ap-btn ap-btn-s h-12 gap-2 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent"><Mail className="size-4 max-[767px]:hidden" aria-hidden="true" />Requests</Link><AddClientButton hrefFor={clientHref} /><InviteButton kind="client" /></span>} />
           <ScopeNote />
           {page.workspaceEmpty ? (
             <ScopeGate>
