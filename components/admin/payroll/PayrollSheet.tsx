@@ -1,22 +1,21 @@
 "use client";
 
 /**
- * Pay period as a spreadsheet (lead 2026-12-13): numbered rows, gridlines, a header that stays put, a totals
- * footer and an Export button (CSV for Excel / Google Sheets). Each staff row opens their day-by-day breakdown
+ * Pay period breakdown (lead 2026-12-13): one row per person, a totals footer and Export (CSV for Excel /
+ * Google Sheets, or PDF). Each staff row opens their day-by-day breakdown
  * from Attendance for the same client, outlet and dates (date, shift, sign-in, sign-out, hours, status), so HR
  * can check the days against the pay. Nothing is calculated that the data does not hold: deductions and net pay
  * wait for Beeliv's rules. Bank details show in full to Admin (lead 2026-12-13).
  */
 import { Fragment, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { ChevronDown, ChevronRight, Download } from "@/components/applicant/icons";
+import { Check, ChevronDown, Download } from "@/components/applicant/icons";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow, AttendanceStatus } from "@/lib/admin/workforce/types";
 import { dayRate, downloadPeriodCsv, printPeriodPdf } from "@/lib/admin/payroll/export";
 import { formatNaira, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 
-const TH = "sticky top-0 z-10 border-b border-r border-(--ap-line) bg-(--ap-line-2) px-3 py-2 text-left text-[12px] font-extrabold tracking-[0.04em] text-(--ap-muted) uppercase last:border-r-0";
-const TD = "border-b border-r border-(--ap-line-2) px-3 py-2 align-middle last:border-r-0";
+const TH = "px-4 py-3 text-left text-[12px] font-bold tracking-[0.06em] text-(--ap-muted) uppercase";
 
 const STATUS: Record<AttendanceStatus, { label: string; cls: string }> = {
   present: { label: "On time", cls: "text-(--ap-ok)" },
@@ -29,143 +28,210 @@ const STATUS: Record<AttendanceStatus, { label: string; cls: string }> = {
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }) : "–");
 const hours = (a: string | null, b: string | null) => (a && b ? Math.max(0, (new Date(b).getTime() - new Date(a).getTime()) / 3_600_000) : null);
 const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+/** One grid for the day list so every column lines up (date, shift, in, out, hours, status). */
+const DAY_GRID = "grid grid-cols-[130px_110px_80px_80px_60px_minmax(0,1fr)] items-center gap-x-4";
 
+/** The system's own count from Attendance: worked = on time + late. Compared with the days on the pay line. */
+type Tally = { worked: number; late: number; absent: number; leave: number };
+function tally(rows: AttendanceRow[]): Tally {
+  const t = { worked: 0, late: 0, absent: 0, leave: 0 };
+  for (const r of rows) {
+    if (r.status === "present" || r.status === "late") t.worked += 1;
+    if (r.status === "late") t.late += 1;
+    if (r.status === "absent") t.absent += 1;
+    if (r.status === "on-leave") t.leave += 1;
+  }
+  return t;
+}
+type Verdict = { ok: boolean; none?: boolean; text: string };
+/** `records` = how many Attendance rows the person has in the period. None at all = nothing to check, not "not worked". */
+function verdict(paid: number | null, worked: number, records: number): Verdict {
+  if (records === 0) return { ok: false, none: true, text: "No attendance records" };
+  if (paid === null) return { ok: false, text: "No days entered" };
+  if (paid === worked) return { ok: true, text: "Matches" };
+  const d = Math.abs(paid - worked);
+  // Paid > worked: days paid with no attendance behind them. Paid < worked: days worked but not on the pay line.
+  return { ok: false, text: `${d} ${d === 1 ? "day" : "days"} ${paid > worked ? "not worked" : "unpaid"}` };
+}
+function CheckChip({ v }: { v: Verdict }) {
+  if (v.none) return <span className="inline-flex items-center rounded-full bg-(--ap-line-2) px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap text-(--ap-muted)">{v.text}</span>;
+  return v.ok ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ap-ok)_12%,transparent)] px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap text-(--ap-ok)">
+      <Check className="size-3.5" aria-hidden="true" /> {v.text}
+    </span>
+  ) : (
+    <span className="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--ap-warn)_14%,transparent)] px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap text-(--ap-warn)" title={v.text === "No days entered" ? undefined : "Days on the pay line compared with days worked in Attendance (on time or late)"}>{v.text}</span>
+  );
+}
+
+/**
+ * Clean list, not a gridded sheet (lead 2026-12-13: "so bad and unstructured"): five columns that fit the page
+ * with no sideways scroll. Staff + role, days, day rate, pay, bank account (number, then bank and name). Click a
+ * row to see that person's days from Attendance underneath; click again to close.
+ */
 export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string, PayrollBankDetail> | "none" | null }) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [open, setOpen] = useState<string | null>(null);
   const att = useAttendance({ search: "", tab: "all", from: p.periodStart, to: p.periodEnd, clientId: p.clientId, outletId: p.outletId ?? "", pageSize: 5000 });
   const byPerson = new Map<string, AttendanceRow[]>();
   for (const r of att.data?.rows ?? []) byPerson.set(r.staff.id, [...(byPerson.get(r.staff.id) ?? []), r]);
   const bankMap = banks instanceof Map ? banks : null;
   const showBank = banks !== "none";
-  const cols = showBank ? 10 : 7;
-  const toggle = (id: string) =>
-    setOpen((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
+  const cols = showBank ? 7 : 6;
+  const ready = Boolean(att.data);
+  const verdicts = ready ? p.lines.map((l) => { const r = byPerson.get(l.personId) ?? []; return verdict(l.days, tally(r).worked, r.length); }) : [];
+  const checkable = verdicts.filter((v) => !v.none).length;
+  const matches = verdicts.filter((v) => v.ok).length;
+  const toCheck = checkable - matches;
 
   return (
     <section className="dk-card overflow-clip" aria-labelledby="pay-sheet-h">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
         <div>
           <h2 id="pay-sheet-h" className="dk-h2">Pay breakdown</h2>
           <p className="dk-sub mt-0.5">
-            {p.lines.length} {p.lines.length === 1 ? "person" : "people"} · open a row to see each day from Attendance
+            {p.lines.length} {p.lines.length === 1 ? "person" : "people"} · days checked against Attendance
           </p>
+          {ready ? (
+            checkable === 0 ? (
+              <p className="mt-2 text-[14px] font-semibold text-(--ap-muted)">No attendance recorded for these dates, so days can&apos;t be checked</p>
+            ) : (
+              <p className={`mt-2 text-[14px] font-bold ${toCheck === 0 ? "text-(--ap-ok)" : "text-(--ap-warn)"}`}>
+                {toCheck === 0 ? `${matches === p.lines.length ? "Everyone's" : `${matches} of ${p.lines.length}`} days match Attendance` : `${matches} of ${checkable} match Attendance · ${toCheck} to check`}
+                {checkable < p.lines.length ? <span className="font-semibold text-(--ap-muted)"> · {p.lines.length - checkable} with no records</span> : null}
+              </p>
+            )
+          ) : null}
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" className="ap-btn ap-btn-s h-10 px-4 text-[14px]" onClick={() => setOpen(open.size ? new Set() : new Set(p.lines.map((l) => l.id || l.personId)))} disabled={p.lines.length === 0}>
-            {open.size ? "Close all days" : "Open all days"}
-          </button>
-          <ExportButtons disabled={p.lines.length === 0} onCsv={() => downloadPeriodCsv(p, bankMap)} onPdf={() => printPeriodPdf(p, bankMap)} />
-        </div>
+        <ExportButtons disabled={p.lines.length === 0} onCsv={() => downloadPeriodCsv(p, bankMap)} onPdf={() => printPeriodPdf(p, bankMap)} />
       </div>
 
       {p.lines.length === 0 ? (
         <p className="dk-sub px-6 pb-6">No staff lines on this pay period.</p>
       ) : (
-        <div className="max-h-[70vh] overflow-auto border-t border-(--ap-line)">
-          <table className="w-full min-w-[1080px] border-separate border-spacing-0 text-[14px]">
-            <thead>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-[14px]">
+            <thead className="border-y border-(--ap-line) bg-(--ap-line-2)">
               <tr>
-                <th scope="col" className={`${TH} w-[44px] text-center`}>#</th>
-                <th scope="col" className={TH}>Staff</th>
-                <th scope="col" className={TH}>Role</th>
+                <th scope="col" className={`${TH} pl-6`}>Staff</th>
                 <th scope="col" className={`${TH} text-right`}>Days</th>
                 <th scope="col" className={`${TH} text-right`}>Day rate</th>
                 <th scope="col" className={`${TH} text-right`}>Pay</th>
-                {showBank ? (
-                  <>
-                    <th scope="col" className={TH}>Bank</th>
-                    <th scope="col" className={TH}>Account name</th>
-                    <th scope="col" className={TH}>Account number</th>
-                  </>
-                ) : null}
-                <th scope="col" className={`${TH} w-[110px]`}>Attendance</th>
+                <th scope="col" className={`${TH} pl-6`}>Attendance check</th>
+                {showBank ? <th scope="col" className={`${TH} pl-8`}>Bank account</th> : null}
+                <th scope="col" className="w-[52px]"><span className="sr-only">Days</span></th>
               </tr>
             </thead>
             <tbody>
-              {p.lines.map((l, i) => {
+              {p.lines.map((l) => {
                 const key = l.id || l.personId;
                 const b = bankMap?.get(l.personId);
                 const rate = dayRate(l.amount, l.days);
-                const isOpen = open.has(key);
+                const isOpen = open === key;
                 const rows = (byPerson.get(l.personId) ?? []).sort((a, z) => a.date.localeCompare(z.date));
+                const toggle = () => setOpen(isOpen ? null : key);
+                const t = tally(rows);
+                const v = verdict(l.days, t.worked, rows.length);
                 return (
                   <Fragment key={key}>
-                    <tr className={`${i % 2 ? "bg-(--ap-tint-soft)" : "bg-(--ap-surface)"} hover:bg-[color-mix(in_srgb,var(--ap-violet)_6%,var(--ap-surface))]`}>
-                      <td className={`${TD} text-center text-[12px] text-(--ap-faint) tabular-nums`}>{i + 1}</td>
-                      <td className={TD}>
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <AdminAvatar name={l.name} personId={l.personId} size={28} />
-                          <b className="truncate text-(--ap-ink)">{l.name}</b>
+                    <tr onClick={toggle} className={`cursor-pointer border-b border-(--ap-line-2) transition-colors ${isOpen ? "bg-(--ap-tint-soft)" : "hover:bg-(--ap-tint-soft)"}`}>
+                      <td className="py-3.5 pr-4 pl-6">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <AdminAvatar name={l.name} personId={l.personId} size={36} />
+                          <span className="min-w-0">
+                            <b className="block truncate font-bold text-(--ap-ink)">{l.name}</b>
+                            <span className="block truncate text-[13px] text-(--ap-muted)">{l.role || "No role"}</span>
+                          </span>
                         </span>
                       </td>
-                      <td className={`${TD} text-(--ap-ink-2)`}>{l.role || "–"}</td>
-                      <td className={`${TD} text-right tabular-nums`}>{l.days ?? "–"}</td>
-                      <td className={`${TD} text-right text-(--ap-ink-2) tabular-nums`}>{rate === null ? "–" : formatNaira(rate)}</td>
-                      <td className={`${TD} text-right font-bold tabular-nums`}>{formatNaira(l.amount)}</td>
+                      <td className="px-4 py-3.5 text-right tabular-nums">{l.days ?? "–"}</td>
+                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{rate === null ? "–" : formatNaira(rate)}</td>
+                      <td className="px-4 py-3.5 text-right font-bold text-(--ap-ink) tabular-nums">{formatNaira(l.amount)}</td>
+                      <td className="py-3.5 pr-4 pl-6">{ready ? <CheckChip v={v} /> : <span className="ap-shimmer block h-5 w-24 rounded-full" aria-hidden="true" />}</td>
                       {showBank ? (
-                        banks === null ? (
-                          <td colSpan={3} className={TD}><span className="ap-shimmer block h-4 w-full rounded" aria-hidden="true" /></td>
-                        ) : b ? (
-                          <>
-                            <td className={`${TD} text-(--ap-ink-2)`}>{b.bankName}</td>
-                            <td className={`${TD} text-(--ap-ink-2)`}>{b.accountName}</td>
-                            <td className={`${TD} font-mono tracking-wider tabular-nums`}>{b.accountNumber}</td>
-                          </>
-                        ) : (
-                          <td colSpan={3} className={`${TD} text-(--ap-muted)`}>No bank account on file</td>
-                        )
+                        <td className="py-3.5 pr-4 pl-8">
+                          {banks === null ? (
+                            <span className="ap-shimmer block h-4 w-40 rounded" aria-hidden="true" />
+                          ) : b ? (
+                            <>
+                              <span className="block font-mono text-[14px] font-semibold tracking-wider text-(--ap-ink) tabular-nums">{b.accountNumber}</span>
+                              <span className="block truncate text-[13px] text-(--ap-muted)">
+                                {b.bankName} · {b.accountName}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[13px] text-(--ap-muted)">No bank account on file</span>
+                          )}
+                        </td>
                       ) : null}
-                      <td className={TD}>
-                        <button type="button" onClick={() => toggle(key)} aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} ${l.name}'s days`} className="inline-flex items-center gap-1 text-[13px] font-bold text-(--ap-violet)">
-                          {isOpen ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
-                          {att.status === "loading" && !att.data ? "…" : rows.length}
+                      <td className="pr-5 text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle();
+                          }}
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? "Hide" : "Show"} ${l.name}'s days`}
+                          className="inline-grid size-8 place-items-center rounded-full text-(--ap-muted) hover:bg-(--ap-line-2) hover:text-(--ap-ink)"
+                        >
+                          <ChevronDown className={`size-4 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
                     {isOpen ? (
-                      <tr>
-                        <td colSpan={cols} className="border-b border-(--ap-line) bg-(--ap-bg) px-6 py-3">
-                          {rows.length === 0 ? (
-                            <p className="text-[13px] text-(--ap-muted)">{att.status === "loading" ? "Loading days…" : "No attendance records for this person in this pay period."}</p>
-                          ) : (
-                            <table className="w-full max-w-[860px] border-collapse text-[13px]">
-                              <thead>
-                                <tr className="text-left text-[11.5px] font-bold tracking-[0.04em] text-(--ap-muted) uppercase">
-                                  <th className="py-1.5 pr-4">Date</th>
-                                  <th className="py-1.5 pr-4">Shift</th>
-                                  <th className="py-1.5 pr-4">Signed in</th>
-                                  <th className="py-1.5 pr-4">Signed out</th>
-                                  <th className="py-1.5 pr-4 text-right">Hours</th>
-                                  <th className="py-1.5">Status</th>
-                                </tr>
-                              </thead>
-                              <tbody>
+                      <tr className="border-b border-(--ap-line-2) bg-(--ap-tint-soft)">
+                        <td colSpan={cols} className="px-6 pt-1 pb-5">
+                          <div className="rounded-2xl border border-(--ap-line) bg-(--ap-surface) px-5 py-4">
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                              {[
+                                ["Paid for", l.days ?? "–"],
+                                ["Worked", t.worked],
+                                ["Late", t.late],
+                                ["Absent", t.absent],
+                                ["On leave", t.leave],
+                              ].map(([k, n]) => (
+                                <span key={k} className="min-w-[64px]">
+                                  <span className="block text-[11.5px] font-bold tracking-[0.05em] text-(--ap-muted) uppercase">{k}</span>
+                                  <b className="block text-[20px] leading-tight font-bold text-(--ap-ink) tabular-nums">{n}</b>
+                                </span>
+                              ))}
+                              <span className="ml-auto">{ready ? <CheckChip v={v} /> : null}</span>
+                            </div>
+                            {rows.length === 0 ? (
+                              att.status === "loading" ? null : <p className="mt-2 text-[13px] text-(--ap-muted)">No attendance records for this person in this pay period.</p>
+                            ) : (
+                              <div className="mt-4 border-t border-(--ap-line-2) pt-3 text-[13px]">
+                                <div className={`${DAY_GRID} border-b border-(--ap-line-2) pb-2 text-[11.5px] font-bold tracking-[0.05em] text-(--ap-muted) uppercase`}>
+                                  <span>Date</span>
+                                  <span>Shift</span>
+                                  <span>In</span>
+                                  <span>Out</span>
+                                  <span className="text-right">Hours</span>
+                                  <span>Status</span>
+                                </div>
                                 {rows.map((r) => {
                                   const h = hours(r.checkIn, r.checkOut);
                                   const st = STATUS[r.status];
+                                  const note = r.flags.includes("left-early") ? "left early" : r.flags.includes("no-check-out") ? "no sign-out" : "";
                                   return (
-                                    <tr key={r.id} className="border-t border-(--ap-line-2)">
-                                      <td className="py-1.5 pr-4 whitespace-nowrap text-(--ap-ink)">{dayLabel(r.date)}</td>
-                                      <td className="py-1.5 pr-4 whitespace-nowrap text-(--ap-ink-2) tabular-nums">{r.shiftStart}–{r.shiftEnd}</td>
-                                      <td className="py-1.5 pr-4 tabular-nums">{time(r.checkIn)}</td>
-                                      <td className="py-1.5 pr-4 tabular-nums">{time(r.checkOut)}</td>
-                                      <td className="py-1.5 pr-4 text-right tabular-nums">{h === null ? "–" : h.toFixed(1)}</td>
-                                      <td className={`py-1.5 font-semibold ${st.cls}`}>
+                                    <div key={r.id} className={`${DAY_GRID} border-b border-(--ap-line-2) py-2 last:border-b-0`}>
+                                      <span className="text-(--ap-ink)">{dayLabel(r.date)}</span>
+                                      <span className="text-(--ap-ink-2) tabular-nums">
+                                        {r.shiftStart}–{r.shiftEnd}
+                                      </span>
+                                      <span className="tabular-nums">{time(r.checkIn)}</span>
+                                      <span className="tabular-nums">{time(r.checkOut)}</span>
+                                      <span className="text-right tabular-nums">{h === null ? "–" : h.toFixed(1)}</span>
+                                      <span className={`font-semibold ${st.cls}`}>
                                         {st.label}
-                                        {r.flags.includes("left-early") ? <span className="ml-1.5 font-normal text-(--ap-muted)">· left early</span> : null}
-                                        {r.flags.includes("no-check-out") ? <span className="ml-1.5 font-normal text-(--ap-muted)">· no sign-out</span> : null}
-                                      </td>
-                                    </tr>
+                                        {note ? <span className="font-normal text-(--ap-muted)"> · {note}</span> : null}
+                                      </span>
+                                    </div>
                                   );
                                 })}
-                              </tbody>
-                            </table>
-                          )}
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ) : null}
@@ -179,11 +245,10 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                 { label: "Beeliv service fee", value: p.fee, strong: false },
                 { label: "Total to pay", value: p.total, strong: true },
               ].map((t) => (
-                <tr key={t.label} className="bg-(--ap-surface)">
-                  <td className={TD} />
-                  <td colSpan={4} className={`${TD} text-right ${t.strong ? "font-bold text-(--ap-ink)" : "text-(--ap-ink-2)"}`}>{t.label}</td>
-                  <td className={`${TD} text-right tabular-nums ${t.strong ? "text-[16px] font-extrabold text-(--ap-ink)" : "font-bold"}`}>{formatNaira(t.value)}</td>
-                  <td colSpan={cols - 6} className={TD} />
+                <tr key={t.label} className={t.strong ? "border-t border-(--ap-line)" : ""}>
+                  <td colSpan={3} className={`py-2.5 pr-4 pl-6 text-right ${t.strong ? "pt-3.5 pb-5 font-bold text-(--ap-ink)" : "text-(--ap-muted)"}`}>{t.label}</td>
+                  <td className={`px-4 py-2.5 text-right tabular-nums ${t.strong ? "pt-3.5 pb-5 text-[18px] font-extrabold text-(--ap-ink)" : "font-semibold text-(--ap-ink-2)"}`}>{formatNaira(t.value)}</td>
+                  <td colSpan={cols - 4} />
                 </tr>
               ))}
             </tfoot>
