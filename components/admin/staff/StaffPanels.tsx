@@ -566,7 +566,7 @@ export function WarningsPanel({ s, live = false }: { s: StaffDetail; live?: bool
                 <span className="block text-[13px] text-(--ap-muted)">
                   {formatDate(w.issuedAt)} · {w.issuedBy}
                 </span>
-                <p className="mt-1.5 text-[14px] leading-snug text-(--ap-ink-2)">{w.summary}</p>
+                <p className="mt-1.5 text-[14px] leading-snug whitespace-pre-line text-(--ap-ink-2)">{w.summary}</p>
               </li>
             ))}
           </ul>

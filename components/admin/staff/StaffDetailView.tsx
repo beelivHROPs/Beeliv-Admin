@@ -80,7 +80,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const tab: TabKey = askedTab;
   const phone = useIsPhone();
   const leave = useStaffLeaveHistory(record.id);
-  // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones left out. Preview (null): the record's own list.
+  // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones kept and marked (the file keeps its history). Preview (null): the record's own list.
   const warned = useStaffWarnings(record.id).data;
   // Live: SOPs that apply to this person and whether they've read / signed them (the SOP pages' own lists).
   const liveTraining = useLiveTraining(record.reference);
@@ -89,7 +89,8 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const liveActivity = useLiveStaffActivity(record.id);
   const base: StaffDetail = { ...record, ...(Array.isArray(liveTraining) ? { training: liveTraining } : {}), ...(Array.isArray(liveAgreements) ? { agreements: liveAgreements } : {}), ...(Array.isArray(liveActivity) ? { activity: liveActivity } : {}) };
   const s: StaffDetail = warned
-    ? { ...base, warnings: warned.filter((w) => w.status !== "withdrawn").map((w) => ({ id: w.id, title: `${w.type} · ${w.severity}`, issuedAt: w.issuedAt, issuedBy: w.issuedBy, summary: w.details })) }
+    ? { ...base, warnings: warned.map((w) => ({ id: w.id, title: `${w.type} · ${w.severity}${w.status === "withdrawn" ? " · Withdrawn" : ""}`, issuedAt: w.issuedAt, issuedBy: w.issuedBy,
+        summary: w.status === "withdrawn" ? [w.details, w.withdrawnReason ? `Withdrawn: ${w.withdrawnReason}` : "Withdrawn"].filter(Boolean).join("\n") : w.details })) }
     : base;
   const [openKey, setOpenKey] = useState<TabKey | null>(null);
   const sectionsRef = useRef<HTMLDivElement>(null);
