@@ -16,7 +16,7 @@ import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { playAdminSound } from "@/lib/admin/sound";
 import { useEffect, useState } from "react";
-import { ANY, EMPTY_CARD, ListCard, ListToolbar, useBatch } from "@/components/admin/listKit";
+import { EMPTY_CARD, ListCard, ListToolbar, useBatch } from "@/components/admin/listKit";
 import { Restricted } from "@/components/admin/offers/parts";
 import { CancelButton, FIELD_LABEL, PrimaryButton, ReasonSheet, SheetFrame } from "@/components/admin/offers/Sheet";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
@@ -28,6 +28,15 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { invitationTiming } from "@/lib/admin/team-access/invitation-presentation";
 import { emailTypoSuggestion, emailsMatch } from "@/lib/admin/team-access/email-check";
 import { AccessLinkSheet } from "./AccessLinkSheet";
+import { FilterTabs } from "@/components/applicant/FilterTabs";
+
+/** Type filter as visible tabs (lead 2026-12-13): Admin = Beeliv team (internal), Client users, Staff. */
+const TYPE_TABS: { key: InvitationKind | "all"; label: string }[] = [
+  { key: "all", label: "All types" },
+  { key: "internal", label: "Admin" },
+  { key: "client", label: "Client" },
+  { key: "staff", label: "Staff" },
+];
 import { InvitationDetailsSheet } from "./InvitationDetailsSheet";
 import { getInvitationDetails, createAccessLink, replaceInvitation, resendInvitation, revokeInvitation, sendInvitation, updateInvitationEmail, useInvitations } from "@/lib/admin/team-access/hooks";
 import type { AccessLink, Invitation, InvitationKind, InvitationStatus, TeamCapabilities } from "@/lib/admin/team-access/types";
@@ -321,7 +330,14 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
         tab={status}
         onTab={(k: InvitationStatus | "all") => setStatus(k)}
         search={{ value: search, onChange: setSearch, label: "Search invitations", placeholder: "Search name, email or role" }}
-        filters={[{ key: "kind", label: "Invitation type", value: kind || ANY, onChange: (v) => setKind(v === ANY ? "" : (v as InvitationKind)), options: [{ value: ANY, label: "All types" }, ...(Object.keys(KIND_LABEL) as InvitationKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))] }]}
+        before={
+          <FilterTabs
+            label="Invitations by type"
+            options={TYPE_TABS.map((t) => ({ key: t.key, label: t.label }))}
+            value={kind || "all"}
+            onChange={(k: InvitationKind | "all") => setKind(k === "all" ? "" : k)}
+          />
+        }
         sort={null}
       />
       <div className={`@container transition-opacity ${live.status === "loading" ? "bv-refreshing" : ""}`}>
