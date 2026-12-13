@@ -7,16 +7,48 @@
  *   - `onDelete` omitted  = no delete control (apps where deleting is not allowed).
  *   - loading and error states are the app's call: render NotificationSkeleton / NotificationError.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check } from "@/components/applicant/icons";
 import type { SharedNotification } from "@/lib/notifications/types";
 import { NotificationCard } from "./NotificationCard";
 import { NotificationEmpty } from "./NotificationStates";
 import { defaultActionLabel, isToday } from "./meta";
+import { NotificationDesk } from "./NotificationDesk";
 
 const STEP = 20;
 
-export function NotificationList({
+/**
+ * From 1000px the page is the prototype desktop layout (NotificationDesk: title row, one grouped card,
+ * Alert settings on the right). Below that, the card list (phone pass later). The app hides its own
+ * page title from 1000px because the desktop layout carries it.
+ */
+export function NotificationList(props: Parameters<typeof CardList>[0] & { aside?: ReactNode }) {
+  const { aside, ...rest } = props;
+  return (
+    <>
+      <div className="min-[1000px]:hidden">
+        <CardList {...rest} />
+      </div>
+      <div className="max-[999px]:hidden">
+        <NotificationDesk
+          items={rest.items}
+          onOpen={rest.onOpen}
+          onDelete={rest.onDelete}
+          onMarkAllRead={rest.onMarkAllRead}
+          actionLabelFor={rest.actionLabelFor}
+          timeLabelFor={rest.timeLabelFor}
+          emptyText={rest.emptyText}
+          aside={aside}
+          hasMore={rest.hasMore}
+          loadingMore={rest.loadingMore}
+          onLoadMore={rest.onLoadMore}
+        />
+      </div>
+    </>
+  );
+}
+
+function CardList({
   items,
   onOpen,
   onDelete,

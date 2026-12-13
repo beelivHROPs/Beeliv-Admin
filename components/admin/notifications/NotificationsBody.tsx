@@ -14,6 +14,21 @@ import { useNotifications } from "@/lib/admin/hooks";
 import { fromAdmin } from "@/lib/notifications/adapters";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { useLiveNotifications } from "@/lib/notifications/live";
+import { AlertSettingsCard } from "@/components/shared/notifications/NotificationDesk";
+import { setSoundPrefs, useSoundPrefs } from "@/lib/admin/sound";
+
+/** Prototype DK_N_hr / DK_N_ops right column: only real, saved settings (Sound is this device's sound switch). */
+function AdminAlerts() {
+  const sound = useSoundPrefs();
+  return (
+    <AlertSettingsCard
+      rows={[{ key: "sound", label: "Sound", on: sound.on, onChange: (on) => setSoundPrefs({ on }) }]}
+      note="Important updates always reach you. Choose the rest in Settings."
+      settingsHref="/admin/settings#s-notif"
+      settingsLabel="All notification settings"
+    />
+  );
+}
 
 export function NotificationsBody() {
   return useAuthLive() ? <LiveNotificationsBody /> : <SampleNotificationsBody />;
@@ -24,7 +39,7 @@ function LiveNotificationsBody() {
   const live = useLiveNotifications("admin");
   return (
     <div>
-      <div className="w-full">
+      <div className={live.status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
         <PageHeading title="Notifications" />
       </div>
       {live.status === "loading" ? (
@@ -39,6 +54,7 @@ function LiveNotificationsBody() {
         <NotificationList
           wide
           tiles
+          aside={<AdminAlerts />}
           items={live.items}
           emptyText="New notifications will appear here as things happen."
           onOpen={(n) => {
@@ -74,7 +90,7 @@ function SampleNotificationsBody() {
 
   return (
     <div>
-      <div className="w-full">
+      <div className={status === "ready" ? "w-full min-[1000px]:hidden" : "w-full"}>
         <PageHeading title="Notifications" />
       </div>
       {status === "loading" ? (
@@ -89,6 +105,7 @@ function SampleNotificationsBody() {
         <NotificationList
           wide
           tiles
+          aside={<AdminAlerts />}
           items={items}
           emptyText="New notifications will appear here as things happen."
           onOpen={(n) => setSeen((s) => new Set(s).add(n.id))}
