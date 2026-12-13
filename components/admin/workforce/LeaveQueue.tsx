@@ -22,7 +22,12 @@ import { Check, DoorOpen, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
 import { rowOpenClick, rowOpenKey } from "@/components/admin/RowClick";
-import { approveLeave, declineLeave, useLeave } from "@/lib/admin/workforce/hooks";
+import { approveLeave, declineLeave, useLeave, useTimeOff } from "@/lib/admin/workforce/hooks";
+import Link from "next/link";
+import { ChevronRight } from "@/components/applicant/icons";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { addDays, todayISO } from "@/lib/client/format";
+import { useIsPhone } from "@/components/applicant/motion";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import type { LeavePage, LeaveQuery, LeaveRow, LeaveTab } from "@/lib/admin/workforce/types";
 import { ANY, Fact, HistoryList, LeaveStatusChip, NoteSheet, scopeFilterDefs, SHEET_BTN, Sheet, StaffCell, TH, DT, leaveRange, stamp, useSearchCommit, withAny } from "./parts";
@@ -53,6 +58,7 @@ export function LeaveQueue() {
   const [declining, setDeclining] = useState<LeaveRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"requests" | "off">("requests");
+  const phone = useIsPhone();
 
   const patch = (p: Partial<LeaveQuery>) => setQuery((q) => ({ ...q, ...p, pageSize: SHOW_MORE_STEP }));
   const search = useSearchCommit((v) => patch({ search: v }));
@@ -129,16 +135,32 @@ export function LeaveQueue() {
   }
 
   const refreshing = live.status === "loading";
+  const viewBtn = (k: "requests" | "off", label: string) => (
+    <button type="button" aria-pressed={view === k} onClick={() => setView(k)} className={view === k ? "ap-btn ap-btn-p ap-btn-sm h-10 px-4 text-[14px] font-semibold text-white!" : "ad-bbtn"}>
+      {label}
+    </button>
+  );
 
   return (
     <div>
-      <PageHeading title="Leave" />
+      {/* DK_ALeave board: Requests / Who's off / Calendar sit at the top right on desktop. */}
+      <PageHeading
+        title="Leave"
+        right={
+          <div className="hidden items-center gap-2 min-[768px]:flex">
+            {viewBtn("requests", "Requests")}
+            {viewBtn("off", "Who\u2019s off")}
+            <Link href="/admin/calendar" className="ad-bbtn">Calendar</Link>
+          </div>
+        }
+      />
       <ScopeNote />
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+      {view === "requests" ? <LeaveStats pending={page.tabCounts.pending} approved={page.tabCounts.approved} onSeeAll={() => setView("off")} /> : null}
 
       <FilterTabs
         label="Leave view"
-        className={view === "requests" ? "mb-4 max-[767px]:hidden" : "mb-4"}
+        className={view === "requests" ? "mb-4 max-[767px]:hidden min-[768px]:hidden" : "mb-4 min-[768px]:hidden"}
         options={[
           { key: "requests", label: "Requests" },
           { key: "off", label: "Who's off" },
@@ -161,8 +183,9 @@ export function LeaveQueue() {
       <ListToolbar
         tabsLabel="Filter leave requests by status"
         tabs={[
-          { key: "approved", label: "Approved", count: page.tabCounts.approved },
+          ...(phone ? [{ key: "approved" as const, label: "Approved", count: page.tabCounts.approved }] : []),
           { key: "pending", label: "Pending", count: page.tabCounts.pending },
+          ...(phone ? [] : [{ key: "approved" as const, label: "Approved", count: page.tabCounts.approved }]),
           { key: "declined", label: "Declined", count: page.tabCounts.declined },
           { key: "cancelled", label: "Cancelled", count: page.tabCounts.cancelled },
         ]}
@@ -235,6 +258,53 @@ export function LeaveQueue() {
   );
 }
 
+/**
+ * Desktop stat row (DK_ALeave board): who is off today (approved leave, real data), then the counts.
+ * Left out: "Oldest asked n days ago" and "this month / starting this week" (not in the data).
+ */
+function LeaveStats({ pending, approved, onSeeAll }: { pending: number; approved: number; onSeeAll: () => void }) {
+  const today = todayISO();
+  const off = useTimeOff({ from: today, to: today, search: "" });
+  const people = (off.data?.entries ?? []).filter((e) => e.startDate <= today && e.endDate >= today);
+  const back = (end: string) => new Date(`${addDays(end, 1)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const cap = "text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase";
+  return (
+    <div className="mb-5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 min-[768px]:grid">
+      <section className="ap-card rounded-[18px] px-6 py-5" aria-label="Off today">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[16px] font-bold text-(--ap-ink)">Off today · {people.length}</h2>
+          <button type="button" onClick={onSeeAll} className="inline-flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+            See all <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {people.length === 0 ? (
+          <p className="mt-3 text-[14px] text-(--ap-muted)">{off.data ? "Nobody is on approved leave today." : "Loading…"}</p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+            {people.slice(0, 3).map((e) => (
+              <li key={e.id} className="flex min-w-0 items-center gap-2.5">
+                <AdminAvatar name={e.staff.name} photoUrl={e.staff.photoUrl} personId={e.staff.id} size={40} />
+                <span className="min-w-0 leading-tight">
+                  <b className="block truncate text-[14.5px] text-(--ap-ink)">{e.staff.name}</b>
+                  <span className="block truncate text-[13px] text-(--ap-muted)">{e.type.replace(/ leave$/i, "")} · back {back(e.endDate)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="ap-card rounded-[18px] px-6 py-5">
+        <p className={cap}>Waiting for you</p>
+        <p className="mt-1.5 text-[28px] leading-none font-bold text-(--ap-ink) tabular-nums">{pending}</p>
+      </section>
+      <section className="ap-card rounded-[18px] px-6 py-5">
+        <p className={cap}>Approved</p>
+        <p className="mt-1.5 text-[28px] leading-none font-bold text-(--ap-ink) tabular-nums">{approved}</p>
+      </section>
+    </div>
+  );
+}
+
 function InCard(p: Parameters<typeof EmptyCard>[0]) {
   return (
     <div className="py-6">
@@ -279,7 +349,7 @@ function Table({ rows, onReview }: { rows: LeaveRow[]; onReview: (id: string) =>
       <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
         <span role="columnheader">Staff</span>
         <span role="columnheader">Request</span>
-        <span role="columnheader">Status</span>
+        <span role="columnheader">{rows.every((r) => r.status === "pending") ? "Detail" : "Status"}</span>
         <span role="columnheader" className="sr-only">
           Actions
         </span>
@@ -296,8 +366,15 @@ function Table({ rows, onReview }: { rows: LeaveRow[]; onReview: (id: string) =>
             </span>
           </div>
           <div role="cell" className="min-w-0">
-            <LeaveStatusChip status={r.status} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{r.decidedBy ? `By ${r.decidedBy}` : <Balance r={r} />}</span>
+            {r.status === "pending" ? (
+              // Board: a waiting request shows what helps the decision (attachment or balance), not a Pending chip.
+              <span className="block truncate text-[13px] text-(--ap-muted)">{r.attachmentName ? `${r.attachmentName} attached` : <Balance r={r} />}</span>
+            ) : (
+              <>
+                <LeaveStatusChip status={r.status} />
+                <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{r.decidedBy ? `By ${r.decidedBy}` : <Balance r={r} />}</span>
+              </>
+            )}
           </div>
           <div role="cell" className="text-right">
             {r.status === "pending" ? (

@@ -15,12 +15,14 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { ChevronRight, FileText } from "@/components/applicant/icons";
+import { ArrowRight, FileText } from "@/components/applicant/icons";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { useIsPhone } from "@/components/applicant/motion";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ScopeGate, ScopeNote } from "@/components/admin/ScopeNote";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { Initials } from "@/components/admin/overview/Sections";
-import { BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, ListSkeleton, TABLE_CARD, TH, useBatch, ListCard, ListToolbar, NoResults, type FilterDef } from "@/components/admin/listKit";
+import { CARD_ITEM, CARD_LIST, EMPTY_CARD, ListSkeleton, useBatch, ListCard, ListToolbar, NoResults, type FilterDef } from "@/components/admin/listKit";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { formatDateTime } from "@/lib/admin/sort";
 import { useDocumentQueue } from "@/lib/admin/documentation/hooks";
@@ -47,6 +49,7 @@ const EMPTY_BY_TAB: Record<DocumentTab, { title: string; description: string }> 
 
 export function DocumentationQueue() {
   const params = useSearchParams();
+  const phone = useIsPhone();
   const [filters, setQuery] = useState<Omit<DocumentQuery, "pageSize">>({
     search: "",
     tab: tabFromParam(params.get("status")),
@@ -128,19 +131,20 @@ export function DocumentationQueue() {
   return (
     <div>
       {heading}
+      <DocStats counts={page.tabCounts} />
 
       <ListCard flat title="Documents" summary={`${page.total} ${page.total === 1 ? "document" : "documents"}${filtered ? " match your filters" : " in this tab"}`}>
       <ListToolbar
         tabsLabel="Filter documents by status"
         tabs={[
-          { key: "needs-review", label: "Needs review", count: page.tabCounts["needs-review"] },
+          { key: "needs-review", label: phone ? "Needs review" : "To review", count: page.tabCounts["needs-review"] },
           { key: "missing", label: "Missing", count: page.tabCounts.missing },
-          { key: "resubmission", label: "Resubmission required", count: page.tabCounts.resubmission },
+          { key: "resubmission", label: phone ? "Resubmission required" : "Re-upload", count: page.tabCounts.resubmission },
           { key: "verified", label: "Verified", count: page.tabCounts.verified },
         ]}
         tab={query.tab}
         onTab={(k: DocumentTab) => patch({ tab: k })}
-        search={{ value: searchText, onChange: onSearch, label: "Search documents", placeholder: "Search person, reference or document" }}
+        search={{ value: searchText, onChange: onSearch, label: "Search documents", placeholder: phone ? "Search person, reference or document" : "Search person or document" }}
         groups={[
           { key: "type", title: "Document type", filters: [filterDefs[0]] },
           { key: "context", title: "Vacancy or staff", filters: [filterDefs[1]] },
@@ -170,7 +174,7 @@ export function DocumentationQueue() {
           </div>
         ) : (
           <>
-            <QueueTable rows={page.rows} />
+            <PersonCards rows={page.rows} />
             <QueueCards rows={page.rows} />
           </>
         )}
@@ -182,55 +186,88 @@ export function DocumentationQueue() {
   );
 }
 
-/* ---------- table (wide containers) ---------- */
+/* ---------- desktop: one card per person (DK_XDocumentation board) ---------- */
 
-const COLS = "grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_24px]";
-
-function QueueTable({ rows }: { rows: DocumentRow[] }) {
+/** Board stat cards. Only real counts: "Across n people", "Reminders sent" and "Ready to start" are not in the data. */
+function DocStats({ counts }: { counts: Record<DocumentTab, number> }) {
+  const cards: [string, number][] = [
+    ["To review", counts["needs-review"]],
+    ["Missing", counts.missing],
+    ["Re-upload asked", counts.resubmission],
+    ["Verified", counts.verified],
+  ];
   return (
-    <div role="table" aria-label="Documents" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[720px]:block`}>
-      <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW} ${TH}`}>
-        <span role="columnheader">Person</span>
-        <span role="columnheader">Document</span>
-        <span role="columnheader">Status</span>
-        <span role="columnheader">Required action</span>
-        <span role="columnheader" className="sr-only">
-          Open
-        </span>
-      </div>
-      {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
-          <div role="cell" className="flex min-w-0 items-center gap-2.5">
-            <Initials name={r.owner.name} size="size-10" />
-            <div className="min-w-0 leading-tight">
-              <Link href={documentHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
-                {r.owner.name}
-              </Link>
-              <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.context}>
-                {r.context}
-              </span>
-            </div>
-          </div>
-          <div role="cell" className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] font-semibold text-(--ap-ink-2)" title={r.docType}>
-              {r.docType}
-            </span>
-            <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.stage === "application" ? "Application" : "Pre-employment"}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)">{r.uploadedAt ? `Uploaded ${formatDateTime(r.uploadedAt)}` : "Not uploaded"}</span>
-          </div>
-          <div role="cell" className="min-w-0">
-            <DocStatusChip status={r.status} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)">{r.reviewer ?? "Unassigned"}</span>
-          </div>
-          <span role="cell" className="min-w-0 truncate text-[13px] text-(--ap-ink-2)" title={r.requiredAction}>
-            {r.requiredAction}
-          </span>
-          <span role="cell" className="text-(--ap-faint)">
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </span>
+    <div className="mb-5 hidden grid-cols-4 gap-4 min-[768px]:grid">
+      {cards.map(([label, n]) => (
+        <div key={label} className="ap-card rounded-[18px] px-6 py-5">
+          <p className="text-[12px] font-bold tracking-[0.08em] text-(--ap-muted) uppercase">{label}</p>
+          <p className="mt-1.5 text-[28px] leading-none font-bold text-(--ap-ink) tabular-nums">{n}</p>
         </div>
       ))}
     </div>
+  );
+}
+
+/** Board document chips: a mark instead of the status dot. Same tone tokens as StatusChip. */
+const WARN = "bg-(--ap-warn-bg) text-(--ap-warn)";
+const MARK: Record<DocumentRow["status"], [string, string]> = {
+  "needs-review": ["!", WARN],
+  resubmitted: ["!", WARN],
+  "resubmission-required": ["×", "bg-(--ap-rose-bg) text-(--ap-rose)"],
+  missing: ["–", "bg-(--ap-mute-bg,var(--ap-line-2)) text-(--ap-mute,var(--ap-muted))"],
+  verified: ["✓", "bg-(--ap-ok-bg) text-(--ap-ok)"],
+};
+const toReview = (r: DocumentRow) => r.status === "needs-review" || r.status === "resubmitted";
+
+/** Groups the loaded rows by person, keeping the queue's order. */
+function byPerson(rows: DocumentRow[]): { key: string; docs: DocumentRow[] }[] {
+  const map = new Map<string, DocumentRow[]>();
+  for (const r of rows) {
+    const key = `${r.owner.kind}:${r.owner.id}`;
+    map.set(key, [...(map.get(key) ?? []), r]);
+  }
+  return [...map.entries()].map(([key, docs]) => ({ key, docs }));
+}
+
+function PersonCards({ rows }: { rows: DocumentRow[] }) {
+  return (
+    <ul aria-label="Documents by person" className="ad-dtable m-0 hidden list-none flex-col gap-4 p-0 @min-[720px]:flex">
+      {byPerson(rows).map(({ key, docs }) => {
+        const first = docs[0];
+        const pending = docs.filter(toReview);
+        const target = pending[0] ?? first;
+        return (
+          <li key={key} className={`ad-clickrow grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] items-center gap-x-6 rounded-[18px] border border-(--ap-line) bg-(--ap-surface) px-6 py-5 hover:bg-(--ap-tint-soft)`}>
+            <div className="flex min-w-0 items-center gap-3.5">
+              <AdminAvatar name={first.owner.name} personId={first.owner.kind === "staff" ? first.owner.id : null} placementId={first.owner.kind === "applicant" ? first.owner.id : null} size={46} />
+              <div className="min-w-0 leading-tight">
+                <Link href={documentHref(target.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
+                  {first.owner.name}
+                </Link>
+                <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={first.context}>
+                  {first.context.replace(", ", " · ")}
+                </span>
+                <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)">{first.owner.kind === "staff" ? "Staff" : "Applicant"}</span>
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-wrap gap-2" data-no-row>
+              {docs.map((d) => (
+                <Link key={d.id} href={documentHref(d.id)} title={`${d.docType}: ${d.requiredAction}`} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold whitespace-nowrap hover:opacity-85 ${MARK[d.status][1]}`}>
+                  <span aria-hidden="true">{MARK[d.status][0]}</span>
+                  {d.docType}
+                </Link>
+              ))}
+            </div>
+            <Link href={documentHref(target.id)} data-no-row className="ap-btn ap-btn-p ap-btn-sm h-12 gap-2 pr-1.5 pl-5 text-[15px] font-semibold whitespace-nowrap text-white!">
+              {pending.length ? `Review ${pending.length}` : "Open"}
+              <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-white/15">
+                <ArrowRight className="size-4" />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

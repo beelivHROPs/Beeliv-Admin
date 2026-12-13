@@ -25,7 +25,8 @@ export type ClientDecision = "awaiting" | "interested" | "interview-requested" |
  */
 export type SubmissionStatus = "ready" | "submitted" | "withdrawn" | "returned";
 
-export type ReviewTab = "ready" | "awaiting" | "feedback" | "closed";
+/** `all` is the desktop board's first pill (every submission, any stage). */
+export type ReviewTab = "all" | "ready" | "awaiting" | "feedback" | "closed";
 
 export interface ClientReviewRow {
   /** Internal submission id (route key). */
@@ -159,5 +160,8 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   returned: "Returned to shortlist",
 };
 
-export const TAB_LABEL: Record<ReviewTab, string> = { ready: "Ready to submit", awaiting: "Awaiting client", feedback: "Feedback received", closed: "Closed" };
+export const TAB_LABEL: Record<ReviewTab, string> = { all: "All", ready: "Ready to submit", awaiting: "Awaiting client", feedback: "Feedback received", closed: "Closed" };
 export const TAB_ORDER: ReviewTab[] = ["ready", "awaiting", "feedback", "closed"];
+/** Desktop pills and labels (DK_XClientReview board). Closed submissions stay under All. */
+export const DESK_TAB_ORDER: ReviewTab[] = ["all", "ready", "awaiting", "feedback"];
+export const DESK_TAB_LABEL: Partial<Record<ReviewTab, string>> = { ready: "Ready to send", awaiting: "With client", feedback: "Decided" };

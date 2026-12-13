@@ -27,7 +27,7 @@ import { setAccountState, updateAccess, useAccessList, useTeamFacets, type Acces
 import type { AccessPatch, AccessRow, AccountStatus, StateAction, TeamCapabilities } from "@/lib/admin/team-access/types";
 import { AccessSheet, HistorySheet } from "./AccessSheets";
 import { PersonDetailsSheet } from "./PersonDetailsSheet";
-import { ACCOUNT_LABEL, ACCOUNT_ORDER, INVITATIONS_HREF, lastActiveText, statusLabel, statusTone } from "./meta";
+import { ACCOUNT_LABEL, ACCOUNT_ORDER, INVITATIONS_HREF, lastActiveText, lastSeenShort, statusLabel, statusTone } from "./meta";
 import { Restricted } from "@/components/admin/offers/parts";
 import { explainCaught } from "@/lib/shared/error-messages";
 
@@ -225,12 +225,12 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                 <span role="columnheader" className={TH}>{copy.roleHead}</span>
                 <span role="columnheader" className={TH}>{copy.scopeHead}</span>
                 <span role="columnheader" className={TH}>Status</span>
-                <span role="columnheader" className={TH}>Last active</span>
+                <span role="columnheader" className={TH}>{list === "internal" ? "Last seen" : "Last active"}</span>
                 <span role="columnheader" className="sr-only">Actions</span>
               </div>
               {shown.map((r) => (
                 <div key={r.id} role="row" onClick={rowOpenClick(() => setDetailsFor(r.id))} className={`grid ${COLS} cursor-pointer items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
-                  <div role="cell" className="min-w-0"><Who r={r} onOpen={() => setDetailsFor(r.id)} /></div>
+                  <div role="cell" className="min-w-0"><Who r={r} compact={list === "internal"} onOpen={() => setDetailsFor(r.id)} /></div>
                   <div role="cell" className="min-w-0">
                     <span className="ad-rolepill" title={r.roleLabel}><span>{r.roleLabel}</span></span>
                   </div>
@@ -241,7 +241,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
                     <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
                   </div>
                   <div role="cell" className="min-w-0">
-                    <span className="block truncate text-[13.5px] text-(--ap-muted)" title={lastActiveText(r)}>{lastActiveText(r)}</span>
+                    <span className="block truncate text-[13.5px] text-(--ap-muted)" title={lastActiveText(r)}>{lastSeenShort(r)}</span>
                   </div>
                   <div role="cell">{menuFor(r)}</div>
                 </div>
@@ -291,7 +291,8 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
 }
 
 /** The name is a real button (keyboard: Tab to it, Enter/Space opens Person details); the rest of the row opens it on click. */
-function Who({ r, onOpen }: { r: AccessRow; onOpen: () => void }) {
+/** `compact` (desktop table, DK_XTeam board): the name only; title and email stay in Person details and on phones. */
+function Who({ r, onOpen, compact }: { r: AccessRow; onOpen: () => void; compact?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.personId ?? r.id} staffReference={r.reference} size={40} />
@@ -299,8 +300,8 @@ function Who({ r, onOpen }: { r: AccessRow; onOpen: () => void }) {
         <button type="button" onClick={onOpen} aria-label={`Open details for ${r.name}`} className="block max-w-full truncate rounded text-left text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
           {r.name}
         </button>
-        {r.jobTitle ? <span className="mt-0.5 block truncate text-[13px] font-semibold text-(--ap-ink-2)" title={r.jobTitle}>{r.jobTitle}</span> : null}
-        <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.email}>{r.email}</span>
+        {compact ? null : r.jobTitle ? <span className="mt-0.5 block truncate text-[13px] font-semibold text-(--ap-ink-2)" title={r.jobTitle}>{r.jobTitle}</span> : null}
+        {compact ? null : <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.email}>{r.email}</span>}
       </div>
     </div>
   );

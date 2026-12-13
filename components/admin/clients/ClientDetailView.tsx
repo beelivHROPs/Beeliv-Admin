@@ -14,6 +14,7 @@ import { Can } from "@/components/admin/Can";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
+import { useIsPhone } from "@/components/applicant/motion";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
 import { ClientAdminMenu } from "@/components/admin/org-records/OrgActions";
 import { Disc } from "@/components/admin/overview/Disc";
@@ -81,6 +82,9 @@ function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; set
 
 function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
   const router = useRouter();
+  const phone = useIsPhone();
+  // Desktop board (DK_XClientDetail) calls vacancies "Jobs"; phones keep their labels.
+  const tabs = phone ? [...TABS] : TABS.map((t) => (t.key === "vacancies" ? { ...t, label: "Jobs" } : t));
   const panel = {
     overview: <Overview c={c} go={setTab} />,
     outlets: <Outlets c={c} />,
@@ -149,14 +153,14 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
             <ClientAdminMenu client={c} />
             <Can cap="vacancy.create">
               <Link href={createVacancyForHref(c.id)} className={DK_PRIMARY}>
-                <PrimaryInner label="Create vacancy" icon={Plus} />
+                <PrimaryInner label="New job" icon={Plus} />
               </Link>
             </Can>
           </>
         }
       />
       <PhoneMore title="More details">
-        <PageTabs line label="Client sections" tabs={[...TABS]} value={tab} onChange={setTab} idBase={tabId} />
+        <PageTabs line label="Client sections" tabs={tabs} value={tab} onChange={setTab} idBase={tabId} />
         <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`}>
           {panel}
         </div>
@@ -176,9 +180,9 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
     <div className="@container flex flex-col gap-4 min-[768px]:gap-[22px]">
       {/* Desktop (approved DETAIL board): the numbers as stat cards, then outlets and contacts side by side. */}
       <div className="dk-stats max-[767px]:hidden">
-        <StatCard label="Outlets" value={c.outletsCount} onClick={() => go("outlets")} aria={`${c.outletsCount} outlets. Open outlets`} />
+        {/* Board order. Attendance and Payroll cards are left out: this record has no attendance rate or payroll figure. */}
         <StatCard label="Active staff" value={c.activeStaff} onClick={() => go("staff")} aria={`${c.activeStaff} active staff. Open staff`} />
-        <StatCard label="Open vacancies" value={c.openVacancies} href={clientVacanciesHref(c.id)} aria={`${c.openVacancies} open vacancies. Open the list`} />
+        <StatCard label="Open jobs" value={c.openVacancies} href={clientVacanciesHref(c.id)} aria={`${c.openVacancies} open jobs. Open the list`} />
       </div>
       <div className="grid grid-cols-1 gap-[22px] max-[767px]:hidden min-[1100px]:grid-cols-2 min-[1100px]:items-start">
         <RailCard
@@ -193,7 +197,7 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
             <p className="dk-row dk-sub">No outlets yet.</p>
           ) : (
             c.outlets.slice(0, 4).map((o) => (
-              <RailRow key={o.id} icon={MapPin} title={o.name} sub={`${o.activeStaff} staff · ${o.openVacancies} open ${o.openVacancies === 1 ? "vacancy" : "vacancies"}`} href={outletHref(c.id, o.id)} />
+              <RailRow key={o.id} icon={MapPin} title={o.name} sub={`${o.activeStaff} staff · ${o.openVacancies} open ${o.openVacancies === 1 ? "job" : "jobs"}`} href={outletHref(c.id, o.id)} />
             ))
           )}
         </RailCard>
@@ -229,6 +233,8 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
           );
         })}
       </div>
+      {/* Desktop: the header line already carries type, city, since and reference (board); phones keep the facts. */}
+      <div className="min-[768px]:hidden">
       <Card title="Business details">
         <Facts
           items={[
@@ -243,6 +249,7 @@ function Overview({ c, go }: { c: ClientDetail; go: (k: TabKey) => void }) {
           ]}
         />
       </Card>
+      </div>
       {c.onboarding ? (
         <Card title="Onboarding" right={<span className="text-[13px] text-(--ap-muted)">{done} of {c.onboarding.length} done</span>}>
           <ul className="flex flex-col gap-2">
