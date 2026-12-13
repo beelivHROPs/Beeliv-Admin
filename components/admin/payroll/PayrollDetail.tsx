@@ -7,7 +7,7 @@
  * the staff table with bank accounts, then the period facts and history on the right. Phones get a simple stacked
  * version (PhoneDetail pieces), since the panel's link is desktop only.
  * Read-only: status changes, edits and reminders stay in the Payroll panel ("Manage in Payroll").
- * Bank account numbers are masked by default (PayrollBankCell). Live has no staff bank source yet, so live says so
+ * Bank account numbers show in full to Admin (lead 2026-12-13; only NIN is sensitive). Live has no staff bank source yet, so live says so
  * and never shows sample values.
  */
 import Link from "next/link";
@@ -18,7 +18,7 @@ import { PhoneDetailHead, PhoneFacts } from "@/components/admin/PhoneDetail";
 import { EmptyCard, DetailSkeleton } from "@/components/admin/workforce/states";
 import { Wallet } from "@/components/client/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
-import { getPayrollPeriod, payrollBankDetails, payrollBankRevealAvailable, usePayrollLoad } from "@/lib/admin/payroll/live";
+import { getPayrollPeriod, payrollBankDetails, usePayrollLoad } from "@/lib/admin/payroll/live";
 import { bucketOf, formatNaira, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { dueLine, HISTORY_LABEL, longDay, PayrollChip, shortAt, stampAt } from "./parts";
 import { PayrollBankCell } from "./PayrollBankCell";
@@ -30,7 +30,7 @@ const STEPS = ["Draft", "Sent to client", "Payment reported", "Paid"] as const;
 const stepOf = (p: PayrollPeriod): number => (p.status === "draft" ? 0 : p.status === "due" ? 1 : p.status === "reported" ? 2 : STEPS.length);
 
 const days = (n: number | null) => (n === null ? "Not set" : `${n} ${n === 1 ? "day" : "days"}`);
-const BANK_MISSING = "Bank details are not available here yet. They will show once staff bank accounts are connected to payroll, with account numbers masked.";
+const BANK_MISSING = "Bank details are not available here yet. They will show once staff bank accounts are connected to payroll.";
 
 export function PayrollDetail({ id }: { id: string }) {
   const live = usePayrollLoad(() => getPayrollPeriod(id), `payroll-detail:${id}`);
@@ -51,9 +51,7 @@ export function PayrollDetail({ id }: { id: string }) {
   }
 
   const p = period;
-  const href = payrollDetailHref(p.id);
   const manageHref = `${PAYROLL_HREF}?open=${encodeURIComponent(p.id)}`;
-  const revealable = payrollBankRevealAvailable();
   // null while loading, "none" when there is no bank source (live) or it failed.
   const banks: Map<string, PayrollBankDetail> | "none" | null = bank.status === "ready" ? (bank.data ?? "none") : bank.status === "loading" ? null : "none";
   const where = p.outletName ?? "All outlets";
@@ -152,7 +150,7 @@ export function PayrollDetail({ id }: { id: string }) {
                                 <td className="py-3 pr-3 pl-4 text-(--ap-ink-2)">{b.bankName}</td>
                                 <td className="py-3 pr-3 text-(--ap-ink-2)">{b.accountName}</td>
                                 <td className="py-3">
-                                  <PayrollBankCell name={l.name} last4={b.accountLast4} revealable={revealable} href={href} />
+                                  <PayrollBankCell accountNumber={b.accountNumber} />
                                 </td>
                               </>
                             ) : (
@@ -179,7 +177,6 @@ export function PayrollDetail({ id }: { id: string }) {
                   <dd className="text-[16px] tabular-nums">{formatNaira(p.total)}</dd>
                 </div>
               </dl>
-              {banks instanceof Map ? <p className="mt-3 text-[13px] text-(--ap-muted)">Account numbers are masked. Revealing one needs a reason and is recorded in Activity.</p> : null}
             </section>
           }
           rail={
@@ -216,7 +213,7 @@ export function PayrollDetail({ id }: { id: string }) {
         />
       </div>
 
-      {/* Phones: the staff list, one card per person (masked account number). */}
+      {/* Phones: the staff list, one card per person (with account number). */}
       <section aria-label="Staff on this pay period" className="flex flex-col gap-3 min-[768px]:hidden">
         <h2 className="text-[17px] font-extrabold text-(--ap-ink)">Staff ({p.lines.length})</h2>
         {banks === "none" ? <p className="rounded-xl bg-(--ap-tint-soft) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">{BANK_MISSING}</p> : null}
@@ -236,7 +233,7 @@ export function PayrollDetail({ id }: { id: string }) {
                 <div className="mt-3 border-t border-(--ap-line-2) pt-3 text-[13.5px] text-(--ap-ink-2)">
                   <span className="block">{b.bankName} · {b.accountName}</span>
                   <span className="mt-1 block">
-                    <PayrollBankCell name={l.name} last4={b.accountLast4} revealable={revealable} href={href} />
+                    <PayrollBankCell accountNumber={b.accountNumber} />
                   </span>
                 </div>
               ) : null}

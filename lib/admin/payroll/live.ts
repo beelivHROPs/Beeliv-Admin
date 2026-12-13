@@ -155,11 +155,9 @@ export async function getPayrollPeriod(id: string): Promise<{ period: PayrollPer
   return period ? { period, canManage: list.canManage, canRemind: list.canRemind } : null;
 }
 
-/** Whether the bank-account Reveal (reason + audit record) is available: prototype only, until a server reveal exists. */
-export const payrollBankRevealAvailable = (): boolean => sample();
 
 /**
- * Bank accounts (bank, account name, last digits only) of the staff on a pay period. Live: docs/contracts/payroll.sql
+ * Bank accounts (bank, account name, account number) of the staff on a pay period. Live: docs/contracts/payroll.sql
  * has NO staff bank fields and no reveal/audit action, so live returns null and the page says the details are not
  * available. It NEVER falls back to sample data. Prototype: fictional sample accounts from ./mock.ts.
  */

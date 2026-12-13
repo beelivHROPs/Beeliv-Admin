@@ -102,14 +102,15 @@ export interface PersonPayrollRow {
 }
 /**
  * A staff member's bank account as the payroll detail page shows it: bank, account name and ONLY the last digits of the
- * account number. The full number is never part of this shape (masked by default; see PayrollBankCell).
+ * account number. Shown in full to Admin (lead 2026-12-13).
  * PROTOTYPE ONLY for now: docs/contracts/payroll.sql has no staff bank fields, so live has no source (see live.ts).
  */
 export interface PayrollBankDetail {
   personId: string;
   bankName: string;
   accountName: string;
-  accountLast4: string;
+  /** Full account number. Lead 2026-12-13: Admin sees account details in full; only NIN is sensitive. */
+  accountNumber: string;
 }
 /** What the browser sends to save a period (validated again on the server). */
 export interface PayrollSaveInput {
