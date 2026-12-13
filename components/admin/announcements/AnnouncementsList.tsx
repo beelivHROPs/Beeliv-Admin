@@ -21,13 +21,15 @@ import { useUrlParams } from "@/components/admin/applicants/url";
 import { RowMenu, type RowMenuItem } from "@/components/admin/overview/RowMenu";
 import { ShowMore } from "@/components/admin/ShowMore";
 import { BODY_ROW, CARD_ITEM, CARD_LIST, HEAD_ROW, ListCard, ListToolbar, TABLE_CARD, TH, useBatch } from "@/components/admin/listKit";
-import { CompletionBar } from "@/components/admin/sops-training/parts";
 import { toast } from "@/components/ui/toast";
 import { useAnnouncements } from "@/lib/admin/announcements/hooks";
 import type { AnnouncementPage, AnnouncementQuery, AnnouncementRow, AnnouncementStatus } from "@/lib/admin/announcements/types";
 import { useAnnouncementActions } from "./actions";
 import { announcementEditHref, announcementHref, formatIso, formatYmd, NEW_ANNOUNCEMENT_HREF, STATUS_LABEL, STATUS_ORDER } from "./meta";
 import { AnnouncementStatusChip, Restricted } from "./parts";
+
+/** Pill order on the approved DK_XAnnouncements board. */
+const BOARD_ORDER: AnnouncementStatus[] = ["published", "scheduled", "draft", "expired"];
 
 const isStatus = (v: string): v is AnnouncementStatus => (STATUS_ORDER as string[]).includes(v);
 
@@ -123,7 +125,7 @@ export function AnnouncementsList() {
       <ListCard title="Announcements" summary={`${page.total} ${page.total === 1 ? "announcement" : "announcements"}${narrowing ? " match your filters" : ""}`}>
       <ListToolbar
         tabsLabel="Filter announcements by status"
-        tabs={[{ key: "all" as const, label: "All", count: page.statusCounts.all }, ...STATUS_ORDER.map((st) => ({ key: st, label: STATUS_LABEL[st], count: page.statusCounts[st] }))]}
+        tabs={[{ key: "all" as const, label: "All", count: page.statusCounts.all }, ...BOARD_ORDER.map((st) => ({ key: st, label: STATUS_LABEL[st], count: page.statusCounts[st] }))]}
         tab={(query.status || "all") as AnnouncementStatus | "all"}
         onTab={(k) => {
           url.set({ status: k === "all" ? undefined : k });
@@ -161,12 +163,28 @@ export function AnnouncementsList() {
   );
 }
 
+/** Short day + month ("28 Dec") for the status notes. */
+const short = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
+
+/** One short line under the status chip (board wording). */
+function statusNote(r: AnnouncementRow): string {
+  if (r.status === "draft") return "Not published";
+  if (r.status === "scheduled") return r.publishAt ? `Goes live ${short(r.publishAt)}` : "Scheduled";
+  if (r.status === "expired") return r.expiresOn ? `Ended ${short(r.expiresOn)}` : "Ended";
+  if (r.requiresAcknowledgement) return "Needs acknowledgement";
+  return [r.pinned ? "Pinned" : null, r.expiresOn ? `expires ${short(r.expiresOn)}` : r.publishAt ? `since ${short(r.publishAt)}` : null].filter(Boolean).join(" · ");
+}
+
 function Reads({ r }: { r: AnnouncementRow }) {
-  if (r.status === "draft" || r.status === "scheduled") return <span className="text-[13px] text-(--ap-muted)">{r.counts.recipients} will receive it</span>;
+  if (r.status === "draft") return <span className="text-[13px] text-(--ap-muted)">–</span>;
+  if (r.status === "scheduled") return <span className="text-[13px] text-(--ap-muted)">{r.counts.recipients} will receive it</span>;
+  const pct = r.counts.recipients > 0 ? Math.round((r.counts.read / r.counts.recipients) * 100) : 0;
   return (
     <div className="min-w-0">
-      <CompletionBar done={r.counts.read} total={r.counts.recipients} label="Read" />
-      <p className="mt-1 truncate text-[12px] leading-snug text-(--ap-muted) tabular-nums">
+      <span className="block h-[5px] w-full max-w-[220px] overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--ap-violet)_14%,var(--ap-surface))]" aria-hidden="true">
+        <span className="block h-full rounded-full bg-(--ap-violet)" style={{ width: `${pct}%` }} />
+      </span>
+      <p className="mt-1.5 truncate text-[12px] leading-snug text-(--ap-muted) tabular-nums">
         {r.counts.read} of {r.counts.recipients} read
         {r.requiresAcknowledgement ? ` · ${r.counts.acknowledged} acknowledged` : ""}
       </p>
@@ -174,46 +192,45 @@ function Reads({ r }: { r: AnnouncementRow }) {
   );
 }
 
-const flags = (r: AnnouncementRow) => [r.pinned ? "Pinned" : null, r.requiresAcknowledgement ? "Acknowledgement requested" : null].filter(Boolean).join(" · ");
-
 function Title({ r }: { r: AnnouncementRow }) {
   return (
-    <div className="min-w-0 leading-tight">
-      <Link href={announcementHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
-        {r.title}
-      </Link>
-      <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.excerpt}>
-        {r.excerpt}
+    <div className="flex min-w-0 items-center gap-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--ap-violet)_10%,var(--ap-surface))] text-(--ap-violet)" aria-hidden="true">
+        <Megaphone className="size-[18px]" />
       </span>
-      <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)" title={r.audienceLabel}>
-        To: {r.audienceLabel}
-      </span>
+      <div className="min-w-0 leading-tight">
+        <Link href={announcementHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">
+          {r.title}
+        </Link>
+        <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={r.audienceLabel}>
+          To: {r.audienceLabel}
+        </span>
+      </div>
     </div>
   );
 }
 
-const COLS = "grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_40px]";
+const COLS = "grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_40px]";
 
 function Table({ rows, menuFor }: { rows: AnnouncementRow[]; menuFor: (r: AnnouncementRow) => React.ReactNode }) {
   return (
     <div role="table" aria-label="Announcements" className={`${TABLE_CARD} hidden @min-[860px]:block`}>
       <div role="row" className={`grid ${COLS} items-end gap-x-4 ${HEAD_ROW}`}>
         <span role="columnheader" className={TH}>Announcement</span>
-        <span role="columnheader" className={TH}>Read</span>
         <span role="columnheader" className={TH}>Status</span>
+        <span role="columnheader" className={TH}>Read</span>
         <span role="columnheader" className="sr-only">Actions</span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-[68px]`}>
+        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} ad-clickrow min-h-[74px] cursor-pointer`}>
           <div role="cell" className="min-w-0"><Title r={r} /></div>
-          <div role="cell" className="min-w-0"><Reads r={r} /></div>
           <div role="cell" className="min-w-0">
             <AnnouncementStatusChip status={r.status} />
-            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)" title={flags(r) || undefined}>
-              {whenText(r)}
+            <span className="mt-1 block truncate text-[12px] text-(--ap-muted)" title={whenText(r)}>
+              {statusNote(r)}
             </span>
-            {flags(r) ? <span className="mt-0.5 block truncate text-[12px] text-(--ap-faint)">{flags(r)}</span> : null}
           </div>
+          <div role="cell" className="min-w-0"><Reads r={r} /></div>
           <div role="cell">{menuFor(r)}</div>
         </div>
       ))}
