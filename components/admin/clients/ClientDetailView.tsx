@@ -11,6 +11,7 @@
  */
 import { WhoCanSignIn } from "./WhoCanSignIn";
 import { ClientPerformance } from "./ClientPerformance";
+import { useLiveActivity, useLiveCompliance, useLiveContacts } from "./ClientLiveTabs";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,7 +75,9 @@ export function ClientDetailView({ id }: { id: string }) {
 /** The HR shown everywhere on this page comes from HR coverage, the same source as the HR coverage page. */
 function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
   const hr = useHrCoverage(true);
-  const withHr: ClientDetail = { ...c, assignedHr: hrOf(hr, c.id), hrUsers: hrPeople(hr, c.id) ?? [], outlets: c.outlets.map((o) => ({ ...o, assignedHr: hrOf(hr, c.id, o.id) })) };
+  // Live: contacts are this client's users from Team & Access (sample data keeps its own).
+  const liveContacts = useLiveContacts(c.id);
+  const withHr: ClientDetail = { ...c, contacts: liveContacts ?? c.contacts, assignedHr: hrOf(hr, c.id), hrUsers: hrPeople(hr, c.id) ?? [], outlets: c.outlets.map((o) => ({ ...o, assignedHr: hrOf(hr, c.id, o.id) })) };
   return (
     <ClientHrProvider live={hr} clientId={c.id}>
       <PageBody c={withHr} {...rest} />
@@ -96,7 +99,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
     requests: <Requests c={c} />,
     contacts: <Contacts c={c} />,
     compliance: <Compliance c={c} />,
-    activity: <ActivityPanel activity={c.activity} />,
+    activity: <ClientActivity c={c} />,
   }[tab];
   return (
     <div>
@@ -419,14 +422,25 @@ function Contacts({ c }: { c: ClientDetail }) {
   );
 }
 
+function ClientActivity({ c }: { c: ClientDetail }) {
+  const live = useLiveActivity(c);
+  if (live?.state === "loading") return <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading activity" />;
+  return <ActivityPanel activity={live ? live.items : c.activity} />;
+}
+
 function Compliance({ c }: { c: ClientDetail }) {
-  const k = c.compliance;
+  const live = useLiveCompliance(c);
+  const k = live ? live.value : c.compliance;
   return (
     <Card title="Compliance">
-      {k ? (
-        <Facts items={[{ label: "Staff documents verified", value: `${k.verified} of ${k.total}` }, { label: "Documents needing attention", value: String(k.needAttention) }]} />
+      {live?.state === "loading" ? (
+        <div className="ap-shimmer h-[64px] rounded-xl" role="status" aria-busy="true" aria-label="Loading compliance" />
+      ) : live?.state === "error" ? (
+        <p className="text-[14px] text-(--ap-muted)">We couldn&apos;t load staff documents. Check your connection, then try again.</p>
+      ) : k ? (
+        <Facts items={[{ label: "Staff with all documents verified", value: `${k.verified} of ${k.total}` }, { label: "Documents needing attention", value: String(k.needAttention) }]} />
       ) : (
-        <p className="text-[14px] text-(--ap-muted)">Later. There is nothing to summarise until staff are assigned to this client.</p>
+        <p className="text-[14px] text-(--ap-muted)">No staff are placed at this client yet, so there are no documents to check.</p>
       )}
       <div className="mt-4">
         <NeedsConfirmation> This only counts staff documents on file.</NeedsConfirmation>
