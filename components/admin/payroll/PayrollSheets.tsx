@@ -7,6 +7,7 @@
  *  - PayrollDetailsSheet: amount hero, breakdown, status select (Due / Paid), Send reminder, history, Edit.
  * Both use the right-side drawer pattern of Assignment details. The database re-checks every rule.
  */
+import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { DatePicker } from "@/components/applicant/form-fields";
@@ -380,7 +381,7 @@ const dueText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString
  * Details
  * ====================================================================== */
 
-export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, onChanged, onRemoved }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; onClose: () => void; onEdit: () => void; onChanged: (p: PayrollPeriod) => void; onRemoved?: (id: string) => void }) {
+export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, onChanged, onRemoved, fullHref }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; onClose: () => void; onEdit: () => void; onChanged: (p: PayrollPeriod) => void; onRemoved?: (id: string) => void; fullHref?: string }) {
   const [sel, setSel] = useState(p.status === "due" || p.status === "paid" ? p.status : "");
   const [seenRevision, setSeenRevision] = useState(p.revision);
   if (seenRevision !== p.revision) {
@@ -470,7 +471,7 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
   }
   const removable = manageable && (p.status === "draft" || p.status === "due" || p.status === "reported");
 
-  const footer = closed ? undefined :
+  const actions = closed ? undefined :
     remindable || canManage ? (
       <>
         {remindable ? (
@@ -489,6 +490,19 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
         ) : null}
       </>
     ) : undefined;
+  // "View full details" (same as Attendance): the full page with every staff line and bank account. Desktop and
+  // tablet only, so the phone sheet is unchanged. Primary when it is the only button, quiet next to the actions.
+  const full = fullHref ? (
+    <Link href={fullHref} className={`ap-btn ${actions ? "ap-btn-s" : "ap-btn-p text-white!"} h-12 w-full justify-center text-[15px] font-semibold max-[767px]:hidden`}>
+      View full details
+    </Link>
+  ) : null;
+  const footer = actions && full ? (
+    <div className="flex w-full flex-col gap-2.5">
+      <div className="flex gap-2.5">{actions}</div>
+      {full}
+    </div>
+  ) : (actions ?? full ?? undefined);
 
   return (
     <Drawer title="Payroll details" onClose={onClose} busy={busy} footer={footer}>

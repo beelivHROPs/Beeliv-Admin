@@ -15,7 +15,7 @@ import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import * as mock from "./mock";
 import {
   projectPeriod, projectPeriods, projectPersonRows, projectSettings, projectStaffOptions,
-  type PayrollList, type PayrollPeriod, type PayrollRemoveResult, type PayrollSaveInput, type PayrollSettings, type PayrollSettingsInput,
+  type PayrollBankDetail, type PayrollList, type PayrollPeriod, type PayrollRemoveResult, type PayrollSaveInput, type PayrollSettings, type PayrollSettingsInput,
   type PayrollStaffOption, type PersonPayrollRow,
 } from "./types";
 
@@ -142,6 +142,29 @@ export async function removePayroll(p: PayrollPeriod, reason: string | null): Pr
   if (sample()) return viaMock("remove", () => mock.mockRemovePayroll(p, reason));
   const j = await post("remove", { id: p.id, expectedRevision: p.revision, reason });
   return j.deleted === true ? { deleted: true } : { deleted: false, item: item(j) };
+}
+
+/**
+ * One pay period for the full detail page (/admin/clients/payroll/[id]). There is no single-period action in
+ * payroll.sql, so this reads the same list the Payroll page reads and picks the period: null = not found or outside
+ * the viewer's access. Prototype: the sample list (never on live).
+ */
+export async function getPayrollPeriod(id: string): Promise<{ period: PayrollPeriod; canManage: boolean; canRemind: boolean } | null> {
+  const list = await listPayroll();
+  const period = list.items.find((p) => p.id === id);
+  return period ? { period, canManage: list.canManage, canRemind: list.canRemind } : null;
+}
+
+
+/**
+ * Bank accounts (bank, account name, account number) of the staff on a pay period. Live: docs/contracts/payroll.sql
+ * has NO staff bank fields and no reveal/audit action, so live returns null and the page says the details are not
+ * available. It NEVER falls back to sample data. Prototype: fictional sample accounts from ./mock.ts.
+ */
+export async function payrollBankDetails(personIds: string[]): Promise<Map<string, PayrollBankDetail> | null> {
+  if (!sample()) return null;
+  const rows = await mock.mockPayrollBankDetails(personIds);
+  return new Map(rows.map((r) => [r.personId, r]));
 }
 
 /** `{ data, status, retry }` loader (same shape as the other Admin hooks). `enabled: false` never fetches. */

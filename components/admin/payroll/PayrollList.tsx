@@ -9,7 +9,7 @@
  */
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { Plus, Search } from "@/components/applicant/icons";
+import { ChevronRight, Plus, Search } from "@/components/applicant/icons";
 import { BoardHeading } from "@/components/admin/BoardHeading";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -27,6 +27,7 @@ import { bucketOf, formatNaira, sumKobo, type PayrollBucket, type PayrollList as
 import { explainCaught } from "@/lib/shared/error-messages";
 import { BUCKET_LABEL, lagosToday, PayrollChip, shortDay, subLine } from "./parts";
 import { PaymentAccountCard } from "./PaymentAccount";
+import { payrollDetailHref } from "./PayrollDetail";
 import { PayrollDetailsSheet, PayrollEditSheet } from "./PayrollSheets";
 
 type Quick = "all" | PayrollBucket;
@@ -278,6 +279,7 @@ function LivePayroll() {
           p={open}
           canManage={canManage}
           canRemind={canRemind}
+          fullHref={payrollDetailHref(open.id)}
           onClose={() => setOpenId(null)}
           onEdit={() => setEditing(open)}
           onChanged={remember}
@@ -303,7 +305,7 @@ function LivePayroll() {
   );
 }
 
-const COLS = "min-[768px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,.7fr)_minmax(0,1.6fr)_150px]";
+const COLS = "min-[768px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,.7fr)_minmax(0,1.6fr)_176px]";
 
 function PayrollTable({ rows, onOpen, actionLabel, onAction, busyId }: { rows: PayrollPeriod[]; onOpen: (id: string) => void; actionLabel: (p: PayrollPeriod) => string | null; onAction: (p: PayrollPeriod) => void; busyId: string | null }) {
   return (
@@ -343,12 +345,14 @@ function PayrollTable({ rows, onOpen, actionLabel, onAction, busyId }: { rows: P
                 {p.label} · due {shortDay(p.dueDate)}
               </span>
             </div>
-            <div role="cell" className="flex justify-end">
+            <div role="cell" className="flex items-center justify-end gap-2">
               {label ? (
                 <button type="button" disabled={busyId === p.id} onClick={() => onAction(p)} className="ap-btn ap-btn-s ap-btn-sm h-9 whitespace-nowrap">
                   {busyId === p.id ? "Working..." : label}
                 </button>
               ) : null}
+              {/* Desktop: a chevron shows the row opens its details (phones unchanged). */}
+              <ChevronRight className="size-[18px] shrink-0 text-(--ap-faint) max-[767px]:hidden" aria-hidden="true" />
             </div>
           </div>
         );

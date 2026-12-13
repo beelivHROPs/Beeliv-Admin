@@ -10,7 +10,7 @@ import { ExplainedError } from "../../shared/error-messages";
 import { getAdminIdentity, type AdminIdentityId } from "../ops/identity";
 import { clientVisible, MOCK_CLIENTS, MOCK_OUTLETS } from "../staff/mock";
 import {
-  sumKobo, type PayrollEvent, type PayrollLine, type PayrollList, type PayrollPeriod, type PayrollRemoveResult, type PayrollSaveInput,
+  sumKobo, type PayrollBankDetail, type PayrollEvent, type PayrollLine, type PayrollList, type PayrollPeriod, type PayrollRemoveResult, type PayrollSaveInput,
   type PayrollSettings, type PayrollSettingsInput, type PayrollStaffOption, type PayrollStatus, type PersonPayrollRow,
 } from "./types";
 
@@ -302,4 +302,18 @@ export async function mockRemovePayroll(current: { id: string; revision: number 
   Object.assign(p, { status: "cancelled", cancelledAt: now, cancelReason: why, revision: p.revision + 1 });
   p.history.push(ev("cancelled", now, me(), why));
   return { deleted: false, item: view(p) };
+}
+
+/**
+ * SAMPLE bank accounts for the payroll detail page: a fictional bank, the sample staff name and four digits made up
+ * from the person's id (never a real account). Fictional numbers only.
+ */
+export async function mockPayrollBankDetails(personIds: string[]): Promise<PayrollBankDetail[]> {
+  await sleep(150);
+  return personIds.map((id) => {
+    let h = 7;
+    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 10_000;
+    const s = STAFF.find((x) => x[0] === id);
+    return { personId: id, bankName: "Sample Bank (fictional)", accountName: s?.[1] ?? "Staff member (sample)", accountNumber: `012345${String(h).padStart(4, "0")}` };
+  });
 }
