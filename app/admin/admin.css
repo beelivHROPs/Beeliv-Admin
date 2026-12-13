@@ -72,6 +72,9 @@ html.admin-app .applicant-shell {
   --ap-tint-soft: var(--admin-soft-2);
   --ap-tint-2: var(--admin-tint);
   --ap-lilac: var(--admin-tint);
+  /* Scheduling grid: evening shifts (approved DK_ASchedule board, lavender). */
+  --roster-eve-bg: #ebe7f7;
+  --roster-eve-ink: #4b3a9c;
   --ap-line: #e8e4ea;
   --ap-line-2: #f2eff4;
   --ap-gold: #c1ac75;
@@ -267,6 +270,8 @@ html[data-admin-theme="dark"] .applicant-shell {
   --ap-tint-soft: #211019;
   --ap-tint-2: #40303a;
   --ap-lilac: #33242d;
+  --roster-eve-bg: #2a2540;
+  --roster-eve-ink: #c9c0f2;
   --ap-line: #36212b;
   --ap-line-2: #2a2026;
   --ap-ok: #86efac;
