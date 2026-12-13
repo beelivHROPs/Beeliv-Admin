@@ -159,7 +159,7 @@ function useOpsModel(): Model {
     ? {
         staffOnShift: att && att.today.scheduled > 0 ? { key: "staffOnShift", label: "Staff on shift today", value: att.today.checkedIn, note: `of ${att.today.scheduled} scheduled`, href: "/admin/workforce/attendance" } : null,
         deployedStaff: { key: "deployedStaff", label: "Deployed staff", value: company.deployedStaff, note: `across ${plural(company.activeOutlets, "outlet")}`, href: "/admin/ops/staff" },
-        requests: { key: "requests", label: "Client requests", value: reqCount, note: "New, waiting for a reply", href: "/admin/clients/requests?tab=new" },
+        requests: { key: "requests", label: "Client requests", value: reqCount, note: "New, waiting for a reply", href: "/admin/inbox" },
         approvals: { key: "approvals", label: "Approvals waiting", value: approvals, note: `${summary.waitingSelections} selections, ${summary.waitingOffers} offers`, href: "/admin/ops/approvals" },
         clientsNoHr: { key: "clientsNoHr", label: "Clients without HR", value: company.clientsWithoutHr, note: "Need an officer", href: "/admin/ops/assignments?show=unassigned" },
         attExceptions: { key: "attExceptions", label: "Attendance exceptions", value: company.workforce.attendanceExceptions, note: "Today", href: "/admin/workforce/attendance?show=exceptions" },

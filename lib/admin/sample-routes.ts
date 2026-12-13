@@ -58,8 +58,9 @@ export function isSampleAdminRoute(pathname: string, vacanciesLive = false, inte
   if ((HOMES as readonly string[]).includes(path)) return false;
   if (SAMPLE_ONLY.some((p) => under(path, p))) return true;
   if (REAL_PREFIXES.some((p) => under(path, p))) return false;
-  // Clients and outlets are live; client REQUESTS are not yet.
-  if (under(path, "/admin/clients") && !under(path, "/admin/clients/requests")) return false;
+  // Clients and outlets are live. The old sample Client Requests pages send live users to the Inbox (where real
+  // client staff requests are) from their own page code, so they must not be swapped for Coming soon here.
+  if (under(path, "/admin/clients")) return false;
   // The Jobs page (/admin/jobs) is the vacancy list: real once the vacancies backend is on, Coming soon before that.
   if (vacanciesLive && (under(path, "/admin/recruitment/vacancies") || under(path, "/admin/jobs"))) return false;
   // Interviews: real (or their approved empty state) once the live adapter is in use, Coming soon otherwise.

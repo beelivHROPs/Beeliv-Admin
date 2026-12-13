@@ -7,7 +7,8 @@ export const CLIENTS_HREF = "/admin/clients";
 export const clientHref = (id: string) => `${CLIENTS_HREF}/${id}`;
 export const clientTabHref = (id: string, tab: string) => `${CLIENTS_HREF}/${id}?tab=${tab}`;
 export const outletHref = (clientId: string, outletId: string, tab?: string) => `${CLIENTS_HREF}/${clientId}/outlets/${outletId}${tab ? `?tab=${tab}` : ""}`;
-export const clientRequestsHref = (clientId: string) => `/admin/clients/requests?client=${encodeURIComponent(clientId)}`;
+/** Real client staff requests are Inbox cases (the old sample Client Requests page is preview-only). */
+export const CLIENT_REQUESTS_HREF = "/admin/inbox";
 export const outletSchedulingHref = (outletId: string) => `/admin/workforce/scheduling?outlet=${encodeURIComponent(outletId)}`;
 /** Open vacancies list for a client. The Vacancies step owns the page; link only. */
 export const clientVacanciesHref = (clientId: string) => `/admin/recruitment/vacancies?client=${encodeURIComponent(clientId)}&tab=open`;

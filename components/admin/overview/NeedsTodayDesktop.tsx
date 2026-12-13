@@ -20,7 +20,7 @@ export function useNeedsDesktop(ov: HrOverview): Need[] {
     { key: "apps", label: "Applications to review", count: ov.attention.filter((a) => a.kind === "applications").length, href: `${PEOPLE_APPLICANTS}&stage=application`, action: "Review" },
     { key: "offers", label: "Offers waiting", count: offers ? offers.tabCounts.draft + offers.tabCounts["pending-approval"] : 0, href: "/admin/recruitment/offers?tab=draft", action: "Open offers" },
     { key: "leave", label: "Leave requests", count: leave?.tabCounts.pending ?? 0, href: "/admin/workforce/leave?tab=pending", action: "Open leave" },
-    { key: "requests", label: "Client requests", count: requests?.tabCounts.new ?? 0, href: "/admin/clients/requests?tab=new", action: "Open requests" },
+    { key: "requests", label: "Client requests", count: requests?.tabCounts.new ?? 0, href: "/admin/inbox", action: "Open requests" },
   ];
   return all.filter((n) => n.count > 0);
 }
