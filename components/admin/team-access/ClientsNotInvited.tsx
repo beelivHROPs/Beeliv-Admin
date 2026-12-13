@@ -9,17 +9,33 @@
 import { Store } from "@/components/client/icons";
 import { useAccessList, useInvitations, useTeamFacets } from "@/lib/admin/team-access/hooks";
 
-export function ClientsNotInvited({ canInvite, onInvite }: { canInvite: boolean; onInvite: (clientId: string) => void }) {
-  const facets = useTeamFacets();
+/** Scope lines start with the client's name ("Client / Outlet", "Client: Outlet", "Client (all outlets)"). */
+const named = (label: string, name: string) => label === name || [" /", ":", " ("].some((sep) => label.startsWith(name + sep));
+
+/**
+ * Where each client stands with its client users, by client name: "user" (someone has an account that isn't
+ * deactivated), "invited" (a pending invitation) or "none". Null while loading.
+ */
+export function useClientInviteState(): ((name: string) => "user" | "invited" | "none") | null {
   const invites = useInvitations({ search: "", status: "", kind: "client" });
   const users = useAccessList("clients", { search: "", status: "", facet: "" });
-  if (!facets.data || !invites.data || !users.data) return null;
-  // Scope lines start with the client's name ("Client / Outlet", "Client: Outlet", "Client (all outlets)").
-  const named = (label: string, name: string) => label === name || [" /", ":", " ("].some((sep) => label.startsWith(name + sep));
-  const covered = (name: string) =>
-    users.data!.rows.some((u) => u.status !== "deactivated" && named(u.scopeLabel, name)) ||
-    invites.data!.rows.some((i) => i.status === "pending" && named(i.scopeLabel, name));
-  const waiting = facets.data.clients.filter((c) => !covered(c.name));
+  if (!invites.data || !users.data) return null;
+  const u = users.data.rows, inv = invites.data.rows;
+  return (name) =>
+    u.some((x) => x.status !== "deactivated" && named(x.scopeLabel, name)) ? "user" : inv.some((i) => i.status === "pending" && named(i.scopeLabel, name)) ? "invited" : "none";
+}
+
+/** Label for a client still in "onboarding": says whether anyone has been invited (lead 2026-12-13). */
+export function useOnboardingLabel(): (name: string) => string | undefined {
+  const state = useClientInviteState();
+  return (name) => (state ? ({ none: "Not invited yet", invited: "Invite sent", user: undefined } as const)[state(name)] : undefined);
+}
+
+export function ClientsNotInvited({ canInvite, onInvite }: { canInvite: boolean; onInvite: (clientId: string) => void }) {
+  const facets = useTeamFacets();
+  const state = useClientInviteState();
+  if (!facets.data || !state) return null;
+  const waiting = facets.data.clients.filter((c) => state(c.name) === "none");
   if (waiting.length === 0) return null;
   return (
     <section aria-labelledby="not-invited-h" className="mt-6">

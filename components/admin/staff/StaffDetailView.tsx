@@ -10,6 +10,7 @@
  * Docs: docs/design-references/admin-staff-detail-2026-10-27.md.
  */
 import Link from "next/link";
+import { useLiveTraining } from "@/lib/admin/staff/live-training";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
@@ -81,9 +82,12 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const leave = useStaffLeaveHistory(record.id);
   // Live: this person's REAL warnings (day2-warnings-requests.sql), withdrawn ones left out. Preview (null): the record's own list.
   const warned = useStaffWarnings(record.id).data;
+  // Live: SOPs that apply to this person and whether they've read / signed them (the SOP pages' own lists).
+  const liveTraining = useLiveTraining(record.reference);
+  const base: StaffDetail = Array.isArray(liveTraining) ? { ...record, training: liveTraining } : record;
   const s: StaffDetail = warned
-    ? { ...record, warnings: warned.filter((w) => w.status !== "withdrawn").map((w) => ({ id: w.id, title: `${w.type} · ${w.severity}`, issuedAt: w.issuedAt, issuedBy: w.issuedBy, summary: w.details })) }
-    : record;
+    ? { ...base, warnings: warned.filter((w) => w.status !== "withdrawn").map((w) => ({ id: w.id, title: `${w.type} · ${w.severity}`, issuedAt: w.issuedAt, issuedBy: w.issuedBy, summary: w.details })) }
+    : base;
   const [openKey, setOpenKey] = useState<TabKey | null>(null);
   const sectionsRef = useRef<HTMLDivElement>(null);
   const liveGlance = useLiveGlance(record.id, record.reference, record.assignments.find((a) => a.status === "current")?.outletId ?? "");
@@ -222,7 +226,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     leave: <LeavePanel live={leave} staffId={s.id} />,
     // This person's pay across pay periods (payroll.sql on live; sample periods in the preview).
     payroll: <StaffPayrollPanel staffId={s.id} />,
-    training: <TrainingPanel s={s} />,
+    training: liveTraining === "loading" ? <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading SOPs" /> : <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: <AgreementsPanel s={s} />,
     warnings: <WarningsPanel s={s} live={warned !== null} />,

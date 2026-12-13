@@ -11,6 +11,7 @@
  */
 import { WhoCanSignIn } from "./WhoCanSignIn";
 import { ClientPerformance } from "./ClientPerformance";
+import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInvited";
 import { useLiveActivity, useLiveCompliance, useLiveContacts } from "./ClientLiveTabs";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
@@ -87,6 +88,8 @@ function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; set
 
 function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
   const router = useRouter();
+  const onboarding = useOnboardingLabel();
+  const statusLabel = c.status === "onboarding" ? onboarding(c.name) : undefined;
   const phone = useIsPhone();
   // Desktop board (DK_XClientDetail) calls vacancies "Jobs"; phones keep their labels.
   const tabs = phone ? [...TABS] : TABS.map((t) => (t.key === "vacancies" ? { ...t, label: "Jobs" } : t));
@@ -109,7 +112,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
         backLabel="Clients"
         visual={{ kind: "icon", icon: <Store aria-hidden="true" /> }}
         title={c.name}
-        status={<OrgStatusPill status={c.status} />}
+        status={<OrgStatusPill status={c.status} label={statusLabel} />}
         line={`${c.business.type} · ${c.business.city}`}
         actions={
           <>
@@ -141,7 +144,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
         title={c.name}
         status={
           <>
-            <OrgStatusChip status={c.status} />
+            <OrgStatusChip status={c.status} label={statusLabel} />
             {!c.assignedHr.primary ? <NoHrChip /> : null}
           </>
         }

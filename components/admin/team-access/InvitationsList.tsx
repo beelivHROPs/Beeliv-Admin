@@ -28,6 +28,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { invitationTiming } from "@/lib/admin/team-access/invitation-presentation";
 import { emailTypoSuggestion, emailsMatch } from "@/lib/admin/team-access/email-check";
 import { AccessLinkSheet } from "./AccessLinkSheet";
+import { ClientsNotInvited } from "./ClientsNotInvited";
 import { FilterTabs } from "@/components/applicant/FilterTabs";
 
 /** Type filter as visible tabs (lead 2026-12-13): Admin = Beeliv team (internal), Client users, Staff. */
@@ -67,7 +68,7 @@ const TAG: Record<InvitationKind, string> = {
   staff: "bg-[rgba(227,179,65,.18)] text-[#8a6510] [html[data-admin-theme=dark]_&]:text-[#f0c766]",
 };
 
-export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; onNotice: (n: { kind: "ok" | "error"; text: string }) => void }) {
+export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: TeamCapabilities; onNotice: (n: { kind: "ok" | "error"; text: string }) => void; onInviteClient?: (clientId: string) => void }) {
   const liveMode = teamAccessMode() === "live";
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<InvitationStatus | "all">("all");
@@ -429,6 +430,8 @@ export function InvitationsList({ caps, onNotice }: { caps: TeamCapabilities; on
           onSubmit={revoke}
         />
       ) : null}
+      {/* Client type: businesses nobody has been invited for yet (same list as Client users), so a link can be created. */}
+      {kind === "client" && onInviteClient ? <ClientsNotInvited canInvite={caps.canInviteClient} onInvite={onInviteClient} /> : null}
     </div>
   );
 }

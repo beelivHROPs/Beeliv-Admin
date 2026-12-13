@@ -26,8 +26,9 @@ export const ORG_STATUS_OPTIONS: { key: "" | OrgStatus; label: string }[] = [
 ];
 
 /** Provisional status wording (needs Beeliv confirmation). Onboarding = pending (yellow). */
-export function OrgStatusChip({ status }: { status: OrgStatus }) {
-  return <StatusChip tone={status === "active" ? "ok" : status === "onboarding" || status === "invited" ? "warn" : "mute"}>{LABEL[status]}</StatusChip>;
+/** `label` replaces the word only (e.g. "Not invited yet" for a client still onboarding); the colour follows the status. */
+export function OrgStatusChip({ status, label }: { status: OrgStatus; label?: string }) {
+  return <StatusChip tone={status === "active" ? "ok" : status === "onboarding" || status === "invited" ? "warn" : "mute"}>{label ?? LABEL[status]}</StatusChip>;
 }
 
 /* ---------- assigned HR ---------- */
@@ -56,6 +57,6 @@ export function HrNames({ names, primary }: { names: string[]; primary: string |
 }
 
 /** Phone detail pill (spec colours). Same statuses as OrgStatusChip. */
-export function OrgStatusPill({ status }: { status: OrgStatus }) {
-  return <PhonePill tone={pillTone(status === "active" ? "ok" : "warn")}>{LABEL[status]}</PhonePill>;
+export function OrgStatusPill({ status, label }: { status: OrgStatus; label?: string }) {
+  return <PhonePill tone={pillTone(status === "active" ? "ok" : "warn")}>{label ?? LABEL[status]}</PhonePill>;
 }
