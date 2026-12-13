@@ -90,7 +90,10 @@ async function roster(outletId: string, weekStart: string): Promise<WeekRoster> 
   return {
     weekStart, outletId, outlet: str(w.outlet), client: str(w.client), shifts,
     unpublishedCount: Number(w.unpublishedCount) || 0, lastPublishedAt: str(w.lastPublishedAt) || null, lastPublishedBy: str(w.lastPublishedBy) || null,
-    staff, history: [], sections: uniq([...staff.map((s) => s.section), ...shifts.map((s) => s.section), ...STANDARD_SECTIONS]), roles: uniq([...staff.map((s) => s.role), ...shifts.map((s) => s.role)]),
+    staff,
+    // The week's real activity (roster-history.sql); older databases leave it out, which shows as none.
+    history: arr(w.history).map(rec).filter((h): h is Rec => !!h).map((h) => ({ id: str(h.id), action: str(h.action), actor: str(h.actor), at: str(h.at), previous: null, next: null, note: str(h.note) || null })),
+    sections: uniq([...staff.map((s) => s.section), ...shifts.map((s) => s.section), ...STANDARD_SECTIONS]), roles: uniq([...staff.map((s) => s.role), ...shifts.map((s) => s.role)]),
     canCopyLastWeek: manage && w.hasLastWeek === true, published: shifts.length > 0 && (Number(w.unpublishedCount) || 0) === 0,
     createdBy: str(w.lastPublishedBy), createdAt: str(w.lastPublishedAt), lastEditedBy: shifts[0]?.lastEditedBy ?? "", lastEditedAt: shifts[0]?.lastEditedAt ?? "",
     canCreateSchedule: manage, canPublishSchedule: manage,
