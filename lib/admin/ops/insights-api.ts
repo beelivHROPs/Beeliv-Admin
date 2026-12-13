@@ -5,7 +5,7 @@ export type Rec = Record<string, unknown>;
 export const rec = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-export async function opsInsights(action: "activity" | "setup" | "agreements" | "staff-agreements", staffId?: string): Promise<Rec> {
+export async function opsInsights(action: "activity" | "setup" | "agreements" | "staff-agreements" | "staff-activity", staffId?: string): Promise<Rec> {
   const res = await fetch(`/api/admin/ops-insights/${action}`, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(staffId ? { staffId } : {}) }).catch(() => {
     throw new Error("We couldn't reach Beeliv. Check your connection and try again.");
   });

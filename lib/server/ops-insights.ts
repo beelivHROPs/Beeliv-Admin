@@ -5,12 +5,12 @@ import { limitAuth } from "./auth/rate";
 
 /** Ops Activity, Setup checklist and published agreements (docs/contracts/ops-activity-setup.sql). Read only. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FN = { activity: "ops_activity_list", setup: "ops_setup_status", agreements: "admin_agreements_published", "staff-agreements": "org_staff_agreements" } as const;
+const FN = { activity: "ops_activity_list", setup: "ops_setup_status", agreements: "admin_agreements_published", "staff-agreements": "org_staff_agreements", "staff-activity": "org_staff_activity" } as const;
 
-/** `staffId` only for "staff-agreements" (which agreements one staff member accepted; org_staff_agreements checks scope). */
+/** `staffId` only for the staff actions (agreements accepted, history of one staff member; the functions check scope). */
 export async function opsInsights(action: string, staffId?: unknown): Promise<Record<string, unknown>> {
   if (!(action in FN)) throw new AuthFailure("invalid_request", 404);
-  const forStaff = action === "staff-agreements";
+  const forStaff = action.startsWith("staff-");
   if (forStaff && (typeof staffId !== "string" || !UUID.test(staffId))) throw new AuthFailure("invalid_request", 400);
   const client = await sessionClient("admin");
   const [{ data: identity, error: e1 }, { data: proof, error: e2 }] = await Promise.all([client.auth.getUser(), client.auth.getClaims()]);
