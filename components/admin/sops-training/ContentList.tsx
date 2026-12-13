@@ -15,6 +15,8 @@ import { useCan } from "@/lib/admin/role-access";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { FileText, Plus, Search, Video, X } from "@/components/applicant/icons";
+import { useIsPhone } from "@/components/applicant/motion";
+import { StatCard } from "@/components/admin/detail/DetailKit";
 import { BoldTile, type GlyphName } from "@/components/shared/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
@@ -74,6 +76,9 @@ export function ContentList() {
   const query: ContentQuery = { kind, search: url.get("q"), status: isStatus(url.get("status")) ? (url.get("status") as ContentStatus) : "", category: url.get("category"), limit };
 
   const live = useContentList(query);
+  // Desktop summary cards: the whole tab, unfiltered, so the numbers do not move with search or filters.
+  const totals = useContentList({ kind, search: "", status: "", category: "", limit: TOTALS_LIMIT });
+  const phone = useIsPhone();
   const [shown, setShown] = useState<ContentPage | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
   const page = live.data ?? shown;
@@ -95,6 +100,11 @@ export function ContentList() {
     url.set({ q: undefined, status: undefined, category: undefined });
   };
   const narrowing = !!(query.search || query.status || query.category);
+
+  const chooseKind = (k: ContentKind) => {
+    url.set({ tab: k === "sop" ? undefined : k, q: undefined, status: undefined, category: undefined });
+    setSearchText("");
+  };
 
   const actions = useContentActions({
     onDone: (_d, message) => toast.add({ title: message, type: "success" }),
@@ -121,9 +131,13 @@ export function ContentList() {
   }
   if (!page) return <ListSkeleton />;
 
+  // Desktop (approved board): the label first, then the plus in a small circle. Phones keep the plus before the label.
   const newButton = page.canCreate ? (
-    <Link href={newContentHref(kind)} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
-      <Plus className="size-4" aria-hidden="true" /> {KIND_NEW[kind]}
+    <Link href={newContentHref(kind)} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white! min-[768px]:pr-2">
+      <Plus className="size-4 min-[768px]:hidden" aria-hidden="true" /> {KIND_NEW[kind]}
+      <span aria-hidden="true" className="hidden size-8 items-center justify-center rounded-full bg-white/20 min-[768px]:inline-flex">
+        <Plus className="size-4" />
+      </span>
     </Link>
   ) : undefined;
 
@@ -154,21 +168,37 @@ export function ContentList() {
     <div>
       {heading(newButton)}
 
-      <TopicTiles kind={kind} page={page} picked={query.category} onPick={(c) => setFilter("category", c ?? ANY)} />
+      <div className="min-[768px]:hidden">
+        <TopicTiles kind={kind} page={page} picked={query.category} onPick={(c) => setFilter("category", c ?? ANY)} />
+      </div>
+
+      {totals.data && !totals.data.workspaceEmpty ? <SummaryCards kind={kind} page={totals.data} /> : null}
 
       <ListCard title="SOPs & Training" summary={`${page.total} ${page.total === 1 ? "item" : "items"}${narrowing ? " match your filters" : ""}`}>
+      {/* Desktop (approved board): ONE pill row. Type tabs, a thin divider, then the categories (a category pill filters). */}
+      <div role="group" aria-label="SOPs, training or agreements, and categories" className="ad-quick pill-row mb-4 flex items-center gap-2 overflow-x-auto max-[767px]:hidden min-[768px]:order-[-2]">
+        {KINDS.map((k) => (
+          <DeskPill key={k} on={k === kind} onClick={() => chooseKind(k)}>
+            {KIND_TAB_LABEL[k]} <span className="tabular-nums">{page.kindCounts[k]}</span>
+          </DeskPill>
+        ))}
+        {page.facets.categories.length > 0 ? <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-(--ap-line)" /> : null}
+        {page.facets.categories.map((c) => (
+          <DeskPill key={c} on={query.category === c} onClick={() => setFilter("category", query.category === c ? ANY : c)}>
+            {c}
+          </DeskPill>
+        ))}
+      </div>
       <ListToolbar
         tabsLabel="SOPs, training or agreements"
-        tabs={KINDS.map((k) => ({ key: k, label: KIND_TAB_LABEL[k], count: page.kindCounts[k] }))}
+        tabs={phone ? KINDS.map((k) => ({ key: k, label: KIND_TAB_LABEL[k], count: page.kindCounts[k] })) : undefined}
         tab={kind}
-        onTab={(k: ContentKind) => {
-          url.set({ tab: k === "sop" ? undefined : k, q: undefined, status: undefined, category: undefined });
-          setSearchText("");
-        }}
+        onTab={chooseKind}
         search={{ value: searchText, onChange: onSearch, label: `Search ${NOUN[kind]}`, placeholder: "Search title, category or audience" }}
         filters={[
           { key: "status", label: "Status", value: query.status || ANY, onChange: (v) => setFilter("status", v), options: withAny("All statuses", STATUS_ORDER.map((st) => ({ value: st, label: `${STATUS_LABEL[st]} (${page.statusCounts[st]})` }))) },
-          { key: "category", label: "Category", value: query.category || ANY, onChange: (v) => setFilter("category", v), options: withAny("All categories", page.facets.categories.map((c) => ({ value: c, label: c }))) },
+          // Desktop: the category pills above do this job.
+          ...(phone ? [{ key: "category", label: "Category", value: query.category || ANY, onChange: (v: string) => setFilter("category", v), options: withAny("All categories", page.facets.categories.map((c) => ({ value: c, label: c }))) }] : []),
         ]}
         sort={null}
       />
@@ -192,7 +222,12 @@ export function ContentList() {
             )}
           </div>
         ) : (
-          <ContentRows rows={page.rows} menuFor={menuFor} />
+          <>
+            <div className="min-[768px]:hidden">
+              <ContentRows rows={page.rows} menuFor={menuFor} />
+            </div>
+            <DeskRows rows={page.rows} menuFor={menuFor} />
+          </>
         )}
       </div>
 
@@ -220,6 +255,111 @@ function Progress({ r }: { r: ContentRow }) {
 
 const versionText = (r: ContentRow) => `${r.category} · ${r.version}${r.liveVersion ? ` (staff see ${r.liveVersion})` : ""}`;
 const requiredText = (r: ContentRow) => (r.required ? REQUIRED_LABEL[r.kind].on : REQUIRED_LABEL[r.kind].off);
+
+/* ---------- desktop pieces (approved board; phones never render these) ---------- */
+
+/** Enough to cover every item of one kind for the summary cards. */
+const TOTALS_LIMIT = 1000;
+
+const NOUN_ALL: Record<ContentKind, string> = { sop: "all SOPs", training: "all training", agreement: "all agreements" };
+const DONE_WORD: Record<ContentKind, string> = { sop: "done", training: "done", agreement: "accepted" };
+const FINISHED_LABEL: Record<ContentKind, string> = { sop: "Staff finished", training: "Staff finished", agreement: "Staff accepted" };
+
+/** "18 Dec" (no year), for the short due line under a progress bar. */
+function shortDate(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace("Sept", "Sep");
+}
+
+/** Three summary cards, all from the list data: Published (+ drafts waiting), Staff finished, Overdue (+ the most overdue item). */
+function SummaryCards({ kind, page }: { kind: ContentKind; page: ContentPage }) {
+  const active = page.rows.filter((r) => r.status !== "archived");
+  const assigned = active.reduce((n, r) => n + r.counts.assigned, 0);
+  const done = active.reduce((n, r) => n + r.counts.done, 0);
+  const overdue = active.reduce((n, r) => n + r.counts.overdue, 0);
+  const worst = overdue > 0 ? active.reduce((a, b) => (b.counts.overdue > a.counts.overdue ? b : a)) : null;
+  const drafts = page.statusCounts.draft;
+  const pct = assigned ? Math.round((done / assigned) * 100) : 0;
+  return (
+    <div className="mb-6 grid grid-cols-3 gap-5 max-[767px]:hidden">
+      <StatCard label="Published" value={page.statusCounts.published} note={drafts ? `${drafts} ${drafts === 1 ? "draft" : "drafts"} waiting` : undefined} tone="warn" />
+      <StatCard label={FINISHED_LABEL[kind]} value={assigned ? `${done} of ${assigned}` : 0} caption={assigned ? `${pct}% across ${NOUN_ALL[kind]}` : "No one assigned yet"} />
+      <StatCard label="Overdue" value={overdue} note={worst?.title} tone="bad" />
+    </div>
+  );
+}
+
+function DeskPill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none ${on ? "border-(--ap-violet) bg-(--ap-violet) text-white" : "border-(--ap-line) bg-(--ap-surface) text-(--ap-ink) hover:border-(--ap-violet)"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Desktop completion column: a thin bar, then "2 of 5 done · due 18 Dec" / "All 6 done", or a quiet line when no one is assigned. */
+function DeskProgress({ r }: { r: ContentRow }) {
+  const { assigned, done, overdue, reaccept } = r.counts;
+  if (assigned === 0) return <span className="text-[13px] text-(--ap-muted)">{r.status === "draft" && !r.liveVersion ? "Not assigned yet" : "No one assigned"}</span>;
+  const word = DONE_WORD[r.kind];
+  const pct = Math.round((done / assigned) * 100);
+  return (
+    <div className="min-w-0" role="img" aria-label={`${DONE_LABEL[r.kind]}: ${done} of ${assigned}`}>
+      <span className="block h-1.5 w-full overflow-hidden rounded-full bg-(--ap-line-2)">
+        <span className="block h-full rounded-full bg-(--ap-violet)" style={{ width: `${pct}%` }} />
+      </span>
+      <p className="mt-1.5 truncate text-[13px] leading-snug text-(--ap-muted) tabular-nums">
+        {done === assigned ? `All ${assigned} ${word}` : `${done} of ${assigned} ${word}`}
+        {done < assigned && r.dueDate ? ` · due ${shortDate(r.dueDate)}` : null}
+        {overdue ? <b className="text-(--ap-rose)"> · {overdue} overdue</b> : null}
+        {reaccept ? <b className="text-(--ap-warn)"> · {reaccept} to accept again</b> : null}
+      </p>
+    </div>
+  );
+}
+
+/** Status dot colours (same tokens as StatusMark); the word itself stays dark, as on the board. */
+const DESK_DOT: Record<ContentStatus, string> = { published: "bg-(--ap-ok-dot,var(--ap-ok))", draft: "bg-(--ap-warn-dot,var(--ap-warn))", archived: "bg-(--ap-mute-dot,var(--ap-faint))" };
+
+/** Desktop list: ONE white card, rows split by thin lines; the whole row opens the item; a chevron at the end. */
+function DeskRows({ rows, menuFor }: { rows: ContentRow[]; menuFor: (r: ContentRow) => React.ReactNode }) {
+  const cols = "grid-cols-[minmax(0,1fr)_150px_minmax(180px,260px)_36px]";
+  return (
+    <ul className="m-0 list-none overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-0 max-[767px]:hidden">
+      {rows.map((r) => {
+        const Icon = r.kind === "training" ? BookOpen : FileText;
+        return (
+          <li key={r.id} className={`ad-clickrow grid ${cols} min-h-[72px] items-center gap-x-6 border-t border-(--ap-line-2) py-3 pr-3 pl-6 first:border-t-0 hover:bg-(--ap-line-2)/40`}>
+            <div className="flex min-w-0 items-center gap-4">
+              <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${STATUS_TINT[r.status]}`}>
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <Link href={contentHref(r.id)} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet) focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none" aria-label={`${r.title}. ${STATUS_LABEL[r.status]}. Opens the ${KIND_ONE[r.kind].toLowerCase()}.`}>
+                  {r.title}
+                </Link>
+                <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)" title={`${versionText(r)} · ${r.audienceLabel}`}>
+                  {versionText(r)} · {r.audienceLabel}
+                </span>
+              </span>
+            </div>
+            <span className="flex items-center gap-2 text-[14px] font-semibold text-(--ap-ink)">
+              <span className={`size-2 shrink-0 rounded-full ${DESK_DOT[r.status]}`} aria-hidden="true" />
+              {STATUS_LABEL[r.status]}
+            </span>
+            <DeskProgress r={r} />
+            {menuFor(r)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /* ---------- topic tiles (same as the Staff SOPs screen; a tile filters by category) ---------- */
 
