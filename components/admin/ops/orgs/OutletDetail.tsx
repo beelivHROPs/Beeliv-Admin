@@ -17,6 +17,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useOpsOutlet } from "@/lib/admin/ops/opsclients-hooks";
 import { plural } from "@/lib/client/format";
 import { Block, EmptyLine, Line, opsClientHref, PageSkeleton, SiteStaffList } from "./parts";
+import { useLiveOpenJobs } from "@/components/admin/clients/ClientLiveTabs";
 
 export function OutletDetail({ clientId, outletId }: { clientId: string; outletId: string }) {
   return (
@@ -28,7 +29,12 @@ export function OutletDetail({ clientId, outletId }: { clientId: string; outletI
 
 function Inner({ clientId, outletId }: { clientId: string; outletId: string }) {
   const live = useOpsOutlet(clientId, outletId);
-  const d = live.data;
+  const jobs = useLiveOpenJobs(clientId);
+  // Live: this outlet's open jobs from the real jobs list.
+  const mine = jobs?.rows.filter((v) => v.outlet?.id === outletId);
+  const d = live.data && mine
+    ? { ...live.data, outlet: { ...live.data.outlet, openVacancies: mine.length }, vacancies: mine.map((v) => ({ id: v.id, title: v.title, outletId, outlet: v.outlet?.name ?? "", openings: v.openings })) }
+    : live.data;
   const back = opsClientHref(clientId);
   const top = (title: string, label = "Client") => (
     <>

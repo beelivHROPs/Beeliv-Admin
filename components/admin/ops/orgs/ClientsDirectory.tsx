@@ -29,6 +29,7 @@ import { useOpsClients } from "@/lib/admin/ops/opsclients-hooks";
 import type { ClientStatusKey, OpsClientRow, OpsClientsPage, OpsClientsQuery } from "@/lib/admin/ops/opsclients-types";
 import { plural } from "@/lib/client/format";
 import { opsClientHref } from "./parts";
+import { useLiveOpenJobs } from "@/components/admin/clients/ClientLiveTabs";
 
 const STATUS_OPTIONS: { value: ClientStatusKey; label: string }[] = [
   { value: "active", label: "Active" },
@@ -59,6 +60,7 @@ function Inner() {
   const [last, setLast] = useState<OpsClientsPage | null>(null);
   if (live.data && live.data !== last) setLast(live.data);
   const page = live.data ?? last;
+  const jobs = useLiveOpenJobs("");
 
   const [searchText, setSearchText] = useState(query.search);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,7 +107,7 @@ function Inner() {
       </>
     );
 
-  const shown = page.rows.slice(0, limit);
+  const shown = page.rows.slice(0, limit).map((r) => (jobs ? { ...r, openVacancies: jobs.client(r.id) } : r));
   const refreshing = live.status === "loading";
   const hrOptions = [{ value: ANY, label: "Any" }, { value: "none", label: "No HR assigned" }, ...page.facets.hr.map((h) => ({ value: h.id, label: h.name }))];
 

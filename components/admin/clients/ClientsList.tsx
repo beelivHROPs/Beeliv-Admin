@@ -28,6 +28,7 @@ import { CLIENT_SORTS, type ClientRow, type ClientsPage, type OrgStatus } from "
 import { hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInvited";
 import { NO_HR_LINE, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
+import { useLiveOpenJobs } from "./ClientLiveTabs";
 
 export function ClientsList() {
   const allClients = useAdminScope().allClients;
@@ -42,8 +43,9 @@ export function ClientsList() {
   if (live.data && live.data !== shown) setShown(live.data);
   const base = live.data ?? shown;
   const hr = useHrCoverage(true);
-  // HR comes from HR coverage, so this list and the HR coverage page always agree.
-  const page = base ? { ...base, rows: base.rows.map((r) => ({ ...r, assignedHr: hrOf(hr, r.id), hrNames: (hrPeople(hr, r.id) ?? [{ name: "Not available" }]).map((p) => p.name) })) } : null;
+  const jobs = useLiveOpenJobs("");
+  // HR comes from HR coverage, so this list and the HR coverage page always agree. Open jobs: the real jobs list on live.
+  const page = base ? { ...base, rows: base.rows.map((r) => ({ ...r, openVacancies: jobs ? jobs.client(r.id) : r.openVacancies, assignedHr: hrOf(hr, r.id), hrNames: (hrPeople(hr, r.id) ?? [{ name: "Not available" }]).map((p) => p.name) })) } : null;
 
   const [text, setText] = useState(q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
