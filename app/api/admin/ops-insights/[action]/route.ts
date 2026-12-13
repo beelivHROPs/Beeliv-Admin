@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
   try {
     const { action } = await context.params;
     enforceOrigin(request, "admin");
-    // Small JSON body; only "staff-agreements" reads it (staffId).
+    // Small JSON body; only the staff-* actions read it (staffId).
     const text = await request.text();
     if (text.length > 512) throw new AuthFailure("invalid_request", 413);
     let body: Record<string, unknown> = {};

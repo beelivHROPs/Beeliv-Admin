@@ -33,6 +33,7 @@ import { addDays, startOfWeek } from "@/lib/client/format";
 import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import { AdminState, reassignHref, STAFF_DIRECTORY_HREF, useUrlParams } from "./parts";
 import { GlanceCard, Pill, StateChip, StatePhonePill, isAwaiting, metricsOf, stateOf } from "./detail-kit";
+import { LiveStaffPersonal } from "./LiveStaffPersonal";
 import { AgreementsPanel, assignedHrText, AttendancePanel, DocumentsPanel, HistoryPanel, LeavePanel, nextShiftOf, OverviewPanel, SchedulePanel, TrainingPanel, WarningsPanel, type TabKey } from "./StaffPanels";
 
 const TABS: { key: TabKey; label: string }[] = [
@@ -222,7 +223,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const callHref = `tel:${s.phone.replace(/\s+/g, "")}`;
 
   const panels: Record<TabKey, ReactNode> = {
-    overview: <OverviewPanel s={sLive} goTab={open} />,
+    overview: <div className="flex flex-col gap-6"><OverviewPanel s={sLive} goTab={open} /><LiveStaffPersonal staffId={record.id} /></div>,
     attendance: <AttendancePanel s={sLive} live={!!liveGlance} />,
     // Live: this person's real shifts at their current placement's outlet (same rosters as Scheduling). Preview: sample panel.
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
