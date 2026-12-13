@@ -43,8 +43,10 @@ function tally(rows: AttendanceRow[]): Tally {
   }
   return t;
 }
-type Verdict = { ok: boolean; text: string };
-function verdict(paid: number | null, worked: number): Verdict {
+type Verdict = { ok: boolean; none?: boolean; text: string };
+/** `records` = how many Attendance rows the person has in the period. None at all = nothing to check, not "not worked". */
+function verdict(paid: number | null, worked: number, records: number): Verdict {
+  if (records === 0) return { ok: false, none: true, text: "No attendance records" };
   if (paid === null) return { ok: false, text: "No days entered" };
   if (paid === worked) return { ok: true, text: "Matches" };
   const d = Math.abs(paid - worked);
@@ -52,6 +54,7 @@ function verdict(paid: number | null, worked: number): Verdict {
   return { ok: false, text: `${d} ${d === 1 ? "day" : "days"} ${paid > worked ? "not worked" : "unpaid"}` };
 }
 function CheckChip({ v }: { v: Verdict }) {
+  if (v.none) return <span className="inline-flex items-center rounded-full bg-(--ap-line-2) px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap text-(--ap-muted)">{v.text}</span>;
   return v.ok ? (
     <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ap-ok)_12%,transparent)] px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap text-(--ap-ok)">
       <Check className="size-3.5" aria-hidden="true" /> {v.text}
@@ -75,7 +78,10 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
   const showBank = banks !== "none";
   const cols = showBank ? 7 : 6;
   const ready = Boolean(att.data);
-  const matches = ready ? p.lines.filter((l) => verdict(l.days, tally(byPerson.get(l.personId) ?? []).worked).ok).length : 0;
+  const verdicts = ready ? p.lines.map((l) => { const r = byPerson.get(l.personId) ?? []; return verdict(l.days, tally(r).worked, r.length); }) : [];
+  const checkable = verdicts.filter((v) => !v.none).length;
+  const matches = verdicts.filter((v) => v.ok).length;
+  const toCheck = checkable - matches;
 
   return (
     <section className="dk-card overflow-clip" aria-labelledby="pay-sheet-h">
@@ -86,9 +92,14 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
             {p.lines.length} {p.lines.length === 1 ? "person" : "people"} · days checked against Attendance
           </p>
           {ready ? (
-            <p className={`mt-2 text-[14px] font-bold ${matches === p.lines.length ? "text-(--ap-ok)" : "text-(--ap-warn)"}`}>
-              {matches === p.lines.length ? "Everyone's days match Attendance" : `${matches} of ${p.lines.length} match Attendance · ${p.lines.length - matches} to check`}
-            </p>
+            checkable === 0 ? (
+              <p className="mt-2 text-[14px] font-semibold text-(--ap-muted)">No attendance recorded for these dates, so days can&apos;t be checked</p>
+            ) : (
+              <p className={`mt-2 text-[14px] font-bold ${toCheck === 0 ? "text-(--ap-ok)" : "text-(--ap-warn)"}`}>
+                {toCheck === 0 ? `${matches === p.lines.length ? "Everyone's" : `${matches} of ${p.lines.length}`} days match Attendance` : `${matches} of ${checkable} match Attendance · ${toCheck} to check`}
+                {checkable < p.lines.length ? <span className="font-semibold text-(--ap-muted)"> · {p.lines.length - checkable} with no records</span> : null}
+              </p>
+            )
           ) : null}
         </div>
         <ExportButtons disabled={p.lines.length === 0} onCsv={() => downloadPeriodCsv(p, bankMap)} onPdf={() => printPeriodPdf(p, bankMap)} />
@@ -119,7 +130,7 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                 const rows = (byPerson.get(l.personId) ?? []).sort((a, z) => a.date.localeCompare(z.date));
                 const toggle = () => setOpen(isOpen ? null : key);
                 const t = tally(rows);
-                const v = verdict(l.days, t.worked);
+                const v = verdict(l.days, t.worked, rows.length);
                 return (
                   <Fragment key={key}>
                     <tr onClick={toggle} className={`cursor-pointer border-b border-(--ap-line-2) transition-colors ${isOpen ? "bg-(--ap-tint-soft)" : "hover:bg-(--ap-tint-soft)"}`}>
