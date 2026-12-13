@@ -79,7 +79,10 @@ export async function passwordRecovery(input: Record<string,unknown>) {
     if (!person || !access || access.length === 0) throw new AuthFailure("account_not_found", 404);
     const recovery = await recoveryClient(app);
     const path = app === "talent" ? "/reset-password" : `/${app}/reset-password`;
-    await recovery.client.auth.resetPasswordForEmail(email,{redirectTo:config.origin+path}).catch(() => undefined);
+    // Log the real reason a reset email was not sent (it was silently swallowed before; no reset email had ever gone out).
+    // The person still gets the same answer; only the server log (Vercel) shows the code and message. No email or token is logged.
+    const { error: sendError } = await recovery.client.auth.resetPasswordForEmail(email,{redirectTo:config.origin+path}).catch((e: unknown) => ({ error: e as { code?: string; status?: number; message?: string } }));
+    if (sendError) console.error("auth_recovery_send_failed", { app, code: sendError.code, status: sendError.status, message: sendError.message });
     return {ok:true};
   }
   const recovery = await recoveryClient(app);
