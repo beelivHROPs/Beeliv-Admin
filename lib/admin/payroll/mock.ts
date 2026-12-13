@@ -229,7 +229,8 @@ export async function mockSetPayrollStatus(current: { id: string; revision: numb
       if (p.lines.length === 0 && p.fee === 0) throw new ExplainedError("invalid_request");
       p.sentAt = now;
       p.history.push(ev("sent", now, me()));
-    } else if (p.status === "reported" || p.status === "paid") {
+    } else if (p.status === "reported") {
+      // A PAID period is final (lead 2026-12-13, fraud protection): it can never go back to due.
       p.reportedAt = null;
       p.paidAt = null;
       p.history.push(ev("reopened", now, me()));
