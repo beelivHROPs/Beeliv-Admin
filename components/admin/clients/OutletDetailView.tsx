@@ -25,6 +25,7 @@ import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel 
 import { OutletEditSheet } from "./OutletEditSheet";
 import { clientHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletSchedulingHref } from "./parts";
 import { PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
+import { useLiveOpenJobs } from "./ClientLiveTabs";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -60,7 +61,8 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
   }
 
   const hr = useHrCoverage(true);
-  const d: OutletDetail | null = live.data ? { ...live.data, outlet: { ...live.data.outlet, assignedHr: hrOf(hr, clientId, outletId) }, hrUsers: hrPeople(hr, clientId, outletId) ?? [] } : null;
+  const jobs = useLiveOpenJobs(clientId);
+  const d: OutletDetail | null = live.data ? { ...live.data, outlet: { ...live.data.outlet, assignedHr: hrOf(hr, clientId, outletId), openVacancies: jobs ? jobs.outlet(outletId) : live.data.outlet.openVacancies }, hrUsers: hrPeople(hr, clientId, outletId) ?? [] } : null;
   return (
     <AdminState status={live.status === "empty" ? "ready" : live.status} title="Outlet" what="this outlet" retry={live.retry}>
       <Link href={d ? clientHref(clientId) : "/admin/clients"} className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum) max-[767px]:hidden">

@@ -12,7 +12,7 @@
 import { WhoCanSignIn } from "./WhoCanSignIn";
 import { ClientPerformance } from "./ClientPerformance";
 import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInvited";
-import { useLiveActivity, useLiveCompliance, useLiveContacts } from "./ClientLiveTabs";
+import { useLiveActivity, useLiveCompliance, useLiveContacts, useLiveOpenJobs } from "./ClientLiveTabs";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -78,7 +78,13 @@ function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; set
   const hr = useHrCoverage(true);
   // Live: contacts are this client's users from Team & Access (sample data keeps its own).
   const liveContacts = useLiveContacts(c.id);
-  const withHr: ClientDetail = { ...c, contacts: liveContacts ?? c.contacts, assignedHr: hrOf(hr, c.id), hrUsers: hrPeople(hr, c.id) ?? [], outlets: c.outlets.map((o) => ({ ...o, assignedHr: hrOf(hr, c.id, o.id) })) };
+  // Live: open-job counts from the real jobs list (the record itself has none).
+  const jobs = useLiveOpenJobs(c.id);
+  const withHr: ClientDetail = {
+    ...c, contacts: liveContacts ?? c.contacts, assignedHr: hrOf(hr, c.id), hrUsers: hrPeople(hr, c.id) ?? [],
+    openVacancies: jobs ? jobs.total : c.openVacancies,
+    outlets: c.outlets.map((o) => ({ ...o, assignedHr: hrOf(hr, c.id, o.id), openVacancies: jobs ? jobs.outlet(o.id) : o.openVacancies })),
+  };
   return (
     <ClientHrProvider live={hr} clientId={c.id}>
       <PageBody c={withHr} {...rest} />

@@ -29,6 +29,7 @@ import { useOpsClient } from "@/lib/admin/ops/opsclients-hooks";
 import { formatDate } from "@/lib/applicant/time";
 import { plural, timeAgo } from "@/lib/client/format";
 import { Block, EmptyLine, InviteChip, Line, OPS_CLIENTS_HREF, opsOutletHref, opsStaffOfClientHref, PageSkeleton, SiteStaffList } from "./parts";
+import { useLiveOpenJobs } from "@/components/admin/clients/ClientLiveTabs";
 
 const ASSIGNMENTS_HREF = "/admin/ops/assignments";
 
@@ -42,10 +43,14 @@ export function ClientDetail({ id }: { id: string }) {
 
 function Inner({ id }: { id: string }) {
   const live = useOpsClient(id);
+  const jobs = useLiveOpenJobs(id);
   const router = useRouter();
   const [sheet, setSheet] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const d = live.data;
+  // Live: open jobs from the real jobs list (the record itself carries none).
+  const d = live.data && jobs
+    ? { ...live.data, openVacancies: jobs.total, vacancies: jobs.rows.map((v) => ({ id: v.id, title: v.title, outletId: v.outlet?.id ?? "", outlet: v.outlet?.name ?? "", openings: v.openings })), outlets: live.data.outlets.map((o) => ({ ...o, openVacancies: jobs.outlet(o.id) })) }
+    : live.data;
   const top = (title: string) => (
     <>
       <BackHeader href={OPS_CLIENTS_HREF} label="Clients & Outlets" title={title} />

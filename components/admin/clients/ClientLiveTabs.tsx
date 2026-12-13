@@ -17,6 +17,7 @@ import { useInboxList } from "@/lib/admin/inbox/hooks";
 import { listPayroll } from "@/lib/admin/payroll/live";
 import { formatNaira, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import type { ActivityEntry, ClientContact, ClientDetail } from "@/lib/admin/clients/types";
+import type { VacancyRow } from "@/lib/admin/vacancies/types";
 
 const isLive = () => teamAccessMode() === "live";
 
@@ -109,4 +110,16 @@ export function useLiveActivity(c: ClientDetail): { state: "loading" | "ready"; 
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
   return { state: "ready", items: items.slice(0, 60) };
+}
+
+/**
+ * Live open jobs (lead 2026-12-13: "0 open vacancies" was hard-coded on live). Read from the same jobs list as the
+ * Jobs tab, "Open" filter. clientId "" = every client (list pages). Null on sample data or while loading (keep the record's own).
+ */
+export function useLiveOpenJobs(clientId: string): { total: number; client: (id: string) => number; outlet: (id: string) => number; rows: VacancyRow[] } | null {
+  const live = isLive();
+  const jobs = useVacancies({ search: "", tab: "open", status: "", department: "", clientId: live ? clientId : "__sample", recruiterId: "", sort: "newest", page: 1, pageSize: 100 });
+  if (!live || !jobs.data) return null;
+  const rows = jobs.data.rows.filter((v) => v.status === "published" || v.status === "closing-soon");
+  return { total: rows.length, rows, client: (id) => rows.filter((v) => v.client.id === id).length, outlet: (id) => rows.filter((v) => v.outlet?.id === id).length };
 }
