@@ -26,6 +26,7 @@ import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { useTeamCapabilities } from "@/lib/admin/team-access/hooks";
 import type { InvitationKind, TeamCapabilities, TeamTab } from "@/lib/admin/team-access/types";
 import { INVITE_TITLE, InviteSheet } from "./InviteSheets";
+import { ClientsNotInvited } from "./ClientsNotInvited";
 import { InvitationsList } from "./InvitationsList";
 import { isTeamTab, TAB_LABEL, TAB_ORDER } from "./meta";
 import { PeopleList } from "./PeopleList";
@@ -47,6 +48,7 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   if (caps.data && caps.data !== lastCaps) setLastCaps(caps.data);
   const capabilities = caps.data ?? lastCaps;
   const [inviting, setInviting] = useState<InvitationKind | null>(null);
+  const [inviteClientId, setInviteClientId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const heading = (right?: React.ReactNode, boardRight?: React.ReactNode) => <BoardHeading title="Team & Access" lead={LEAD} phoneRight={right} right={boardRight ?? right} />;
@@ -125,12 +127,13 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
 
       {tab === "internal" ? <PeopleList key="internal" list="internal" caps={c} onNotice={setNotice} /> : null}
       {tab === "clients" ? <PeopleList key="clients" list="clients" caps={c} onNotice={setNotice} /> : null}
+      {tab === "clients" ? <ClientsNotInvited canInvite={c.canInviteClient} onInvite={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
       {tab === "accounts" ? <PeopleList key="accounts" list="accounts" caps={c} onNotice={setNotice} /> : null}
       {/* Live (team-access-read.sql): Internal team, Client users, Accounts and Roles show REAL people and permissions. */}
       {tab === "invitations" ? <InvitationsList caps={c} onNotice={setNotice} /> : null}
       {tab === "roles" ? <RolesMatrix /> : null}
 
-      {inviting ? <InviteSheet kind={inviting} onClose={() => setInviting(null)} onDone={() => setNotice({ kind: "ok", text: liveMode ? "Invitation created. Choose Send invitation or create an access link from Invitations." : "Invitation recorded as pending. Email delivery is connected later." })} /> : null}
+      {inviting ? <InviteSheet kind={inviting} prefill={inviting === "client" && inviteClientId ? { clientId: inviteClientId } : undefined} onClose={() => { setInviting(null); setInviteClientId(null); }} onDone={() => setNotice({ kind: "ok", text: liveMode ? "Invitation created. Choose Send invitation or create an access link from Invitations." : "Invitation recorded as pending. Email delivery is connected later." })} /> : null}
 
       {!liveMode && SHOW_PROTOTYPE_CONTROLS ? <PreviewAccessSwitch /> : null}
     </div>
