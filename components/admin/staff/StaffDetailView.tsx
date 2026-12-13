@@ -10,7 +10,7 @@
  * Docs: docs/design-references/admin-staff-detail-2026-10-27.md.
  */
 import Link from "next/link";
-import { useLiveTraining } from "@/lib/admin/staff/live-training";
+import { useLiveAgreements, useLiveTraining } from "@/lib/admin/staff/live-training";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
@@ -84,7 +84,9 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const warned = useStaffWarnings(record.id).data;
   // Live: SOPs that apply to this person and whether they've read / signed them (the SOP pages' own lists).
   const liveTraining = useLiveTraining(record.reference);
-  const base: StaffDetail = Array.isArray(liveTraining) ? { ...record, training: liveTraining } : record;
+  // Live: which agreements this person accepted during account setup.
+  const liveAgreements = useLiveAgreements(record.id);
+  const base: StaffDetail = { ...record, ...(Array.isArray(liveTraining) ? { training: liveTraining } : {}), ...(Array.isArray(liveAgreements) ? { agreements: liveAgreements } : {}) };
   const s: StaffDetail = warned
     ? { ...base, warnings: warned.filter((w) => w.status !== "withdrawn").map((w) => ({ id: w.id, title: `${w.type} · ${w.severity}`, issuedAt: w.issuedAt, issuedBy: w.issuedBy, summary: w.details })) }
     : base;
@@ -228,7 +230,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     payroll: <StaffPayrollPanel staffId={s.id} />,
     training: liveTraining === "loading" ? <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading SOPs" /> : <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
-    agreements: <AgreementsPanel s={s} />,
+    agreements: liveAgreements === "loading" ? <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading agreements" /> : <AgreementsPanel s={s} />,
     warnings: <WarningsPanel s={s} live={warned !== null} />,
     history: <HistoryPanel s={s} />,
   };
