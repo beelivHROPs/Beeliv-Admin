@@ -77,7 +77,7 @@ export function ClientDetailView({ id }: { id: string }) {
 function Body({ c, ...rest }: { c: ClientDetail; tab: TabKey; tabId: string; setTab: (k: TabKey) => void }) {
   const hr = useHrCoverage(true);
   // Live: contacts are this client's users from Team & Access (sample data keeps its own).
-  const liveContacts = useLiveContacts(c.id);
+  const liveContacts = useLiveContacts(c.id, c.name);
   // Live: open-job counts from the real jobs list (the record itself has none).
   const jobs = useLiveOpenJobs(c.id);
   const withHr: ClientDetail = {

@@ -22,12 +22,14 @@ import type { VacancyRow } from "@/lib/admin/vacancies/types";
 const isLive = () => teamAccessMode() === "live";
 
 /** Client users (not deactivated) as contacts. Null on sample data or while loading. */
-export function useLiveContacts(clientId: string): ClientContact[] | null {
+export function useLiveContacts(clientId: string, clientName: string): ClientContact[] | null {
   const live = isLive();
   const users = useAccessList("clients", { search: "", status: "", facet: live ? clientId : "__sample" });
   if (!live || !users.data) return null;
+  // Only this client's own users: the access list holds every client's users (QA 2026-12-14: a test login showed on every client).
+  const own = clientName.trim().toLowerCase();
   return users.data.rows
-    .filter((u) => u.status !== "deactivated")
+    .filter((u) => u.status !== "deactivated" && (u.clientNames ?? []).some((n) => n.trim().toLowerCase() === own))
     .map((u) => ({ id: u.id, name: u.name, title: `${u.roleLabel}${u.status === "active" ? "" : u.status === "invited" ? " · invited" : ` · ${u.status}`}`, email: u.email, phone: null }));
 }
 
