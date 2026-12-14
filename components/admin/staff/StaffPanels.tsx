@@ -7,7 +7,7 @@
  * layer returns them.
  */
 import { usesAnnualLeave } from "@/lib/shared/leave-types";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SensitiveNote, SensitiveValue } from "@/components/admin/SensitiveValue";
 import { ArrowRight, Check, Clock3, Files, LockKeyhole, Plus, X } from "@/components/applicant/icons";
@@ -155,18 +155,30 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
 export const assignedHrText = (s: StaffDetail) => (s.assignedHr.primary ? `${s.assignedHr.primary.name}${s.assignedHr.additional ? ` and ${s.assignedHr.additional} more authorised` : ""}` : "Unassigned");
 
 function Timeline({ items }: { items: StaffDetail["activity"] }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = items.find((a) => a.id === openId) ?? null;
   return (
-    <ol className="m-0 flex list-none flex-col gap-3 p-0">
-      {items.map((a) => (
-        <li key={a.id} className="border-l-2 border-(--ap-tint-2) pl-3.5 text-[14px]">
-          <b className="block font-semibold break-words">{a.action}</b>
-          {a.to ? <span className="block break-words text-(--ap-ink-2)">{a.from ? `${a.from} to ${a.to}` : a.to}</span> : null}
-          <span className="text-[13px] text-(--ap-muted)">
-            {a.actor} · {formatDate(a.at)}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="m-0 flex list-none flex-col gap-3 p-0">
+        {items.map((a) => (
+          <li key={a.id} className="border-l-2 border-(--ap-tint-2) text-[14px]">
+            <button type="button" onClick={() => setOpenId(a.id)} aria-label={`${a.action}, details`} className="w-full rounded-r-lg py-1 pl-3.5 text-left hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet)">
+              <b className="block font-semibold break-words">{a.action}</b>
+              {a.to ? <span className="block break-words text-(--ap-ink-2)">{a.from ? `${a.from} to ${a.to}` : a.to}</span> : null}
+              <span className="text-[13px] text-(--ap-muted)">
+                {a.actor} · {formatDate(a.at)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {open ? (
+        <QuickSheet title="Activity details" onClose={() => setOpenId(null)}>
+          <QuickHead title={open.action} sub={formatDate(open.at)} />
+          <QuickRows rows={[["By", open.actor], ...(open.from ? ([["From", open.from]] as [string, string][]) : []), ...(open.to ? ([["To", open.to]] as [string, string][]) : [])]} />
+        </QuickSheet>
+      ) : null}
+    </>
   );
 }
 
@@ -207,6 +219,8 @@ export function AttendancePanel({ s, live = false }: { s: StaffDetail; live?: bo
 
 export function SchedulePanel({ s }: { s: StaffDetail }) {
   const { rows, more } = useFive(s.schedule);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openS = s.schedule.find((r) => r.id === openId) ?? null;
   return (
     <DCard title="Schedule" hideTitleOnPhone>
       {s.schedule.length === 0 ? (
@@ -215,8 +229,14 @@ export function SchedulePanel({ s }: { s: StaffDetail }) {
         <>
           <NeedsConfirmation>Read-only sample shifts. </NeedsConfirmation>
           <div className="mt-3">
-            <DataTable label="Upcoming shifts (sample)" heads={["Date", "Shift", "Outlet"]} cols="@min-[560px]:grid-cols-[1fr_1.4fr_1.2fr]" rows={rows.map((r) => ({ key: r.id, cells: [formatDateShort(r.date), r.shift, r.outlet] }))} />
+            <DataTable label="Upcoming shifts (sample)" heads={["Date", "Shift", "Outlet"]} cols="@min-[560px]:grid-cols-[1fr_1.4fr_1.2fr]" rows={rows.map((r) => ({ key: r.id, onOpen: () => setOpenId(r.id), openLabel: `Shift on ${formatDateShort(r.date)}, details`, cells: [formatDateShort(r.date), r.shift, r.outlet] }))} />
           </div>
+          {openS ? (
+            <QuickSheet title="Shift details" onClose={() => setOpenId(null)} more={{ href: "/admin/workforce/scheduling", label: "Open scheduling" }}>
+              <QuickHead title={openS.shift} sub={formatDate(openS.date)} />
+              <QuickRows rows={[["Outlet", openS.outlet], ["Person", s.name]]} />
+            </QuickSheet>
+          ) : null}
           {more}
         </>
       )}
@@ -420,8 +440,16 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
   const list = f === "done" ? done : f === "not-yet" ? notYet : s.training;
   const { rows, more } = useFive(list);
   const pct = s.training.length ? done.length / s.training.length : 0;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = s.training.find((t) => t.id === openId) ?? null;
   return (
     <DCard title="Training and SOPs" hideTitleOnPhone>
+      {open ? (
+        <QuickSheet title={open.kind === "SOP" ? "SOP details" : "Training details"} onClose={() => setOpenId(null)} more={{ href: `/admin/sops-training/${encodeURIComponent(open.id)}`, label: open.kind === "SOP" ? "Open SOP" : "Open training" }}>
+          <QuickHead chip={open.state === "Pending" ? <Pill tone="wt">Not yet</Pill> : <StatusChip tone="ok">{open.state}</StatusChip>} title={open.title} sub={open.kind} />
+          <QuickRows rows={[["Status", open.state === "Pending" ? "Not read yet" : open.state], ["When", open.at ? formatDate(open.at) : dash]]} />
+        </QuickSheet>
+      ) : null}
       {s.training.length === 0 ? (
         <EmptyState icon={Files} title="No SOPs or training assigned" description="Assigned SOPs and training show here with their completion." />
       ) : (
@@ -450,11 +478,12 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
             <ul className="m-0 mt-3 flex list-none flex-col p-0">
               {rows.map((t) => (
                 <li key={t.id} className="border-t border-(--ap-line-2) first:border-t-0">
-                  {/* The whole row opens that SOP / training page (lead 2026-12-14). */}
-                  <Link
-                    href={`/admin/sops-training/${encodeURIComponent(t.id)}`}
-                    aria-label={`Open ${t.title}`}
-                    className="group -mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-3 hover:bg-(--ap-line-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet)"
+                  {/* The whole row opens its quick details; "Open SOP" there goes to the SOP page (lead 2026-12-14). */}
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(t.id)}
+                    aria-label={`${t.title}, details`}
+                    className="group -mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-3 text-left hover:bg-(--ap-line-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet)"
                   >
                   <span className="min-w-0 flex-1 text-[14px]">
                     <b className="block font-semibold break-words text-(--ap-ink) group-hover:underline">{t.title}</b>
@@ -469,7 +498,7 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
                     </span>
                   )}
                   <ArrowRight className="size-4 shrink-0 text-(--ap-muted)" aria-hidden="true" />
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -522,8 +551,17 @@ export function DocumentsPanel({ s }: { s: StaffDetail }) {
 
 export function AgreementsPanel({ s }: { s: StaffDetail }) {
   const { rows, more } = useFive(s.agreements);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = s.agreements.find((a) => a.id === openId) ?? null;
   return (
     <DCard title="Agreements" hideTitleOnPhone>
+      {open ? (
+        <QuickSheet title="Agreement details" onClose={() => setOpenId(null)} more={{ href: "/admin/policies", label: "Read the agreement" }}>
+          <QuickHead chip={<StatusChip tone={open.state === "Accepted" ? "ok" : "warn"}>{open.state}</StatusChip>} title={open.name} sub={`Version ${open.version}`} />
+          <QuickRows rows={[["State", open.state], ["Accepted", open.at ? formatDate(open.at) : dash], ["Person", s.name]]} />
+          <p className="mt-3 text-[14px] text-(--ap-muted)">The full wording of the current version is in Policies.</p>
+        </QuickSheet>
+      ) : null}
       {s.agreements.length === 0 ? (
         <EmptyState icon={Files} title="No agreements yet" description="Agreements and consents show here once they are sent." />
       ) : (
@@ -532,7 +570,7 @@ export function AgreementsPanel({ s }: { s: StaffDetail }) {
             label="Agreements and consents"
             heads={["Agreement", "Version", "State", "Accepted"]}
             cols="@min-[560px]:grid-cols-[1.6fr_1fr_110px_1fr]"
-            rows={rows.map((a) => ({ key: a.id, cells: [<b key="n">{a.name}</b>, a.version, <StatusChip key="s" tone={a.state === "Accepted" ? "ok" : "warn"}>{a.state}</StatusChip>, a.at ? formatDateShort(a.at) : dash] }))}
+            rows={rows.map((a) => ({ key: a.id, onOpen: () => setOpenId(a.id), openLabel: `${a.name}, details`, cells: [<b key="n">{a.name}</b>, a.version, <StatusChip key="s" tone={a.state === "Accepted" ? "ok" : "warn"}>{a.state}</StatusChip>, a.at ? formatDateShort(a.at) : dash] }))}
           />
           {more}
         </>
@@ -546,6 +584,8 @@ export function AgreementsPanel({ s }: { s: StaffDetail }) {
 /** `live`: real warnings are shown (issued from Workforce, Warnings), so the prototype's switched-off button and note are left out. */
 export function WarningsPanel({ s, live = false }: { s: StaffDetail; live?: boolean }) {
   const { rows, more } = useFive(s.warnings);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openW = s.warnings.find((w) => w.id === openId) ?? null;
   return (
     <DCard
       title="Warnings"
@@ -563,18 +603,26 @@ export function WarningsPanel({ s, live = false }: { s: StaffDetail; live?: bool
           <NeedsConfirmation></NeedsConfirmation>
         </div>
       )}
+      {openW ? (
+        <QuickSheet title="Warning details" onClose={() => setOpenId(null)} more={live ? { href: `/admin/workforce/warnings/${encodeURIComponent(openW.id)}`, label: "View full warning" } : undefined}>
+          <QuickHead title={openW.title} sub={`${formatDate(openW.issuedAt)} · ${openW.issuedBy}`} />
+          <p className="mt-3 text-[14px] leading-relaxed whitespace-pre-line text-(--ap-ink-2)">{openW.summary}</p>
+        </QuickSheet>
+      ) : null}
       {s.warnings.length === 0 ? (
         <EmptyState icon={ShieldAlert} title="No warnings" description="Warnings appear here when one is issued for this person." />
       ) : (
         <>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {rows.map((w) => (
-              <li key={w.id} className="rounded-xl border border-(--ap-line) p-4">
-                <b className="block text-[15px] break-words">{w.title}</b>
-                <span className="block text-[13px] text-(--ap-muted)">
-                  {formatDate(w.issuedAt)} · {w.issuedBy}
-                </span>
-                <p className="mt-1.5 text-[14px] leading-snug whitespace-pre-line text-(--ap-ink-2)">{w.summary}</p>
+              <li key={w.id}>
+                <button type="button" onClick={() => setOpenId(w.id)} aria-label={`${w.title}, details`} className="w-full rounded-xl border border-(--ap-line) p-4 text-left hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet)">
+                  <b className="block text-[15px] break-words">{w.title}</b>
+                  <span className="block text-[13px] text-(--ap-muted)">
+                    {formatDate(w.issuedAt)} · {w.issuedBy}
+                  </span>
+                  <p className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-(--ap-ink-2)">{w.summary}</p>
+                </button>
               </li>
             ))}
           </ul>
@@ -707,5 +755,61 @@ function LeaveSummarySheet({ r, annual, onClose }: { r: StaffLeaveHistory["reque
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------- Quick details (every row in the staff tabs opens one; lead 2026-12-14) ---------- */
+
+/** Side panel (bottom sheet on phones) with a row's short details and, when there is one, a "View more" link. */
+function QuickSheet({ title, onClose, children, more }: { title: string; onClose: () => void; children: ReactNode; more?: { href: string; label: string } }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
+      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-y-0 right-0 flex w-[min(400px,100vw)] flex-col bg-(--ap-surface) text-(--ap-ink) shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl">
+        <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
+          <h2 className="m-0 text-[17px] font-extrabold">{title}</h2>
+          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        {more ? (
+          <div className="border-t border-(--ap-line) px-4 py-3">
+            <Link href={more.href} className="ap-btn ap-btn-p w-full justify-center">
+              {more.label}
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The highlighted top block of a quick sheet: what it is, and its one-line facts. */
+function QuickHead({ chip, title, sub }: { chip?: ReactNode; title: string; sub?: string }) {
+  return (
+    <div className="rounded-2xl bg-(--ap-tint-soft) p-4">
+      {chip}
+      <b className={`${chip ? "mt-2 " : ""}block text-[18px] break-words`}>{title}</b>
+      {sub ? <span className="text-[14px] text-(--ap-ink-2)">{sub}</span> : null}
+    </div>
+  );
+}
+
+function QuickRows({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="m-0 mt-3 flex flex-col">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex items-start justify-between gap-4 border-b border-(--ap-line-2) py-2.5 text-[14px] last:border-b-0">
+          <dt className="text-(--ap-muted)">{k}</dt>
+          <dd className="m-0 text-right font-semibold break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
