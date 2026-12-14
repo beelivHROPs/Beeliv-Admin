@@ -83,7 +83,7 @@ export const knownJobIds = (): string[] => allSharedJobs().map((j) => j.id);
 /** Static rows for the route's loading skeleton (never shown as real data). */
 export const SKELETON_JOBS: JobCardData[] = [
   { id: "sk-1", role: "Head Chef", company: "The Urban Grill", location: "Abuja", employmentType: "Full-time", department: "Kitchen", image: null, pay: null, postedLabel: "Posted 2 days ago", closes: "Closes 30 Oct 2026", openings: 1, state: "open" },
-  { id: "sk-2", role: "Restaurant Supervisor", company: "The Honey Suckle", location: "Abuja", employmentType: "Full-time", department: "Management", image: null, pay: null, postedLabel: "Posted 3 days ago", closes: "Closes 30 Oct 2026", openings: 1, state: "open" },
+  { id: "sk-2", role: "Restaurant Supervisor", company: "The Saffron Room", location: "Abuja", employmentType: "Full-time", department: "Management", image: null, pay: null, postedLabel: "Posted 3 days ago", closes: "Closes 30 Oct 2026", openings: 1, state: "open" },
   { id: "sk-3", role: "Bar Supervisor", company: "The Velvet Room", location: "Lagos", employmentType: "Contract", department: "Bar", image: null, pay: null, postedLabel: "Posted 5 days ago", closes: "Closes 30 Oct 2026", openings: 1, state: "open" },
   { id: "sk-4", role: "Guest Relations Officer", company: "The Palm Lounge", location: "Abuja", employmentType: "Full-time", department: "Front of house", image: null, pay: null, postedLabel: "Posted 1 week ago", closes: "Closes 30 Oct 2026", openings: 1, state: "open" },
 ];

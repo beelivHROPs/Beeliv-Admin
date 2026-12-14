@@ -445,7 +445,7 @@ function buildSeeds(): { ACTIVE_SEED: MockSeed; NEW_SEED: MockSeed; PLACED_SEED:
       tone: "violet",
       icon: "cal",
       title: "Interview scheduled",
-      detail: "Brunch Lane invited you to a Beeliv interview.",
+      detail: "Beeliv invited you to an interview for Brunch Lane.",
       createdAt: isoOffset(-1, 10),
       unread: true,
       link: { label: "View interview", href: "/applicant/interviews" },
