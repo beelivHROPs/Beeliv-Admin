@@ -63,12 +63,12 @@ const mayPublish = () => getAdminIdentity() !== "hr-officer" && getAdminIdentity
 
 function capabilities(): VacancyCapabilities {
   return {
-    // The assigned HR officer views vacancies but does not create or manage them (proposal, needs Beeliv confirmation; lib/admin/role-access.ts).
+    // Lead 2026-11-24: the assigned HR officer drafts, edits and submits jobs; a manager publishes and manages them.
     canCreate: canDo("vacancy.create"),
-    canEdit: canDo("vacancy.manage"),
+    canEdit: canDo("vacancy.create"),
     // Operations publishes directly and never "submits for approval" (project lead 2026-10-17).
     canPublish: mayPublish() && canDo("vacancy.manage"),
-    canSubmitForApproval: canDo("vacancy.manage"),
+    canSubmitForApproval: canDo("vacancy.create"),
     canPause: canDo("vacancy.manage"),
     canClose: canDo("vacancy.manage"),
     canMarkFilled: canDo("vacancy.manage"),
