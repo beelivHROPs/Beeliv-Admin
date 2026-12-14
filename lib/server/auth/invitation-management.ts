@@ -197,6 +197,18 @@ export async function listTeam(input: Record<string, unknown>) {
   const data = teamReply(record(result.data));
   return { ok: true as const, items: Array.isArray(data.items) ? data.items : [], truncated: data.truncated === true };
 }
+const ROLE_ROWS = new Set(["jobs-read", "jobs-write", "jobs-publish", "apps", "clients", "staff", "invite", "sensitive", "reveal", "all"]);
+/** Head of Operations switches one Team & Access row on or off for HR Manager / HR Officer. The database re-checks everything. */
+export async function teamRoleSet(input: Record<string, unknown>) {
+  const role = input.role, row = input.row, on = input.on;
+  if ((role !== "hr_manager" && role !== "hr_officer") || typeof row !== "string" || !ROLE_ROWS.has(row) || typeof on !== "boolean") throw new AuthFailure("invalid_request", 400);
+  const who = await verifiedAdminActor();
+  const result = await adminClient("admin").rpc("auth_role_permission_set", { p_actor_uid: who.uid, p_session_id: who.sessionId, p_role: role, p_row: row, p_on: on });
+  if (result.error) throw new AuthFailure("unavailable", 503);
+  const data = record(result.data);
+  if (data?.ok !== true) throw new AuthFailure(data?.reason === "invalid_request" ? "invalid_request" : "no_access", data?.reason === "invalid_request" ? 400 : 403);
+  return { ok: true as const };
+}
 export async function teamRoles() {
   const who = await verifiedAdminActor();
   const result = await adminClient("admin").rpc("auth_team_roles", { p_actor_uid: who.uid, p_session_id: who.sessionId });

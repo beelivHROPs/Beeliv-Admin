@@ -116,6 +116,11 @@ export async function listTeamWire(kind: "internal" | "client" | "account"): Pro
   if (!result.ok) return { ok: false, reason: result.reason };
   return { ok: true, items: Array.isArray(result.value.items) ? result.value.items : [] };
 }
+/** Head of Operations only: switch a Team & Access row on/off for a role. */
+export async function teamRoleSetWire(role: "hr_manager" | "hr_officer", row: string, on: boolean): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const result = await request("team-role-set", { portal: "admin", role, row, on });
+  return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+}
 export async function teamRolesWire(): Promise<{ ok: true; roles: unknown[] } | { ok: false; reason: string }> {
   const result = await request("team-roles", { portal: "admin" });
   if (!result.ok) return { ok: false, reason: result.reason };
