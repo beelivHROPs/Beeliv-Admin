@@ -25,6 +25,8 @@ export interface Entitlements {
 export interface AccessRow {
   id: string;
   kind: AccessKind;
+  /** Client users only: names of the clients this login is scoped to (so a client page lists only its own contacts). */
+  clientNames?: string[];
   /** Server-generated (BLV-...). Display only. */
   reference: string;
   name: string;
