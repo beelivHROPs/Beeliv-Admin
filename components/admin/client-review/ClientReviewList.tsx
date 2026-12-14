@@ -232,13 +232,13 @@ function ReviewStats({ counts }: { counts: Record<ReviewTab, number> }) {
   );
 }
 
-/** Board chip wording on desktop: Ready to send / With client / Client said yes / Client said no. */
+/** Board chip wording on desktop: Ready to send / With client / Interested / Not suitable (the client's own words). */
 function deskChip(r: ClientReviewRow): [string, ChipTone] | null {
   if (r.status === "ready") return ["Ready to send", "warn"];
   if (r.status !== "submitted") return null;
   if (r.decision === "awaiting") return ["With client", "plum"];
-  if (r.decision === "interested") return ["Client said yes", "ok"];
-  if (r.decision === "not-suitable") return ["Client said no", "bad"];
+  if (r.decision === "interested") return ["Interested", "ok"];
+  if (r.decision === "not-suitable") return ["Not suitable", "bad"];
   return ["Wants an interview", "info"];
 }
 

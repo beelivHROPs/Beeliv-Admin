@@ -310,7 +310,7 @@ const JOB_DETAILS: Record<string, JobDetails> = {
       // §2.7's own example.
       closingTime: "Evening shift ends 11:30 PM",
     },
-    interviewMethod: "In person at The Honey Suckle, Abuja, with a floor practical",
+    interviewMethod: "In person at The Saffron Room, Abuja, with a floor practical",
     requiredDocuments: DEFAULT_REQUIRED_DOCUMENTS,
   },
 

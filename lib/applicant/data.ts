@@ -14,7 +14,7 @@
  * lib/public-site/jobs.ts so a job seen on the public /jobs listing is the
  * same job seen here. Four of the wireframe's eight example roles happen to
  * match jobs.ts's four canonical jobs exactly on role + company (Head Chef /
- * The Urban Grill, Restaurant Supervisor / The Honey Suckle, Bar Supervisor /
+ * The Urban Grill, Restaurant Supervisor / The Saffron Room, Bar Supervisor /
  * The Velvet Room, Guest Relations Officer / The Palm Lounge), so application
  * records that reference those roles link to a real `jobId`. The remaining
  * wireframe example applications (Floor Manager · Kalina, Front Desk Officer
@@ -422,7 +422,7 @@ export const NOTIFICATIONS: AppNotification[] = [
     tone: "violet",
     icon: "cal",
     title: "Interview scheduled",
-    detail: "The Palm Lounge invited you to a Beeliv interview on Thu, 2 Oct at 10:00 AM.",
+    detail: "Beeliv invited you to an interview for The Palm Lounge on Thu, 2 Oct at 10:00 AM.",
     time: "Yesterday",
     unread: true,
     link: { label: "View interview", href: "/applicant/interviews" },

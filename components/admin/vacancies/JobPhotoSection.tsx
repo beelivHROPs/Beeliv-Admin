@@ -105,7 +105,7 @@ export function JobPhotoSection({
         : department
           ? def.src
             ? `Default for ${department}`
-            : `Default for ${department} (photo coming soon)`
+            : `No default photo for ${department}: pick one or upload`
           : "Default photo";
 
   function release(ref: string) {
@@ -169,7 +169,7 @@ export function JobPhotoSection({
             ) : shown.src ? (
               <Image key={shown.src} src={shown.src} alt={shown.alt} fill sizes="320px" className="object-cover" />
             ) : (
-              <CoverTile className="absolute inset-0" label={department || "Choose a department"} note={department ? "Photo coming soon" : "to see its default photo"} />
+              <CoverTile className="absolute inset-0" label={department || "Choose a department"} note={department ? "Pick a photo or upload one" : "to see its default photo"} />
             )}
           </div>
           <p className="mt-2 text-[13px] font-semibold text-(--ap-ink-2)">{sourceLabel}</p>
@@ -180,7 +180,7 @@ export function JobPhotoSection({
             Photo library
           </h3>
           <div role="group" aria-labelledby={groupId} className="relative -mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pt-1 pb-2">
-            {JOB_PHOTO_LIBRARY.map((p) => {
+            {JOB_PHOTO_LIBRARY.filter((p) => photoSrc(p)).map((p) => {
               const src = photoSrc(p);
               const on = s.photo.source === "library" && s.photo.ref === p.id;
               const isDefault = def.entry?.id === p.id;
@@ -196,7 +196,7 @@ export function JobPhotoSection({
                   } ${!src ? "cursor-not-allowed" : ""}`}
                 >
                   <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-(--ap-line-2)">
-                    {src ? <Image src={src} alt="" fill sizes="104px" className="object-cover" /> : <CoverTile className="absolute inset-0" label={p.label} note="Soon" />}
+                    {src ? <Image src={src} alt="" fill sizes="104px" className="object-cover" /> : null}
                     {isDefault ? <span className="absolute top-1 left-1 rounded-full bg-black/60 px-1.5 py-px text-[10px] font-bold text-white">Default</span> : null}
                     {on ? (
                       <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-(--ap-violet) text-white">
@@ -208,7 +208,6 @@ export function JobPhotoSection({
                     {p.label}
                     {isDefault ? <span className="sr-only"> (default for this department)</span> : null}
                   </span>
-                  {!src ? <span className="sr-only">Photo coming soon, not available yet</span> : null}
                 </button>
               );
             })}

@@ -38,7 +38,7 @@ export const CLIENT_NAME = "Kalina Hospitality";
 export const USER = { id: "usr-client-001", firstName: "Tunde", lastName: "Adeyemi", salutation: "Mr.", avatarUrl: null, email: "tunde.adeyemi@kalina.example" } as const;
 
 /** Contact channels are TBD until Beeliv approves them - name and role only. */
-export const TEAM: BeelivTeam = { name: "Blessing Adebayo", role: "HR Manager", phone: null, email: null };
+export const TEAM: BeelivTeam = { name: "Funmi Sample", role: "HR Manager", phone: null, email: null };
 
 export const OUTLETS: Outlet[] = [
   { id: "kalina-abuja", name: "Kalina Abuja", location: "Abuja, FCT", imageUrl: null },

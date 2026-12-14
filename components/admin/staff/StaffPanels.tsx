@@ -449,9 +449,15 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
           ) : (
             <ul className="m-0 mt-3 flex list-none flex-col p-0">
               {rows.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-(--ap-line-2) py-3 first:border-t-0">
+                <li key={t.id} className="border-t border-(--ap-line-2) first:border-t-0">
+                  {/* The whole row opens that SOP / training page (lead 2026-12-14). */}
+                  <Link
+                    href={`/admin/sops-training/${encodeURIComponent(t.id)}`}
+                    aria-label={`Open ${t.title}`}
+                    className="group -mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2 py-3 hover:bg-(--ap-line-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet)"
+                  >
                   <span className="min-w-0 flex-1 text-[14px]">
-                    <b className="block font-semibold break-words text-(--ap-ink)">{t.title}</b>
+                    <b className="block font-semibold break-words text-(--ap-ink) group-hover:underline">{t.title}</b>
                     <span className="text-[13px] text-(--ap-muted)">{t.kind}</span>
                   </span>
                   {t.state === "Pending" ? (
@@ -462,6 +468,8 @@ export function TrainingPanel({ s }: { s: StaffDetail }) {
                       {t.at ? formatDateShort(t.at) : t.state}
                     </span>
                   )}
+                  <ArrowRight className="size-4 shrink-0 text-(--ap-muted)" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>

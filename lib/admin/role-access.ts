@@ -47,8 +47,8 @@ export const ADMIN_ROUTE_RULES: RouteRule[] = [
   { prefix: "/admin/ops", roles: OPS_ONLY, note: "Operations screens: Operations only (rbac.md section 5)." },
   { prefix: "/admin/team-access", roles: MANAGER_UP, note: "Roles / access / invitations. Proposal, needs Beeliv confirmation." },
   { prefix: "/admin/lists", roles: MANAGER_UP, note: "Lists & Rules. Proposal, needs Beeliv confirmation." },
-  { prefix: "/admin/recruitment/vacancies/new", roles: MANAGER_UP, note: "Create vacancy. Proposal, needs Beeliv confirmation." },
-  { match: /^\/admin\/recruitment\/vacancies\/[^/]+\/edit(\/|$)/, roles: MANAGER_UP, note: "Edit vacancy. Proposal, needs Beeliv confirmation." },
+  // New / edit job: open to every HR role. Lead 2026-11-24: officers draft and submit jobs for their clients and a
+  // manager publishes; the form shows "Submit for approval" instead of "Publish" and the server enforces it.
   { prefix: "/admin/recruitment/tests/new", roles: MANAGER_UP, note: "Create a test / form. Proposal, needs Beeliv confirmation." },
   { prefix: "/admin/announcements/new", roles: MANAGER_UP, note: "Create an announcement. Proposal, needs Beeliv confirmation." },
   { match: /^\/admin\/announcements\/[^/]+\/edit(\/|$)/, roles: MANAGER_UP, note: "Edit an announcement. Proposal, needs Beeliv confirmation." },
