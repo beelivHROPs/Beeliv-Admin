@@ -41,7 +41,8 @@ export async function readAdminVacancies(raw:Record<string,unknown>,deps:AdminRe
  const d=record(response.data)?response.data:null;
  if(response.error||!d)return invalid();if(d.ok===false&&d.reason==='no_access')throw new Error('no_access');
  if(d.ok!==true||d.mode!==input.mode||!record(d.permissions)||!['hr_officer','hr_manager','head_of_operations'].includes(String(d.role)))return invalid();
- const can=(key:string)=>d.role!=='hr_officer'&&(d.permissions as Record<string,unknown>)[key]===true;
+ // Each person's real rights decide (lead 2026-11-24: officers draft and submit jobs; Head of Operations can switch more on in Team & Access).
+ const can=(key:string)=>(d.permissions as Record<string,unknown>)[key]===true;
  const capabilities={canCreate:can('vacancy.create'),canEdit:can('vacancy.edit'),canPublish:can('vacancy.publish'),canSubmitForApproval:can('vacancy.submit'),canPause:can('vacancy.pause'),canClose:can('vacancy.close'),canMarkFilled:can('vacancy.mark_filled'),canCancel:can('vacancy.cancel')};
  const asOf=date(d.asOf)!;
  if(input.mode==='config'){
