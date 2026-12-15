@@ -37,7 +37,9 @@ export function LiveStaffInvite({ prefill, onClose, onDone }: { prefill?: Invite
         setSaved(record.fields);
         setError("The staff record is saved. We could not confirm the invitation. Check Invitations, or retry the same invitation here; the staff record will not be created again.");
       } else {
-        setError(orgErrorMessage(failure, "We could not confirm saving. Check Staff Directory before starting another record, or retry the same details here."));
+        const msg = orgErrorMessage(failure, "We could not confirm saving. Check Staff Directory before starting another record, or retry the same details here.");
+        // Duplicate: this person was already added (often by an earlier attempt that saved the record and a draft invite).
+        setError(msg.startsWith("A record with this") ? "This person is already in Staff. If you started their invite before, open Team & Access, Invitations and press Send invitation on it. Otherwise use \"Invite someone already in Staff Directory\" below." : msg);
       }
     } finally { working.current = false; setBusy(false); }
   }

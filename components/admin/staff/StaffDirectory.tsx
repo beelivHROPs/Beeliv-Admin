@@ -10,6 +10,9 @@
  * FilterSelect + FILTER_ROW (Client records-filters), FilterTabs, EmptyState,
  * PageHeading, ClientPageSkeleton / ClientPageError.
  */
+import { BulkStaffInvite } from "@/components/admin/team-access/BulkStaffInvite";
+import { useCan } from "@/lib/admin/role-access";
+import { orgRecordsWritesAvailable } from "@/lib/admin/org-records/mode";
 import { useIsPhone } from "@/components/applicant/motion";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -83,7 +86,7 @@ export function StaffDirectory() {
   return (
     <>
       {/* Keep invitation state mounted when the first saved staff record changes the empty view. */}
-      <PageHeading title="Staff directory" right={<span className="flex flex-wrap items-center gap-2.5"><AddStaffButton /><InviteButton kind="staff" /></span>} />
+      <PageHeading title="Staff directory" right={<span className="flex flex-wrap items-center gap-2.5"><AddStaffButton /><BulkInviteButton /><InviteButton kind="staff" /></span>} />
     <AdminState status={page ? "ready" : live.status} title="Staff directory" what="the staff directory" retry={live.retry}>
       {!page ? null : page.workspaceEmpty ? (
         <>
@@ -254,4 +257,19 @@ function StaffCards({ rows, lettered }: { rows: StaffRow[]; lettered: boolean })
 /** Status as a quiet dot and word (colour only for suspended). */
 function StaffStatusMark({ status }: { status: StaffStatus }) {
   return <StatusMark tone={status === "active" ? "ok" : status === "on-leave" ? "info" : "bad"}>{STAFF_STATUS_OPTIONS.find((o) => o.key === status)?.label ?? status}</StatusMark>;
+}
+
+/** "Invite many": the same rule as a single staff invite (may create staff, live org records). */
+function BulkInviteButton() {
+  const canCreate = useCan("staff.create") && orgRecordsWritesAvailable();
+  const [open, setOpen] = useState(false);
+  if (!canCreate) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:px-4 max-[767px]:text-[14px]">
+        Invite many
+      </button>
+      {open ? <BulkStaffInvite onClose={() => setOpen(false)} /> : null}
+    </>
+  );
 }
