@@ -75,9 +75,11 @@ async function fullValues(actor: string, session: string, personId: string): Pro
   const d = rec(data); if (error || d?.ok !== true || !Array.isArray(d.items)) return out;
   for (const raw of d.items) {
     const r = rec(raw), section = str(r?.section);
-    if (!r || (section !== "bank" && section !== "next_of_kin")) continue;
+    if (!r || (section !== "bank" && section !== "next_of_kin" && section !== "accessibility")) continue;
     const v = open(keys, section, personId, r); if (!v) continue;
-    const text = section === "bank"
+    const yes = v.physicallyChallenged === true || str(v.physicallyChallenged).toLowerCase() === "yes" || str(v.physicallyChallenged) === "true";
+    const text = section === "accessibility" ? (yes ? ["Yes", str(v.detail)].filter(Boolean).join(" · ") : "No")
+      : section === "bank"
       ? [str(v.accountNumber), str(v.bankName), str(v.accountName)].filter(Boolean).join(" · ")
       : [str(v.name), str(v.relationship), str(v.phone), str(v.address)].filter(Boolean).join(" · ");
     if (text) out.set(section, text);
@@ -129,5 +131,7 @@ export async function adminStaffProfile(personId: unknown): Promise<{ personal: 
       lines: [[str(e.location), when].filter(Boolean).join(" · "), str(e.manager) ? `Manager: ${str(e.manager)}${str(e.contact) ? ` (${str(e.contact)})` : ""}` : str(e.contact) ? `Contact: ${str(e.contact)}` : "", str(e.description)].filter(Boolean),
     }];
   });
+  const challenge = (await fullValues(user.id, claims.session_id, personId)).get("accessibility");
+  if (challenge) personal.push({ label: "Physical challenge", value: challenge });
   return { personal, work };
 }
