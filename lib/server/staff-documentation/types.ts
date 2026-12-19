@@ -14,7 +14,7 @@ export type DocFailure = { ok: false; code: DocErrorCode; fields?: Record<string
 export type DocResult<T> = ({ ok: true } & T) | DocFailure;
 
 /** Mirror of staff_doc_slot_defs seeds. A static test compares this table to the SQL so they cannot drift. */
-export type SlotKey = "passport-photo" | "profile-photo" | "nin-copy" | "medical-fitness";
+export type SlotKey = "passport-photo" | "profile-photo" | "nin-copy" | "medical-fitness" | "valid-id" | "birth-certificate" | "certificates" | "guarantor-form" | "reference-letter";
 export type Sensitivity = "ordinary" | "sensitive";
 export type SlotDef = {
   slot: SlotKey; label: string; sensitivity: Sensitivity; enabled: boolean; counts: boolean; canExpire: boolean;
@@ -28,6 +28,12 @@ export const STAFF_DOC_SLOTS: readonly SlotDef[] = Object.freeze([
   { slot: "profile-photo", label: "Profile photo", sensitivity: "ordinary", enabled: true, counts: false, canExpire: false, types: IMG },
   { slot: "nin-copy", label: "Copy of NIN", sensitivity: "sensitive", enabled: false, counts: true, canExpire: false, types: ANY },
   { slot: "medical-fitness", label: "Medical fitness document", sensitivity: "sensitive", enabled: false, counts: false, canExpire: true, types: ANY },
+  // Beeliv's own staff documentation list (lead 2026-12-19; no utility bill; reference letter optional).
+  { slot: "valid-id", label: "Valid ID (NIN slip, Voter's card, Driver's licence or International passport)", sensitivity: "sensitive", enabled: true, counts: true, canExpire: false, types: ANY },
+  { slot: "birth-certificate", label: "Birth certificate or age declaration", sensitivity: "ordinary", enabled: true, counts: true, canExpire: false, types: ANY },
+  { slot: "certificates", label: "Certificates (school, culinary or training)", sensitivity: "ordinary", enabled: true, counts: true, canExpire: false, types: ANY },
+  { slot: "guarantor-form", label: "Signed guarantor's form", sensitivity: "sensitive", enabled: true, counts: true, canExpire: false, types: ANY },
+  { slot: "reference-letter", label: "Reference letter from previous employer (optional)", sensitivity: "ordinary", enabled: true, counts: false, canExpire: false, types: ANY },
 ]);
 export const MAX_DOC_BYTES = 5_000_000;
 
