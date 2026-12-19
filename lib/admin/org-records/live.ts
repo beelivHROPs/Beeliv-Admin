@@ -66,12 +66,12 @@ async function readClient(id: string, f?: Call): Promise<ClientDetailDto | null>
 }
 const SECTION_LABEL: Record<string, string> = { bank: "Bank account", nin: "NIN", next_of_kin: "Next of kin" };
 /** Masked bank, NIN and next of kin saved by the staff member (lead 2026-12-19). Empty when none or not allowed. */
-async function sensitiveMasks(personId: string): Promise<{ label: string; masked: string }[]> {
+async function sensitiveMasks(personId: string): Promise<{ label: string; masked: string; full?: string }[]> {
   try {
     const res = await fetch("/api/admin/staff-sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ personId }), signal: AbortSignal.timeout(20000) });
-    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: { section?: unknown; masked?: unknown }[] } | null;
+    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: { section?: unknown; masked?: unknown; full?: unknown }[] } | null;
     if (!res.ok || reply?.ok !== true || !Array.isArray(reply.items)) return [];
-    return reply.items.flatMap((i) => (typeof i.section === "string" && typeof i.masked === "string" && SECTION_LABEL[i.section] ? [{ label: SECTION_LABEL[i.section], masked: i.masked }] : []));
+    return reply.items.flatMap((i) => (typeof i.section === "string" && typeof i.masked === "string" && SECTION_LABEL[i.section] ? [{ label: SECTION_LABEL[i.section], masked: i.masked, ...(typeof i.full === "string" && i.full ? { full: i.full } : {}) }] : []));
   } catch {
     return [];
   }
