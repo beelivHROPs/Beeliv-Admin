@@ -64,6 +64,19 @@ async function readClient(id: string, f?: Call): Promise<ClientDetailDto | null>
   if (acc.outletsNextCursor || acc.outlets.length !== acc.outletsTotal) throw new OrgUnavailableError("This client has more outlets than can be loaded at once. Please try again or contact support.");
   return acc;
 }
+const SECTION_LABEL: Record<string, string> = { bank: "Bank account", nin: "NIN", next_of_kin: "Next of kin" };
+/** Masked bank, NIN and next of kin saved by the staff member (lead 2026-12-19). Empty when none or not allowed. */
+async function sensitiveMasks(personId: string): Promise<{ label: string; masked: string }[]> {
+  try {
+    const res = await fetch("/api/admin/staff-sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ personId }), signal: AbortSignal.timeout(20000) });
+    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: { section?: unknown; masked?: unknown }[] } | null;
+    if (!res.ok || reply?.ok !== true || !Array.isArray(reply.items)) return [];
+    return reply.items.flatMap((i) => (typeof i.section === "string" && typeof i.masked === "string" && SECTION_LABEL[i.section] ? [{ label: SECTION_LABEL[i.section], masked: i.masked }] : []));
+  } catch {
+    return [];
+  }
+}
+
 async function readStaff(id: string, f?: Call): Promise<StaffDetailDto | null> {
   const first = await orgRead<StaffDetailDto>("staff-get", { staffId: id }, f);
   if (!first) return null;
@@ -250,7 +263,7 @@ export function createLiveStaffAdapter(f?: Call): StaffAdapter {
       const s = await readStaff(id, f);
       if (!s) return null;
       return {
-        ...staffRow(s), email: s.email, phone: s.phone, employmentState: s.status, restricted: [], assignments: [...(s.current ? [record(s.current)] : []), ...s.history.map(record)],
+        ...staffRow(s), email: s.email, phone: s.phone, employmentState: s.status, restricted: await sensitiveMasks(id), assignments: [...(s.current ? [record(s.current)] : []), ...s.history.map(record)],
         documents: [], attendance: [], schedule: [], leave: [], training: [], warnings: [], agreements: [], recruitment: null, activity: [],
       };
     },
