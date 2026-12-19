@@ -185,6 +185,8 @@ export interface StaffDetail extends StaffRow {
   employmentState: string;
   /** Restricted sub-sections: masked placeholders only (spec 29.4). */
   restricted: MaskedSlot[];
+  /** What the staff member entered in the Talent app (lead 2026-12-19). Empty lists when nothing was entered. */
+  profile?: { personal: { label: string; value: string }[]; work: { title: string; lines: string[] }[] };
   assignments: AssignmentRecord[];
   documents: StaffDocument[];
   attendance: AttendanceSample[];
