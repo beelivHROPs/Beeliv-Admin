@@ -249,8 +249,11 @@ function detailOf(i: number): StaffDetail | null {
       { label: "NIN", masked: "*******7421" },
       { label: "Bank account", masked: "******3098", full: "0123453098 · Sample Bank · Sample Account Name" },
       { label: "Next of kin", masked: "Name and phone hidden", full: "Sample Kin · Sister · +234 800 000 0001" },
-      { label: "Home address", masked: "Address hidden", full: "12 Sample Street, Abuja" },
     ],
+    profile: {
+      personal: [{ label: "Sex", value: "Female" }, { label: "Date of birth", value: "4 Mar 1996" }, { label: "Relationship status", value: "Single" }, { label: "Nationality", value: "Nigerian" }, { label: "State of origin", value: "Kogi" }, { label: "LGA", value: "Lokoja" }, { label: "Home address", value: "12 Sample Street, Abuja" }, { label: "Education", value: "OND Hospitality Management" }],
+      work: [{ title: "Previous: Waiter at Sample Lounge", lines: ["Abuja · Jan 2022 – Dec 2023", "Manager: Sample Manager (+234 800 000 0002)"] }],
+    },
     assignments: assignments.get(row.id) ?? [],
     documents: docsOf(i),
     attendance: [
@@ -321,8 +324,11 @@ function awaitingDetail(id: string): StaffDetail | null {
       { label: "NIN", masked: "*******7421" },
       { label: "Bank account", masked: "******3098", full: "0123453098 · Sample Bank · Sample Account Name" },
       { label: "Next of kin", masked: "Name and phone hidden", full: "Sample Kin · Sister · +234 800 000 0001" },
-      { label: "Home address", masked: "Address hidden", full: "12 Sample Street, Abuja" },
     ],
+    profile: {
+      personal: [{ label: "Sex", value: "Female" }, { label: "Date of birth", value: "4 Mar 1996" }, { label: "Relationship status", value: "Single" }, { label: "Nationality", value: "Nigerian" }, { label: "State of origin", value: "Kogi" }, { label: "LGA", value: "Lokoja" }, { label: "Home address", value: "12 Sample Street, Abuja" }, { label: "Education", value: "OND Hospitality Management" }],
+      work: [{ title: "Previous: Waiter at Sample Lounge", lines: ["Abuja · Jan 2022 – Dec 2023", "Manager: Sample Manager (+234 800 000 0002)"] }],
+    },
     assignments: assignments.get(id) ?? [],
     documents: docsOf(30 + idx).slice(0, 4),
     attendance: [],
