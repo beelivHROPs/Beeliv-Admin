@@ -16,7 +16,7 @@ import { ApplicantsList } from "@/components/admin/applicants/ApplicantsList";
 import { InitialsAvatar } from "@/components/admin/applicants/parts";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { DeskScopeProvider, ListCard, ListTabs, PhoneScopeProvider, PhoneScopeSlot, useDeskScope } from "@/components/admin/listKit";
-import { StaffDirectory } from "@/components/admin/staff/StaffDirectory";
+import { BulkInviteButton, StaffDirectory } from "@/components/admin/staff/StaffDirectory";
 import { staffHref } from "@/components/admin/staff/parts";
 import { TalentPoolList } from "@/components/admin/talent-pool/TalentPoolList";
 import { InviteButton } from "@/components/admin/team-access/InviteButton";
@@ -92,7 +92,7 @@ function PreviewPeopleHub({ live }: { live: boolean }) {
       <AdminPageHeader
         title="People"
         summary={<ScopeNote className="" />}
-        primary={view === "staff" || (!phone && canInvite) ? <InviteButton kind="staff" /> : undefined}
+        primary={view === "staff" || (!phone && canInvite) ? <span className="flex flex-wrap items-center gap-2.5">{phone ? null : <BulkInviteButton />}<InviteButton kind="staff" /></span> : undefined}
         more={phone && view !== "staff" && canInvite ? <MoreMenu label="More: people actions" sections={[{ items: [{ key: "invite-staff", label: "Invite staff", icon: UserPlus, onSelect: () => setInviting(true) }] }]} /> : undefined}
       />
       {inviting ? <InviteSheet kind="staff" onClose={() => setInviting(false)} /> : null}
