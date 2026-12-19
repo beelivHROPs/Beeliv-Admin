@@ -11,6 +11,7 @@
  * and never shows sample values.
  */
 import Link from "next/link";
+import { useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { DetailBack, DetailHeader, DetailTile, DK_GHOST, KvCard, RailCard, StatCard, StepBar, Timeline } from "@/components/admin/detail/DetailKit";
 import { RestrictedPanel } from "@/components/admin/interviews/ui";
@@ -19,10 +20,11 @@ import { EmptyCard, DetailSkeleton } from "@/components/admin/workforce/states";
 import { Wallet } from "@/components/client/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { getPayrollPeriod, payrollBankDetails, usePayrollLoad } from "@/lib/admin/payroll/live";
-import { bucketOf, formatNaira, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
+import { bucketOf, formatNaira, sumKobo, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { dueLine, HISTORY_LABEL, longDay, PayrollChip, shortAt, stampAt } from "./parts";
 import { PayrollBankCell } from "./PayrollBankCell";
 import { PayrollSheet } from "./PayrollSheet";
+import { PayrollEditSheet } from "./PayrollSheets";
 
 export const PAYROLL_HREF = "/admin/clients/payroll";
 export const payrollDetailHref = (id: string) => `${PAYROLL_HREF}/${encodeURIComponent(id)}`;
@@ -35,6 +37,7 @@ const BANK_MISSING = "Bank details are not available here yet. They will show on
 
 export function PayrollDetail({ id }: { id: string }) {
   const live = usePayrollLoad(() => getPayrollPeriod(id), `payroll-detail:${id}`);
+  const [editing, setEditing] = useState(false);
   const period = live.data?.period ?? null;
   const ids = period ? period.lines.map((l) => l.personId).join(",") : "";
   const bank = usePayrollLoad(() => payrollBankDetails(ids ? ids.split(",") : []), `payroll-bank:${ids}`, !!period);
@@ -61,6 +64,7 @@ export function PayrollDetail({ id }: { id: string }) {
   return (
     <div>
       <Back />
+      {editing ? <PayrollEditSheet period={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); live.retry(); }} /> : null}
 
       {/* Phones: cover, status, the key numbers, then the staff list below. */}
       <PhoneDetailHead backHref={PAYROLL_HREF} backLabel="Payroll" visual={{ kind: "icon", icon: <Wallet /> }} title={p.clientName} status={<PayrollChip p={p} />} line={`${p.label} · ${where}`} />
@@ -81,9 +85,17 @@ export function PayrollDetail({ id }: { id: string }) {
         status={<PayrollChip p={p} />}
         line={[where, `${p.staffCount} staff`, p.reference].filter(Boolean).join(" · ")}
         actions={
-          <Link href={manageHref} className={DK_GHOST}>
-            Manage in Payroll
-          </Link>
+          <>
+            {/* Head of Operations and HR Managers (payroll.manage) edit right here (lead 2026-12-19); a paid period stays locked. */}
+            {live.data?.canManage && p.status !== "paid" && p.status !== "cancelled" ? (
+              <button type="button" onClick={() => setEditing(true)} className="ap-btn ap-btn-p">
+                Edit pay period
+              </button>
+            ) : null}
+            <Link href={manageHref} className={DK_GHOST}>
+              Manage in Payroll
+            </Link>
+          </>
         }
       />
 
@@ -91,7 +103,7 @@ export function PayrollDetail({ id }: { id: string }) {
 
       <div className="dk-stats mb-6 max-[767px]:hidden">
         <StatCard label="Total staff" value={p.staffCount} caption={where} />
-        <StatCard label="Staff pay" value={formatNaira(p.staffPay)} caption="All staff lines added up" />
+        <StatCard label="Staff pay" value={formatNaira(p.staffPay)} caption={p.lines.some((l) => l.deductions.length) ? `After ${formatNaira(sumKobo(p.lines.map((l) => l.amount - l.net)))} deductions` : "All staff lines added up"} />
         <StatCard label="Beeliv service fee" value={formatNaira(p.fee)} caption="Added to the staff pay" />
         <StatCard label="Total to pay" value={formatNaira(p.total)} tone={bucketOf(p) === "overdue" ? "bad" : bucketOf(p) === "paid" ? "ok" : "plum"} note={bucketOf(p) === "overdue" ? `${p.daysLate} ${p.daysLate === 1 ? "day" : "days"} late` : bucketOf(p) === "paid" ? "Paid" : undefined} />
       </div>
@@ -144,7 +156,7 @@ export function PayrollDetail({ id }: { id: string }) {
                   <b className="block truncate text-[15px]">{l.name}</b>
                   <span className="block truncate text-[13px] text-(--ap-muted)">{[l.role, l.days !== null ? days(l.days) : ""].filter(Boolean).join(" · ")}</span>
                 </div>
-                <b className="shrink-0 tabular-nums">{formatNaira(l.amount)}</b>
+                <b className="shrink-0 tabular-nums">{formatNaira(l.net)}</b>
               </div>
               {b ? (
                 <div className="mt-3 border-t border-(--ap-line-2) pt-3 text-[13.5px] text-(--ap-ink-2)">

@@ -67,8 +67,11 @@ function MoneyInput({ value, onChange, invalid, id, label, compact = false }: { 
   );
 }
 
-type LineDraft = { key: string; personId: string; name: string; role: string; days: string; amount: string };
-const draftFrom = (o: { personId: string; name: string; role: string }, days = "", amount = ""): LineDraft => ({ key: o.personId, personId: o.personId, name: o.name, role: o.role, days, amount });
+type DedDraft = { key: string; reason: string; amount: string };
+type LineDraft = { key: string; personId: string; name: string; role: string; days: string; amount: string; deds: DedDraft[] };
+let dedSeq = 0;
+const newDed = (reason = "", amount = ""): DedDraft => ({ key: `d${++dedSeq}`, reason, amount });
+const draftFrom = (o: { personId: string; name: string; role: string }, days = "", amount = "", deds: DedDraft[] = []): LineDraft => ({ key: o.personId, personId: o.personId, name: o.name, role: o.role, days, amount, deds });
 
 /* ======================================================================
  * New / edit pay period
@@ -97,7 +100,7 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
   const [due, setDue] = useState(period?.dueDate ?? "");
   const [fee, setFee] = useState(period ? String(period.fee) : "");
   const [note, setNote] = useState(period?.note ?? "");
-  const [lines, setLines] = useState<LineDraft[]>(() => (period?.lines ?? []).map((l) => draftFrom(l, l.days === null ? "" : String(l.days), String(l.amount))));
+  const [lines, setLines] = useState<LineDraft[]>(() => (period?.lines ?? []).map((l) => draftFrom(l, l.days === null ? "" : String(l.days), String(l.amount), l.deductions.map((d) => newDed(d.reason, String(d.amount))))));
   const [staffResult, setStaffResult] = useState<{ key: string; items: PayrollStaffOption[]; failed: boolean } | null>(null);
   const [attended, setAttended] = useState<{ key: string; days: Map<string, number> | null } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -163,7 +166,11 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
 
   const amounts = lines.map((l) => parseMoney(l.amount, MONEY));
   const feeValue = fee.trim() === "" ? 0 : parseMoney(fee, FEE);
-  const staffPay = sumKobo(amounts.map((a) => a ?? 0));
+  const dedAmounts = lines.map((l) => l.deds.map((d) => parseMoney(d.amount, MONEY)));
+  const dedTotals = dedAmounts.map((ds) => sumKobo(ds.map((a) => a ?? 0)));
+  const grossPay = sumKobo(amounts.map((a) => a ?? 0));
+  const deductionsTotal = sumKobo(dedTotals);
+  const staffPay = sumKobo([grossPay, -deductionsTotal]);
   const total = sumKobo([staffPay, feeValue ?? 0]);
   const daysOk = lines.every((l) => l.days.trim() === "" || (/^\d{1,2}$/.test(l.days.trim()) && Number(l.days) <= 62));
   const mp = monthParts(month);
@@ -173,6 +180,8 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
     !due && "Choose a due date.",
     amounts.some((a) => a === null) && "Enter the pay for every staff member (numbers only, up to 2 decimals).",
     !daysOk && "Days worked must be a whole number from 0 to 62.",
+    lines.some((l, i) => l.deds.some((d, j) => d.reason.trim().length < 2 || d.reason.trim().length > 80 || !(dedAmounts[i][j] && dedAmounts[i][j]! > 0))) && "Each deduction needs a reason and an amount.",
+    lines.some((l, i) => l.deds.length > 10 || dedTotals[i] > (amounts[i] ?? 0)) && "Deductions can't be more than that person's pay.",
     feeValue === null && "Enter the service fee as a number (up to 2 decimals), or leave it empty.",
     note.length > 500 && "Keep the note to 500 characters.",
   ].filter((x): x is string => !!x);
@@ -211,7 +220,7 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
         due,
         fee: feeValue ?? 0,
         note: note.trim() || null,
-        lines: lines.map((l, i) => ({ personId: l.personId, days: l.days.trim() === "" ? null : Number(l.days), amount: amounts[i] ?? 0 })),
+        lines: lines.map((l, i) => ({ personId: l.personId, days: l.days.trim() === "" ? null : Number(l.days), amount: amounts[i] ?? 0, deductions: l.deds.map((d, j) => ({ reason: d.reason.trim(), amount: dedAmounts[i][j] ?? 0 })) })),
         send,
       });
       toast.add({ title: send ? "Sent to the client" : editing ? "Pay period saved" : "Saved as a draft", description: `${item.clientName} · ${item.label} · ${formatNaira(item.total)}`, type: "success" });
@@ -315,6 +324,26 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
                       </label>
                     </div>
                     {attendedDays ? <AttendanceDaysNote typed={l.days} recorded={attendedDays.get(l.personId) ?? 0} /> : null}
+                    {l.deds.map((d) => (
+                      <div key={d.key} className="mt-2 grid grid-cols-[minmax(0,1fr)_124px_36px] items-center gap-2">
+                        <label className="block">
+                          <span className="sr-only">Deduction reason for {l.name}</span>
+                          <input className="ap-input h-10! text-[14px]" placeholder="Deduction reason, e.g. Lateness" maxLength={80} value={d.reason} onChange={(e) => patchLine(l.key, { deds: l.deds.map((x) => (x.key === d.key ? { ...x, reason: e.target.value } : x)) })} />
+                        </label>
+                        <MoneyInput compact label={`Deduction amount for ${l.name}`} invalid={tried && !(parseMoney(d.amount, MONEY) ?? 0)} value={d.amount} onChange={(v) => patchLine(l.key, { deds: l.deds.map((x) => (x.key === d.key ? { ...x, amount: v } : x)) })} />
+                        <button type="button" onClick={() => patchLine(l.key, { deds: l.deds.filter((x) => x.key !== d.key) })} aria-label={`Remove this deduction for ${l.name}`} className="inline-flex size-9 items-center justify-center rounded-lg text-(--ap-muted) hover:bg-(--ap-line-2)">
+                          <X className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      {l.deds.length < 10 ? (
+                        <button type="button" onClick={() => patchLine(l.key, { deds: [...l.deds, newDed()] })} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[13px] font-bold text-(--ap-violet) hover:bg-(--ap-line-2)">
+                          <Plus className="size-3.5" aria-hidden="true" /> Add deduction
+                        </button>
+                      ) : <span />}
+                      {l.deds.length ? <span className="text-[13px] text-(--ap-muted)">Net pay <b className="text-(--ap-ink) tabular-nums">{formatNaira(sumKobo([amounts[i] ?? 0, -dedTotals[i]]))}</b></span> : null}
+                    </div>
                   </li>
                 );
               })}
@@ -334,7 +363,19 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
       <MoneyInput id={`${uid}-f`} label="Beeliv service fee" invalid={tried && feeValue === null} value={fee} onChange={setFee} />
 
       <div className="mt-4 rounded-xl bg-(--ap-tint-soft) px-4 py-3">
-        <div className="flex justify-between text-[14px] text-(--ap-ink-2)">
+        {deductionsTotal > 0 ? (
+          <>
+            <div className="flex justify-between text-[14px] text-(--ap-ink-2)">
+              <span>Pay before deductions</span>
+              <span className="tabular-nums">{formatNaira(grossPay)}</span>
+            </div>
+            <div className="mt-1 flex justify-between text-[14px] text-(--ap-ink-2)">
+              <span>Deductions</span>
+              <span className="tabular-nums">−{formatNaira(deductionsTotal)}</span>
+            </div>
+          </>
+        ) : null}
+        <div className={`${deductionsTotal > 0 ? "mt-1 " : ""}flex justify-between text-[14px] text-(--ap-ink-2)`}>
           <span>Staff pay</span>
           <span className="tabular-nums">{formatNaira(staffPay)}</span>
         </div>
@@ -542,7 +583,12 @@ export function PayrollDetailsSheet({ p, canManage, canRemind, onClose, onEdit, 
                   {[l.role, l.days !== null ? `${l.days} ${l.days === 1 ? "day" : "days"} worked` : ""].filter(Boolean).join(" · ") || "Role not set"}
                 </span>
               </div>
-              <b className="shrink-0 tabular-nums">{formatNaira(l.amount)}</b>
+              <div className="shrink-0 text-right leading-tight">
+                <b className="block tabular-nums">{formatNaira(l.net)}</b>
+                {l.deductions.map((d, j) => (
+                  <span key={j} className="block text-[12px] text-(--ap-muted)">−{formatNaira(d.amount)} {d.reason}</span>
+                ))}
+              </div>
             </li>
           ))}
           <li className="flex justify-between border-t border-(--ap-line-2) py-2 text-[14px]">

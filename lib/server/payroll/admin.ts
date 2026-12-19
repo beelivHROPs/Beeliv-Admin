@@ -85,14 +85,26 @@ function parseSave(input: Rec) {
   const seen = new Set<string>();
   const lines = (input.lines as unknown[]).map((raw) => {
     const l = rec(raw) ?? bad();
-    only(l, ["personId", "days", "amount"]);
+    only(l, ["personId", "days", "amount", "deductions"]);
     const personId = uuid(l.personId);
     if (seen.has(personId)) bad();
     seen.add(personId);
     const days = l.days === null || l.days === undefined ? null : Number.isSafeInteger(l.days) && (l.days as number) >= 0 && (l.days as number) <= 62 ? (l.days as number) : bad();
     // Sent as a fixed 2-decimal string: matches the database's amount pattern exactly.
     const amount = money(l.amount, 100_000_000).toFixed(2);
-    return days === null ? { personId, amount } : { personId, days, amount };
+    // Deductions: up to 10 {reason, amount}; never more than the pay (the database re-checks).
+    const rawDeds = l.deductions === undefined || l.deductions === null ? [] : Array.isArray(l.deductions) && l.deductions.length <= 10 ? l.deductions : bad();
+    const deductions = rawDeds.map((x) => {
+      const d = rec(x) ?? bad();
+      only(d, ["reason", "amount"]);
+      const reason = typeof d.reason === "string" ? d.reason.trim() : "";
+      if (reason.length < 2 || reason.length > 80) bad();
+      const value = money(d.amount, 100_000_000);
+      if (!(value > 0)) bad();
+      return { reason, amount: value.toFixed(2) };
+    });
+    if (deductions.reduce((n, d) => n + Number(d.amount), 0) > Number(amount) + 0.001) bad();
+    return days === null ? { personId, amount, deductions } : { personId, days, amount, deductions };
   });
   if (typeof input.send !== "boolean") bad();
   return { id, expectedRevision, clientId, outletId, label, start, end, due, fee, note: noteRaw || null, lines, send: input.send as boolean };

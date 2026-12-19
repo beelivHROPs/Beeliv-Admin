@@ -13,7 +13,7 @@ import { Check, ChevronDown, Download } from "@/components/applicant/icons";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow, AttendanceStatus } from "@/lib/admin/workforce/types";
 import { dayRate, downloadPeriodCsv, printPeriodPdf } from "@/lib/admin/payroll/export";
-import { formatNaira, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
+import { formatNaira, sumKobo, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 
 const TH = "px-4 py-3 text-left text-[12px] font-bold tracking-[0.06em] text-(--ap-muted) uppercase";
 
@@ -76,7 +76,7 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
   for (const r of att.data?.rows ?? []) byPerson.set(r.staff.id, [...(byPerson.get(r.staff.id) ?? []), r]);
   const bankMap = banks instanceof Map ? banks : null;
   const showBank = banks !== "none";
-  const cols = showBank ? 7 : 6;
+  const cols = showBank ? 9 : 8;
   const ready = Boolean(att.data);
   const verdicts = ready ? p.lines.map((l) => { const r = byPerson.get(l.personId) ?? []; return verdict(l.days, tally(r).worked, r.length); }) : [];
   const checkable = verdicts.filter((v) => !v.none).length;
@@ -109,13 +109,15 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
         <p className="dk-sub px-6 pb-6">No staff lines on this pay period.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-[14px]">
+          <table className="w-full min-w-[1080px] border-collapse text-[14px]">
             <thead className="border-y border-(--ap-line) bg-(--ap-line-2)">
               <tr>
                 <th scope="col" className={`${TH} pl-6`}>Staff</th>
                 <th scope="col" className={`${TH} text-right`}>Days</th>
                 <th scope="col" className={`${TH} text-right`}>Day rate</th>
                 <th scope="col" className={`${TH} text-right`}>Pay</th>
+                <th scope="col" className={`${TH} text-right`}>Deductions</th>
+                <th scope="col" className={`${TH} text-right`}>Net pay</th>
                 <th scope="col" className={`${TH} pl-6`}>Attendance check</th>
                 {showBank ? <th scope="col" className={`${TH} pl-8`}>Bank account</th> : null}
                 <th scope="col" className="w-[52px]"><span className="sr-only">Days</span></th>
@@ -145,7 +147,16 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                       </td>
                       <td className="px-4 py-3.5 text-right tabular-nums">{l.days ?? "–"}</td>
                       <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{rate === null ? "–" : formatNaira(rate)}</td>
-                      <td className="px-4 py-3.5 text-right font-bold text-(--ap-ink) tabular-nums">{formatNaira(l.amount)}</td>
+                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{formatNaira(l.amount)}</td>
+                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums" title={l.deductions.map((d) => `${d.reason}: ${formatNaira(d.amount)}`).join("\n") || undefined}>
+                        {l.deductions.length ? (
+                          <span className="leading-tight">
+                            −{formatNaira(sumKobo(l.deductions.map((d) => d.amount)))}
+                            <span className="block text-[12px] text-(--ap-muted)">{l.deductions.map((d) => d.reason).join(", ")}</span>
+                          </span>
+                        ) : "–"}
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-bold text-(--ap-ink) tabular-nums">{formatNaira(l.net)}</td>
                       <td className="py-3.5 pr-4 pl-6">{ready ? <CheckChip v={v} /> : <span className="ap-shimmer block h-5 w-24 rounded-full" aria-hidden="true" />}</td>
                       {showBank ? (
                         <td className="py-3.5 pr-4 pl-8">
@@ -246,9 +257,9 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                 { label: "Total to pay", value: p.total, strong: true },
               ].map((t) => (
                 <tr key={t.label} className={t.strong ? "border-t border-(--ap-line)" : ""}>
-                  <td colSpan={3} className={`py-2.5 pr-4 pl-6 text-right ${t.strong ? "pt-3.5 pb-5 font-bold text-(--ap-ink)" : "text-(--ap-muted)"}`}>{t.label}</td>
+                  <td colSpan={5} className={`py-2.5 pr-4 pl-6 text-right ${t.strong ? "pt-3.5 pb-5 font-bold text-(--ap-ink)" : "text-(--ap-muted)"}`}>{t.label}</td>
                   <td className={`px-4 py-2.5 text-right tabular-nums ${t.strong ? "pt-3.5 pb-5 text-[18px] font-extrabold text-(--ap-ink)" : "font-semibold text-(--ap-ink-2)"}`}>{formatNaira(t.value)}</td>
-                  <td colSpan={cols - 4} />
+                  <td colSpan={cols - 6} />
                 </tr>
               ))}
             </tfoot>

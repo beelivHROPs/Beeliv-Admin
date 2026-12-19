@@ -14,8 +14,14 @@ export interface PayrollLine {
   name: string;
   role: string;
   days: number | null;
+  /** Pay before deductions. */
   amount: number;
+  /** Deductions HR typed in (lead / Head of Operations 2026-12-19). */
+  deductions: PayrollDeduction[];
+  /** amount - deductions. */
+  net: number;
 }
+export type PayrollDeduction = { reason: string; amount: number };
 export interface PayrollEvent {
   action: string;
   at: string;
@@ -124,7 +130,7 @@ export interface PayrollSaveInput {
   due: string;
   fee: number;
   note: string | null;
-  lines: { personId: string; days: number | null; amount: number }[];
+  lines: { personId: string; days: number | null; amount: number; deductions: PayrollDeduction[] }[];
   send: boolean;
 }
 
@@ -145,7 +151,10 @@ const shownOf = (v: unknown, fallback: PayrollStatus): PayrollShownStatus => (v 
 function line(raw: unknown): PayrollLine | null {
   const l = rec(raw);
   if (!l || !str(l.personId)) return null;
-  return { id: str(l.id), personId: str(l.personId), placementId: strOrNull(l.placementId), name: str(l.name), role: str(l.role), days: intOrNull(l.days), amount: num(l.amount) };
+  const deductions = arr(l.deductions).flatMap((x) => { const d = rec(x); return d && str(d.reason) && num(d.amount) > 0 ? [{ reason: str(d.reason), amount: num(d.amount) }] : []; });
+  const amount = num(l.amount);
+  const net = typeof l.net === "number" || typeof l.net === "string" ? num(l.net) : Math.round((amount - deductions.reduce((n, d) => n + d.amount, 0)) * 100) / 100;
+  return { id: str(l.id), personId: str(l.personId), placementId: strOrNull(l.placementId), name: str(l.name), role: str(l.role), days: intOrNull(l.days), amount, deductions, net };
 }
 function event(raw: unknown): PayrollEvent | null {
   const e = rec(raw);
