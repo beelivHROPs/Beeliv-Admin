@@ -4,7 +4,13 @@ import Link from 'next/link';
 import {readVacancies,type VacancyReadConfiguration} from '@/lib/admin/vacancies/read-client';
 import {submitVacancyConfiguration} from '@/lib/admin/vacancies/config-client';
 const lines=(value:string)=>value.split('\n').map(v=>v.trim()).filter(Boolean);
-const empty=():VacancyReadConfiguration=>({departments:[],employmentTypes:[],benefitKinds:[],defaultRequiredDocuments:{atApplication:[],afterSelection:[]},documentDefaultsReviewed:false});
+/** First-time defaults (nothing saved yet): a ready starting point HR can change any time. Nothing is saved until Save. */
+const starter=():VacancyReadConfiguration=>({
+ departments:['Front of House','Kitchen','Bar','Housekeeping','Front Office','Management'].map(name=>({id:crypto.randomUUID(),name,active:true})),
+ employmentTypes:['Full-time','Part-time','Contract','Casual'],
+ benefitKinds:['Transport allowance','Meals on duty','Accommodation','Health insurance','Training'],
+ defaultRequiredDocuments:{atApplication:['CV'],afterSelection:['Valid ID','Birth certificate','Certificates','Guarantor form']},
+ documentDefaultsReviewed:true});
 /** Versioned settings; historical departments are retired rather than renamed/deleted. */
 export function VacancySettings(){
  const [config,setConfig]=useState<VacancyReadConfiguration|null>(null),[revision,setRevision]=useState(0),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[reload,setReload]=useState(0);
@@ -13,7 +19,7 @@ export function VacancySettings(){
  useEffect(()=>{let active=true;readVacancies({mode:'config'}).then(result=>{
   if(!active)return;
   if(!result.ok||result.mode!=='config'){setMessage('Vacancy settings could not be loaded. Check your access and try again.');return;}
-  const next=result.configuration??empty();setOriginalIds(new Set(next.departments.map(d=>d.id)));pending.current=null;setUncertain(false);setConfig(next);setRevision(result.configRevision);setMessage('');
+  const next=result.configuration??starter();setOriginalIds(new Set(result.configuration?next.departments.map(d=>d.id):[]));pending.current=null;setUncertain(false);setConfig(next);setRevision(result.configRevision);setMessage('');
  });return()=>{active=false;};},[reload]);
  const change=(next:VacancyReadConfiguration)=>{if(!busy&&!pending.current)setConfig(next);};
  async function save(form:HTMLFormElement){
