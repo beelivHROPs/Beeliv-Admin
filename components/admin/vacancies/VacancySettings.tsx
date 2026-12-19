@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {readVacancies,type VacancyReadConfiguration} from '@/lib/admin/vacancies/read-client';
 import {submitVacancyConfiguration} from '@/lib/admin/vacancies/config-client';
+import {toast} from '@/components/ui/toast';
 const lines=(value:string)=>value.split('\n').map(v=>v.trim()).filter(Boolean);
 /** First-time defaults (nothing saved yet): a ready starting point HR can change any time. Nothing is saved until Save. */
 const starter=():VacancyReadConfiguration=>({
@@ -31,7 +32,7 @@ export function VacancySettings(){
   pending.current??={requestId:crypto.randomUUID(),signature};setConfig(next);setBusy(true);setMessage('');
   const result=await submitVacancyConfiguration({requestId:pending.current.requestId,expectedRevision:revision,configuration:next});
   setBusy(false);
-  if(result.ok){pending.current=null;setUncertain(false);setRevision(result.revision);setOriginalIds(new Set(config.departments.map(d=>d.id)));setMessage('Vacancy settings saved.');return;}
+  if(result.ok){pending.current=null;setUncertain(false);setRevision(result.revision);setOriginalIds(new Set(config.departments.map(d=>d.id)));setMessage('Vacancy settings saved.');toast.add({title:'Job settings saved',description:'HR can now create jobs with these choices.',type:'success'});return;}
   if(result.code!=='outcome_unknown')pending.current=null;
   setUncertain(result.code==='outcome_unknown');
   setMessage(result.code==='outcome_unknown'?'We could not confirm the save. Retry the same save or reload to check.':result.code==='conflict'?'Settings changed. Reload before editing again.':result.code==='invalid_request'?'Check the settings. At least one active department and employment type are required; labels must be unique.':'Settings could not be saved. Check your access and try again.');
@@ -56,7 +57,7 @@ export function VacancySettings(){
     <label className="block">Default documents after selection — one per line<textarea name="afterSelection" className="ap-input mt-2 min-h-24 w-full" defaultValue={config.defaultRequiredDocuments.afterSelection.join('\n')}/></label>
     <label className="flex items-start gap-3"><input type="checkbox" checked={config.documentDefaultsReviewed} onChange={e=>change({...config,documentDefaultsReviewed:e.target.checked})}/>I have reviewed the default document requirements, including any intentionally empty lists.</label>
    </fieldset>
-   <div className="flex gap-3"><button className="ap-btn ap-btn-p" disabled={busy} type="submit">{busy?'Saving…':uncertain?'Retry same save':'Save settings'}</button><button className="ap-btn" type="button" disabled={busy} onClick={()=>{setConfig(null);setReload(v=>v+1);}}>Reload</button></div>
+   <div className="flex gap-3"><button className="ap-btn ap-btn-p" disabled={busy} type="submit">{busy?'Saving…':uncertain?'Retry same save':'Save settings'}</button><button className="ap-btn" type="button" disabled={busy} onClick={()=>{setConfig(null);setReload(v=>v+1);}}>Reload</button>{message?<span aria-hidden="true" className="self-center text-[14px] font-semibold text-(--ap-muted)">{message}</span>:null}</div>
   </form>}
  </div>;
 }

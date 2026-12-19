@@ -248,26 +248,34 @@ function DetailField({ label, children }: { label: string; children: React.React
  * (bottom sheet on phones), header with close, uppercase field labels, history with icon circles, actions at the bottom.
  * Lead 2026-11-24: see the details here without going back to the Staff directory.
  */
-function AssignmentDetailsSheet({ r, onClose, onReassign }: { r: AssignmentRow; onClose: () => void; onReassign: () => void }) {
+export function AssignmentDetailsSheet({ r, onClose, onReassign, page = false }: { r: AssignmentRow; onClose: () => void; onReassign: () => void; page?: boolean }) {
   const c = r.current;
   useEffect(() => {
+    if (page) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, page]);
   const past = r.history.filter((h) => !c || h.id !== c.id);
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Assignment details">
-      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
-      <div className="absolute inset-y-0 right-0 flex w-[min(380px,100vw)] flex-col bg-white shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl max-[719px]:pb-[env(safe-area-inset-bottom,0px)]">
+    <div className={page ? "" : "fixed inset-0 z-50"} role={page ? undefined : "dialog"} aria-modal={page ? undefined : true} aria-label="Assignment details">
+      {page ? null : <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />}
+      <div className={page ? "ap-card flex flex-col overflow-hidden rounded-2xl" : "absolute inset-y-0 right-0 flex w-[min(380px,100vw)] flex-col bg-white shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl max-[719px]:pb-[env(safe-area-inset-bottom,0px)]"}>
         <span className="mx-auto mt-2 hidden h-1 w-10 rounded-full bg-(--ap-line) max-[719px]:block" aria-hidden="true" />
         <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
           <h2 className="m-0 text-[17px] font-extrabold">Assignment details</h2>
-          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
-            <X className="size-5" aria-hidden="true" />
-          </button>
+          {page ? null : (
+            <span className="flex items-center gap-1">
+              <Link href={`/admin/staff/assignments/${r.staffId}`} className="rounded-lg px-2.5 py-2 text-[13px] font-bold text-(--ap-violet) hover:bg-(--ap-line-2)">
+                Open full page
+              </Link>
+              <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </span>
+          )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 p-4">
