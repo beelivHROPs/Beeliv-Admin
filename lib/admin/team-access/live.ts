@@ -150,6 +150,8 @@ export function createLiveTeamAccessAdapter(createLink:CreateLink=createInvitati
   }
   async function access(){
     const value=rec(await deps.session("admin")),a=rec(value?.access),permissions=rec(a?.permissions);
+    // A failed or slow check (network, deploy, rate limit) is NOT "no access": show Try again instead of the locked card.
+    if(value?.ok===false&&!["no_access","forbidden","suspended","agreement_required","unauthenticated"].includes(String(value.reason)))throw new Error("unavailable");
     if(value?.ok!==true||a?.app!=="admin"||a.status!=="active"||!['head_of_operations','hr_manager','hr_officer'].includes(String(a.role))||!permissions||Object.values(permissions).some(v=>typeof v!=="boolean"))throw new RestrictedError();
     return {role:String(a.role),permissions};
   }
