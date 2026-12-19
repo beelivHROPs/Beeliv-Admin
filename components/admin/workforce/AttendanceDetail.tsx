@@ -10,7 +10,7 @@
  * Reused: confirmAction, EmptyState, ErrorPanel, Disc, NoticeBanner (interviews), StatusChip.
  */
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { NoticeBanner, type Notice } from "@/components/admin/interviews/ui";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { TimePicker } from "@/components/admin/TimePicker";
@@ -76,15 +76,51 @@ export function AttendanceDetail({ id }: { id: string }) {
             </section>
           ) : null}
 
+          {/* Prototype PA_AttRecord: the shift facts lead (label left, value right), history below. */}
+          <section className={CARD} aria-labelledby="shift-h">
+            <h2 id="shift-h" className={`${H2} mb-1`}>
+              Shift
+            </h2>
+            <dl className="divide-y divide-(--ap-line-2) text-[14.5px]">
+              {(
+                [
+                  ["Date", fullDay(d.date)],
+                  ["Shift", `${d.shiftLabel}, ${range(d.shiftStart, d.shiftEnd)}`],
+                  ["Clocked in", clockOf(d.checkIn) ?? "Not recorded"],
+                  ["Clocked out", clockOf(d.checkOut) ?? "Not recorded"],
+                  ["Client", d.client],
+                  ["Outlet", d.outlet],
+                  ["Status", <AttendanceStatusChip key="s" status={d.status} />],
+                  ...(d.flags.length ? ([["Flags", <FlagChips key="f" flags={d.flags} />]] as [string, ReactNode][]) : []),
+                  ...(d.reference ? ([["Reference", d.reference]] as [string, ReactNode][]) : []),
+                ] as [string, ReactNode][]
+              ).map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-(--ap-muted)">{label}</dt>
+                  <dd className="m-0 text-right font-semibold text-(--ap-ink)">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {d.note ? (
+              <div className="mt-2 border-t border-(--ap-line-2) pt-3">
+                <p className={DT}>Notes</p>
+                <p className="mt-1 text-[14px] text-(--ap-ink-2)">{d.note}</p>
+              </div>
+            ) : null}
+          </section>
+
           <section className={CARD} aria-labelledby="history-h">
             <h2 id="history-h" className={`${H2} mb-3`}>
-              Activity history
+              History
             </h2>
-            <HistoryList history={d.history} empty="Nothing has happened to this record yet." />
+            <HistoryList history={d.history} empty="No changes to this record." />
           </section>
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4">
+          <section className={CARD} aria-label="Staff member">
+            <StaffCell staff={d.staff} sub={`${d.role} · ${d.client}`} />
+          </section>
           <section className={CARD} aria-labelledby="actions-h">
             <h2 id="actions-h" className={`${H2} mb-3`}>
               Actions
@@ -97,30 +133,7 @@ export function AttendanceDetail({ id }: { id: string }) {
               ) : (
                 <p className="text-[14px] text-(--ap-muted)">{d.pendingCorrection ? "A correction is already waiting on this record." : "No actions are available for this record."}</p>
               )}
-              {d.directCorrection ? null : <p className="text-[13px] text-(--ap-muted)"></p>}
-            </div>
-          </section>
-
-          <section className={CARD} aria-labelledby="details-h">
-            <h2 id="details-h" className={`${H2} mb-3`}>
-              Details
-            </h2>
-            <div className="mb-4">
-              <StaffCell staff={d.staff} sub={d.role} />
-            </div>
-            <dl className="grid grid-cols-1 gap-3 text-[14px] min-[520px]:grid-cols-2 min-[1100px]:grid-cols-1 min-[1280px]:grid-cols-2">
-              <Field label="Status" value={<AttendanceStatusChip status={d.status} />} />
-              <Field label="Reference" value={d.reference} />
-              <Field label="Client" value={d.client} />
-              <Field label="Outlet" value={d.outlet} />
-              <Field label="Shift" value={`${d.shiftLabel}, ${range(d.shiftStart, d.shiftEnd)}`} />
-              <Field label="Check-in" value={clockOf(d.checkIn) ?? "Not recorded"} />
-              <Field label="Check-out" value={clockOf(d.checkOut) ?? "Not recorded"} />
-              <Field label="Flags" value={<FlagChips flags={d.flags} />} />
-            </dl>
-            <div className="mt-4 border-t border-(--ap-line-2) pt-3">
-              <p className={DT}>Notes</p>
-              <p className="mt-1 text-[14px] text-(--ap-ink-2)">{d.note ?? "No notes."}</p>
+              {d.canRequestCorrection && !d.directCorrection ? <p className="text-[13px] text-(--ap-muted)">Corrections need Beeliv&rsquo;s confirmation first.</p> : null}
             </div>
           </section>
         </aside>
