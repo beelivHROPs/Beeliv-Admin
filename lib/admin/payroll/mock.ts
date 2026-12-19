@@ -90,7 +90,7 @@ let periods: Stored[] | null = null;
 
 function lineFor(personId: string, days: number | null, amount: number): PayrollLine {
   const s = staffOf(personId);
-  return { id: `pl-${++seq}`, personId, placementId: `pa-${personId}`, name: s?.[1] ?? "Staff member", role: s?.[2] ?? "", days, amount };
+  return { id: `pl-${++seq}`, personId, placementId: `pa-${personId}`, name: s?.[1] ?? "Staff member", role: s?.[2] ?? "", days, amount, deductions: [], net: amount };
 }
 /** Sample pay for one person in one month: the role's base, nudged per person and month, in steps of ₦5,000. */
 function sampleLine(s: [string, string, string, string], monthKey: string): PayrollLine {

@@ -46,10 +46,10 @@ export function periodCsv(p: PayrollPeriod, banks: Map<string, PayrollBankDetail
   out.push(line(["Status", statusOf(p)]));
   out.push(line(["Exported", stamp()]));
   out.push("");
-  out.push(line(["#", "Staff", "Role", "Days", "Day rate (NGN)", "Pay (NGN)", "Bank", "Account name", "Account number"]));
+  out.push(line(["#", "Staff", "Role", "Days", "Day rate (NGN)", "Pay (NGN)", "Deductions (NGN)", "Deduction reasons", "Net pay (NGN)", "Bank", "Account name", "Account number"]));
   p.lines.forEach((l, i) => {
     const b = banks?.get(l.personId);
-    out.push([cell(i + 1), cell(l.name), cell(l.role), cell(l.days), cell(dayRate(l.amount, l.days)), cell(l.amount), cell(b?.bankName ?? ""), cell(b?.accountName ?? ""), b ? asText(b.accountNumber) : ""].join(","));
+    out.push([cell(i + 1), cell(l.name), cell(l.role), cell(l.days), cell(dayRate(l.amount, l.days)), cell(l.amount), cell(l.amount - l.net), cell(l.deductions.map((d) => `${d.reason} ${d.amount}`).join("; ")), cell(l.net), cell(b?.bankName ?? ""), cell(b?.accountName ?? ""), b ? asText(b.accountNumber) : ""].join(","));
   });
   out.push("");
   out.push(line(["", "Staff pay (NGN)", "", "", "", p.staffPay]));
@@ -143,7 +143,7 @@ export function printPeriodPdf(p: PayrollPeriod, banks: Map<string, PayrollBankD
     .map((l, i) => {
       const b = banks?.get(l.personId);
       const rate = dayRate(l.amount, l.days);
-      return `<tr><td class="i">${i + 1}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.role || "–")}</td><td class="n">${esc(l.days ?? "–")}</td><td class="n">${rate === null ? "–" : esc(formatNaira(rate))}</td><td class="n"><b>${esc(formatNaira(l.amount))}</b></td><td>${esc(b?.bankName ?? "–")}</td><td>${esc(b?.accountName ?? "–")}</td><td class="mono">${esc(b?.accountNumber ?? "–")}</td></tr>`;
+      return `<tr><td class="i">${i + 1}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.role || "–")}</td><td class="n">${esc(l.days ?? "–")}</td><td class="n">${rate === null ? "–" : esc(formatNaira(rate))}</td><td class="n"><b>${esc(formatNaira(l.net))}</b>${l.deductions.length ? `<br/><span style="color:#8d8287">after −${esc(formatNaira(l.amount - l.net))} (${esc(l.deductions.map((d) => d.reason).join(", "))})</span>` : ""}</td><td>${esc(b?.bankName ?? "–")}</td><td>${esc(b?.accountName ?? "–")}</td><td class="mono">${esc(b?.accountNumber ?? "–")}</td></tr>`;
     })
     .join("");
   const body =
