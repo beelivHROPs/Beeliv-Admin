@@ -45,6 +45,8 @@ export interface AdminSetup {
   mfa: { required: boolean; verified: boolean };
   /** Preview save marker: "saved on this device", never "saved to Beeliv". */
   savedOnDeviceAt: string | null;
+  /** What the invite was for, from the server (absent = nothing to show). */
+  invite?: { title: string | null; place: string | null; startDate: string | null; invitedBy: string | null };
 }
 
 export interface ProfileInput {

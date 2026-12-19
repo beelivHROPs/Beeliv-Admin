@@ -8,7 +8,18 @@ export type SetupSummary = {
   state: SetupState; verifiedEmail: string; fullName: string; phone: string; contentReady: boolean;
   mfaRequired: boolean; mfaVerified: boolean; agreements: SetupAgreement[];
   reacceptRequired?: boolean;
+  invite?: SetupInvite;
 };
+export type SetupInvite = { jobTitle?: string; roleKey?: string; invitedBy?: string; clientName?: string; outletName?: string; placementRole?: string; startDate?: string };
+function parseInvite(value: unknown): SetupInvite | undefined {
+  const r = asRecord(value); if (!r) return undefined;
+  const out: SetupInvite = {};
+  for (const k of ["jobTitle","roleKey","invitedBy","clientName","outletName","placementRole"] as const) {
+    const v = r[k]; if (typeof v === "string" && v.trim() && v.length <= 200) out[k] = v.trim();
+  }
+  if (typeof r.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.startDate)) out.startDate = r.startDate;
+  return Object.keys(out).length ? out : undefined;
+}
 export type SetupResult = { ok: true; setup: SetupSummary } | AuthWireFailure;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function parseSetup(value: unknown, portal: Portal): SetupResult {
@@ -26,5 +37,5 @@ export function parseSetup(value: unknown, portal: Portal): SetupResult {
     agreements.push({ id: a.id, code: String(a.code), version: String(a.version), title: String(a.title), body: String(a.body), bodyHash: String(a.bodyHash), required: a.required, response: a.response });
   }
   if (new Set(agreements.map(a => a.id)).size !== agreements.length) return authFailure();
-  return { ok: true, setup: { id: s.id, revision: Number(s.revision), app, kind, origin: s.origin as SetupSummary["origin"], state: s.state as SetupState, verifiedEmail: s.verifiedEmail, fullName: s.fullName, phone: s.phone, contentReady: s.contentReady, mfaRequired: s.mfaRequired, mfaVerified: s.mfaVerified, agreements, ...(s.reacceptRequired === undefined ? {} : { reacceptRequired: s.reacceptRequired === true }) } };
+  return { ok: true, setup: { id: s.id, revision: Number(s.revision), app, kind, origin: s.origin as SetupSummary["origin"], state: s.state as SetupState, verifiedEmail: s.verifiedEmail, fullName: s.fullName, phone: s.phone, contentReady: s.contentReady, mfaRequired: s.mfaRequired, mfaVerified: s.mfaVerified, agreements, ...(s.reacceptRequired === undefined ? {} : { reacceptRequired: s.reacceptRequired === true }), invite: parseInvite(s.invite) } };
 }
