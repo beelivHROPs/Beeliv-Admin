@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, LogOut, RefreshCw } from "@/components/applicant/icons";
+import { Check, ChevronLeft, LockKeyhole, LogOut, RefreshCw } from "@/components/applicant/icons";
 import { INPUT_CLS } from "@/components/applicant/apply/parts";
 import { ConfirmHost, confirmAction } from "@/components/applicant/ConfirmDialog";
 import { FieldError } from "@/components/applicant/form-feedback";
@@ -174,7 +174,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
 
   /** The ONE step on screen. null = follow the first unfinished step (or the finish card when all are done). */
   const [viewId, setViewId] = useState<StepId | null>(null);
-  const [allOpen, setAllOpen] = useState(false);
+  // (The phone "All steps" drop-down is gone: the prototype shows the step bar at the top instead.)
   /** Tick boxes on the agreements page, keyed by agreement id. Starts from what the server already recorded. */
   const [ticks, setTicks] = useState<Record<string, boolean>>(() => Object.fromEntries(data.agreements.map((a) => [a.id, a.response === true])));
   const [tickHint, setTickHint] = useState(false);
@@ -205,7 +205,6 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
   function goTo(id: StepId | null) {
     setViewId(id);
     setTickHint(false);
-    setAllOpen(false);
     requestAnimationFrame(() => {
       const el = document.getElementById("su-step-title");
       if (!el) return;
@@ -420,10 +419,15 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
     <>
       <StepRail rows={rows} onOpen={openRow} label="Set up your account" />
       {laterRows.length > 0 ? (
-        <div className="mt-2 border-t border-(--ap-line-2) pt-3">
-          <p className="px-3 text-[14px] font-bold text-(--ap-ink-2)">After setup</p>
-          <p className="mb-1 px-3 text-[13px] leading-snug text-(--ap-muted)">Add these from your Home once you are in. They never stop you getting in.</p>
-          <StepRail rows={laterRows} onOpen={() => undefined} label="Complete your profile, after setup" />
+        <div className="mx-2 mt-2 border-t border-(--ap-line-2) pt-4 pb-2">
+          <p className="px-1 text-[12px] font-bold tracking-[0.12em] text-(--ap-ink-2) uppercase">After setup · from your Home</p>
+          <ul className="mt-2.5 flex flex-wrap gap-1.5 px-1" aria-label="Add these from your Home once you are in">
+            {laterRows.map((r) => (
+              <li key={r.id} className="rounded-full bg-(--ap-tint-soft) px-2.5 py-1 text-[13px] text-(--ap-ink-2)">
+                {r.title.replace(/^Add your /, "").replace(/^./, (c) => c.toUpperCase())}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
     </>
@@ -433,7 +437,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
   const actionBar = (primary: ReactNode, secondary?: ReactNode) =>
     primary || secondary || back ? (
       <div className="z-30 flex items-center gap-2 max-[1023px]:fixed max-[1023px]:inset-x-0 max-[1023px]:bottom-0 max-[1023px]:border-t max-[1023px]:border-(--ap-line) max-[1023px]:bg-(--ap-surface,#fff) max-[1023px]:px-4 max-[1023px]:pt-3 max-[1023px]:pb-[calc(12px+env(safe-area-inset-bottom))] max-[1023px]:shadow-[0_-10px_24px_-18px_rgba(0,0,0,.35)] min-[1024px]:mt-8 min-[1024px]:border-t min-[1024px]:border-(--ap-line-2) min-[1024px]:pt-5">
-        {back}
+        {back ?? (nextOpen ? <span className="text-[14.5px] text-(--ap-ink-2) max-[1023px]:hidden">Next: {stepInfo(nextOpen, data).title}</span> : null)}
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 min-[1024px]:flex-none">
           {secondary}
           {primary ? <div className="min-w-0 flex-1 [&_.au-btn]:mt-0 min-[480px]:w-60 min-[480px]:flex-none">{primary}</div> : null}
@@ -478,7 +482,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       const unchanged = detailsOk(data) && name.trim() === data.fullName && phone === data.phone;
       return {
         content: (
-          <div className="grid grid-cols-1 items-start gap-5 min-[1024px]:grid-cols-2">
+          <div className="flex flex-col gap-5 min-[1024px]:grid min-[1024px]:grid-cols-2 min-[1024px]:gap-4">
             <div className="flex flex-col gap-2">
               <label htmlFor="setup-name" className="text-[15px] font-semibold text-(--ap-ink)">
                 Full name
@@ -503,9 +507,9 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
                 Phone number
               </label>
               <PhoneInput quiet id="setup-phone" value={phone} onChange={setPhone} invalid={tried && Boolean(phoneErr)} />
-              <span className="text-[14px] leading-snug text-(--ap-muted)">Each phone number can be used on one account only.</span>
               <FieldError id="setup-phone-err">{tried ? phoneErr : undefined}</FieldError>
             </div>
+            <p className="text-[14px] leading-snug text-(--ap-muted) min-[1024px]:col-span-2">Your email is the one your invite came to. Each phone number can be used on one account only.</p>
           </div>
         ),
         bar: actionBar(<SubmitButton label="Continue" pendingLabel="Saving..." pending={busy} />),
@@ -564,12 +568,29 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
     <div className="flex flex-col gap-5 max-[1023px]:pb-28" style={AU_VARS}>
       {/* Setup pages sit outside the app shells: mount the confirm host so "Sign out?" can open (deduped if a shell has one). */}
       <ConfirmHost />
-      <div className="flex items-center justify-between">
-        <span className="text-[15px] font-bold tracking-[0.01em] text-(--ap-violet)">{brand}</span>
-        <button type="button" onClick={() => void signOut()} className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[15px] text-(--ap-muted) hover:text-(--ap-violet) ${FOCUS}`}>
-          <LogOut className="size-4" aria-hidden="true" />
-          Sign out
-        </button>
+      {/* Prototype DK_Setup_* / DK_Setup_phone: BEELIV wordmark; desktop has help + Sign out top right; phones show the step bar. */}
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-[Lora,Georgia,serif] text-[21px] font-semibold tracking-[0.06em] text-(--ap-violet) uppercase" aria-label={brand}>
+          Beeliv
+        </span>
+        <span className="text-[14px] text-(--ap-muted) tabular-nums min-[1024px]:hidden">{position}</span>
+        <span className="flex items-center gap-4 max-[1023px]:hidden">
+          <span className="text-[14.5px] text-(--ap-ink-2)">
+            Need a hand?{" "}
+            <Link href={supportHref ?? "/contact"} className={`font-bold !text-(--ap-violet) ${FOCUS}`}>
+              Contact Beeliv
+            </Link>
+          </span>
+          <button type="button" onClick={() => void signOut()} className={`inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-[14.5px] text-(--ap-muted) hover:text-(--ap-violet) ${FOCUS}`}>
+            <ChevronLeft className="size-4" aria-hidden="true" />
+            Sign out
+          </button>
+        </span>
+      </div>
+      <div className="-mt-2 flex gap-1.5 min-[1024px]:hidden" aria-hidden="true">
+        {steps.map((id, i) => (
+          <span key={id} className={`h-1.5 flex-1 rounded-full ${i <= shownIndex || isDone(id, data) ? "bg-(--ap-violet)" : "bg-(--ap-line)"}`} />
+        ))}
       </div>
 
       <div className="sr-only" role="status" aria-live="polite">
@@ -583,21 +604,20 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
             <JourneyHeroDeco />
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="inline-flex items-center rounded-full bg-white/16 px-3 py-1 text-[13px] font-semibold min-[1024px]:text-[14px]">Account setup</p>
-                <h1 id="journey-title" className="mt-3 text-[24px] leading-[1.12] font-bold min-[1024px]:text-[28px]">
+                <p className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[13px] font-bold max-[1023px]:hidden">You&rsquo;re invited</p>
+                <h1 id="journey-title" className="text-[21px] leading-[1.15] font-bold min-[1024px]:mt-3 min-[1024px]:text-[28px]">
                   {first ? `Welcome, ${first}` : `Welcome to ${brand}`}
                 </h1>
-                <p className="mt-1.5 text-[15px] font-semibold text-white/88 tabular-nums min-[1024px]:hidden">{position}</p>
               </div>
-              <span className="min-[1024px]:hidden">
-                <JourneyRing value={doneCount / steps.length} size={64} stroke={6} track="rgba(255,255,255,.22)" arc="#fff" label={ringLabel}>
-                  <b className="text-[16px] leading-none text-white tabular-nums">
-                    {doneCount}/{steps.length}
-                  </b>
-                </JourneyRing>
+            </div>
+            <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-white/14 px-3.5 py-3 min-[1024px]:mt-4 min-[1024px]:px-4">
+              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-white/85" aria-hidden="true" />
+              <span className="min-w-0 text-[14px] leading-snug text-white/90">
+                <b className="block font-bold text-white break-all">{data.email}</b>
+                Your account is set by Beeliv
               </span>
             </div>
-            <p className="mt-2 text-[16px] leading-normal text-white/88 max-[1023px]:hidden" aria-live="polite">
+            <p className="sr-only" aria-live="polite">
               {line}
             </p>
           </section>
@@ -615,14 +635,14 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
               </JourneyRing>
               <div className="min-w-0">
                 <h2 id="su-rail-title" className="text-[18px] leading-tight font-bold text-(--ap-ink) tabular-nums">
-                  {allDone ? "All steps done" : `${doneCount} of ${steps.length} done`}
+                  {allDone ? "All steps done" : `${steps.length} quick steps`}
                 </h2>
-                <p className="mt-0.5 text-[14px] leading-snug text-(--ap-ink-2)">{allDone ? "Then you are in." : nextOpen ? `Then: ${stepInfo(nextOpen, data).title}` : "Last step. Then you are in."}</p>
+                <p className="mt-0.5 text-[14px] leading-snug text-(--ap-ink-2)">{allDone ? "Then you are in." : `About ${steps.length <= 2 ? 2 : 4} minutes · we save as you go`}</p>
               </div>
             </div>
             <div className="p-2">{railBody}</div>
           </section>
-          <div className="max-[1023px]:hidden">{help}</div>
+          {preview ? <div className="max-[1023px]:hidden">{help}</div> : null}
         </aside>
 
         {/* Right: the ONE current step. */}
@@ -676,21 +696,13 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
             </form>
           </section>
 
-          <div className={`${CARD} min-[1024px]:hidden`}>
-            <button type="button" aria-expanded={allOpen} aria-controls="su-all-steps" onClick={() => setAllOpen((v) => !v)} className={`flex min-h-14 w-full items-center gap-3 rounded-[22px] px-4 py-2 text-left ${FOCUS}`}>
-              <span className="min-w-0 flex-1">
-                <b className="block text-[16px] text-(--ap-ink)">All steps</b>
-                <span className="block text-[14px] text-(--ap-muted) tabular-nums">
-                  {doneCount} of {steps.length} done{laterRows.length > 0 ? ` · ${laterRows.length} more after setup` : ""}
-                </span>
-              </span>
-              <ChevronDown className={`size-5 shrink-0 text-(--ap-muted) transition-transform duration-200 motion-reduce:transition-none ${allOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2 min-[1024px]:hidden">
+            {help}
+            <button type="button" onClick={() => void signOut()} className={`inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-[15px] text-(--ap-muted) hover:text-(--ap-violet) ${FOCUS}`}>
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
             </button>
-            <div id="su-all-steps" hidden={!allOpen} className="border-t border-(--ap-line-2) p-2">
-              {allOpen ? railBody : null}
-            </div>
           </div>
-          <div className="min-[1024px]:hidden">{help}</div>
         </div>
       </div>
     </div>
