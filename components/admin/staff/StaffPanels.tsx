@@ -110,7 +110,7 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
             />
           </DCard>}
 
-          <DCard title="Bank and personal details">
+          <DCard title="Bank and next of kin">
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {s.restricted.map((m) => (
                 <li key={m.label} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-(--ap-tint-soft) px-3 py-2.5">
@@ -131,6 +131,24 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
             <SensitiveNote className="mt-3 text-[13px] leading-snug text-(--ap-muted)">NIN stays masked; Reveal asks for a reason and is recorded.</SensitiveNote>
           </DCard>
 
+          {s.profile && s.profile.personal.length > 0 ? (
+            <DCard title="Personal details">
+              <Rows rows={s.profile.personal.map((r) => ({ label: r.label, value: <span className="break-words">{r.value}</span> }))} />
+            </DCard>
+          ) : null}
+          {s.profile && s.profile.work.length > 0 ? (
+            <DCard title="Work history">
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {s.profile.work.map((w) => (
+                  <li key={w.title} className="min-w-0 border-t border-(--ap-line-2) pt-3 first:border-t-0 first:pt-0">
+                    <b className="block text-[14px] break-words">{w.title}</b>
+                    {w.lines.map((l) => <span key={l} className="mt-0.5 block text-[13px] leading-snug break-words text-(--ap-muted)">{l}</span>)}
+                  </li>
+                ))}
+              </ul>
+            </DCard>
+          ) : null}
+
           <DCard title="Recruitment history">
             {r ? (
               <p className="text-[14px] leading-snug text-(--ap-ink-2)">
@@ -140,7 +158,7 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
                 </Link>
               </p>
             ) : (
-              <p className="text-[14px] leading-snug text-(--ap-muted)">Added as existing staff by invitation. No applicant record.</p>
+              <p className="text-[14px] leading-snug text-(--ap-muted)">No hiring record on file.</p>
             )}
           </DCard>
 
@@ -700,7 +718,7 @@ export function HistoryPanel({ s }: { s: StaffDetail }) {
             </Link>
           </>
         ) : (
-          <EmptyState icon={Files} title="No recruitment history on file" description="This person was added as existing staff by invitation, so there is no applicant record. Nothing is made up." />
+          <EmptyState icon={Files} title="No hiring record on file" description="When someone is hired through a Beeliv job, their application and offer show here." />
         )}
       </DCard>
 

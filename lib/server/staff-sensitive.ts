@@ -84,3 +84,50 @@ async function fullValues(actor: string, session: string, personId: string): Pro
   }
   return out;
 }
+
+/* Lead 2026-12-19: everything the staff member entered in Talent (personal details and work history), read-only,
+   built into display rows here. Same checks as the masks (staff_profile_admin_read). Empty when nothing was entered. */
+export type ProfileRow = { label: string; value: string };
+export type WorkEntry = { title: string; lines: string[] };
+const PERSONAL: [string, string][] = [["sex", "Sex"], ["birthday", "Date of birth"], ["relationshipStatus", "Relationship status"], ["nationality", "Nationality"], ["stateOfOrigin", "State of origin"], ["lga", "LGA"], ["homeAddress", "Home address"], ["education", "Education"]];
+function month(v: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(v); if (!m) return v;
+  return new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+}
+function educationText(v: string): string {
+  try {
+    const parsed: unknown = JSON.parse(v);
+    const list = Array.isArray(parsed) ? parsed : [parsed];
+    const parts = list.map((x) => { const r = rec(x); return r ? Object.values(r).filter((y) => typeof y === "string" && y.trim()).join(", ") : typeof x === "string" ? x : ""; }).filter(Boolean);
+    return parts.join(" · ") || v;
+  } catch { return v; }
+}
+export async function adminStaffProfile(personId: unknown): Promise<{ personal: ProfileRow[]; work: WorkEntry[] }> {
+  if (typeof personId !== "string" || !UUID.test(personId)) throw new AuthFailure("invalid_request", 400);
+  const client = await sessionClient("admin");
+  const { data: identity, error: identityError } = await client.auth.getUser();
+  const { data: proof, error: proofError } = await client.auth.getClaims();
+  const user = identity.user, claims = proof?.claims;
+  if (identityError || proofError || !user?.email_confirmed_at || claims?.sub !== user.id || typeof claims.session_id !== "string" || !UUID.test(claims.session_id)) throw new AuthFailure("unauthenticated", 401);
+  if (claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
+  await limitAuth("admin", "org_read", `profile:${user.id}`);
+  const { data, error } = await adminClient("admin").rpc("staff_profile_admin_read", { p_actor_uid: user.id, p_session_id: claims.session_id, p_person_id: personId });
+  const d = rec(data);
+  if (error || !d) throw new AuthFailure("unavailable", 503);
+  if (d.ok !== true) throw new AuthFailure(d.reason === "no_access" ? "no_access" : "unavailable", d.reason === "no_access" ? 403 : 503);
+  const p = rec(d.personal);
+  const personal: ProfileRow[] = p ? PERSONAL.flatMap(([k, label]) => {
+    const raw = str(p[k]).trim(); if (!raw) return [];
+    const value = k === "birthday" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : k === "education" ? educationText(raw) : raw;
+    return [{ label, value }];
+  }) : [];
+  const work: WorkEntry[] = (Array.isArray(d.employment) ? d.employment : []).flatMap((raw) => {
+    const e = rec(raw); if (!e || !str(e.organisation).trim()) return [];
+    const when = [month(str(e.startMonth)), str(e.endMonth) ? month(str(e.endMonth)) : str(e.slot) === "current" ? "now" : ""].filter(Boolean).join(" – ");
+    return [{
+      title: `${str(e.slot) === "current" ? "Current" : "Previous"}: ${[str(e.position), str(e.organisation)].filter(Boolean).join(" at ")}`,
+      lines: [[str(e.location), when].filter(Boolean).join(" · "), str(e.manager) ? `Manager: ${str(e.manager)}${str(e.contact) ? ` (${str(e.contact)})` : ""}` : str(e.contact) ? `Contact: ${str(e.contact)}` : "", str(e.description)].filter(Boolean),
+    }];
+  });
+  return { personal, work };
+}
