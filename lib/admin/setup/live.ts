@@ -55,7 +55,16 @@ function toView(setup: SetupSummary, portal: SetupPortal): AdminSetup {
     })),
     mfa: { required: setup.mfaRequired, verified: setup.mfaVerified },
     savedOnDeviceAt: null,
+    invite: inviteView(setup.invite),
   };
+}
+const ROLE_NAMES: Record<string, string> = { hr_manager: "HR Manager", hr_officer: "HR Officer", head_of_operations: "Head of Operations" };
+function inviteView(i: SetupSummary["invite"]): AdminSetup["invite"] {
+  if (!i) return undefined;
+  const title = i.jobTitle ?? i.placementRole ?? (i.roleKey ? ROLE_NAMES[i.roleKey] ?? null : null);
+  const place = [i.outletName, i.clientName].filter((v, n, a): v is string => !!v && a.indexOf(v) === n).join(" · ") || null;
+  const view = { title, place, startDate: i.startDate ?? null, invitedBy: i.invitedBy ?? null };
+  return Object.values(view).some(Boolean) ? view : undefined;
 }
 
 /** One instance per rendered setup screen. No local persistence or preview fallback. */

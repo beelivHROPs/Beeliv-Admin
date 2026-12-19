@@ -608,6 +608,12 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
                 <h1 id="journey-title" className="text-[21px] leading-[1.15] font-bold min-[1024px]:mt-3 min-[1024px]:text-[28px]">
                   {first ? `Welcome, ${first}` : `Welcome to ${brand}`}
                 </h1>
+                {data.invite && (data.invite.title || data.invite.place || data.invite.startDate) ? (
+                  <p className="mt-1.5 text-[14px] leading-snug font-semibold text-white/90">
+                    {[data.invite.title, data.invite.place, data.invite.startDate ? `Starts ${new Date(`${data.invite.startDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : null].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
+                {data.invite?.invitedBy ? <p className="mt-1 text-[13px] text-white/75">Invited by {data.invite.invitedBy}</p> : null}
               </div>
             </div>
             <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-white/14 px-3.5 py-3 min-[1024px]:mt-4 min-[1024px]:px-4">
