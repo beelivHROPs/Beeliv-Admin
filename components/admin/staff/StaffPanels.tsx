@@ -110,13 +110,15 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
             />
           </DCard>}
 
-          <DCard title="Restricted details">
+          <DCard title="Bank and personal details">
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {s.restricted.map((m) => (
                 <li key={m.label} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-(--ap-tint-soft) px-3 py-2.5">
-                  <LockKeyhole className="size-4 shrink-0 text-(--ap-muted)" aria-hidden="true" />
+                  {m.full ? null : <LockKeyhole className="size-4 shrink-0 text-(--ap-muted)" aria-hidden="true" />}
                   <span className="text-[14px] font-bold">{m.label}</span>
-                  {m.label === "NIN" || m.label === "Bank account" ? (
+                  {m.full ? (
+                    <span className="text-[14px] break-words text-(--ap-ink)">{m.full}</span>
+                  ) : m.label === "NIN" || m.label === "Bank account" ? (
                     <SensitiveValue label={m.label} masked={m.masked} record={`${m.label}, ${s.name}`} href={`/admin/staff/directory/${s.id}`} subject={{ kind: "staff", inScope: textInScope(s.client) }} />
                   ) : (
                     <span className="font-mono text-[14px] tracking-wider break-all" aria-label={`${m.label} hidden, masked placeholder`}>
@@ -126,7 +128,7 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
                 </li>
               ))}
             </ul>
-            <SensitiveNote className="mt-3 text-[13px] leading-snug text-(--ap-muted)">Restricted. Identity and bank values are masked; Reveal asks for a reason and is recorded.</SensitiveNote>
+            <SensitiveNote className="mt-3 text-[13px] leading-snug text-(--ap-muted)">NIN stays masked; Reveal asks for a reason and is recorded.</SensitiveNote>
           </DCard>
 
           <DCard title="Recruitment history">

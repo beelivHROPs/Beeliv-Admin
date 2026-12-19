@@ -2,13 +2,14 @@ import "server-only";
 import { adminClient, sessionClient } from "./auth/session";
 import { AuthFailure } from "./auth/service";
 import { limitAuth } from "./auth/rate";
+import { createDecipheriv } from "node:crypto";
 
 /**
  * Masked sensitive details (bank, NIN, next of kin) of one staff member, for the Admin staff page
  * (docs/contracts/staff-sensitive-admin-masks-2026-12-19.sql). Only the server-built masks leave the
  * database; full values stay encrypted. The database checks the Admin session, rights and client scope.
  */
-export type SensitiveMask = { section: "bank" | "nin" | "next_of_kin"; masked: string; updatedAt: string };
+export type SensitiveMask = { section: "bank" | "nin" | "next_of_kin"; masked: string; updatedAt: string; full?: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
@@ -35,10 +36,51 @@ export async function adminStaffSensitiveMasks(personId: unknown): Promise<Sensi
   const d = rec(data);
   if (error || !d) throw new AuthFailure("unavailable", 503);
   if (d.ok !== true) throw new AuthFailure(d.reason === "no_access" ? "no_access" : "unavailable", d.reason === "no_access" ? 403 : 503);
+  const full = await fullValues(user.id, claims.session_id, personId);
   return (Array.isArray(d.items) ? d.items : []).flatMap((raw) => {
     const r = rec(raw), section = str(r?.section);
     if (section !== "bank" && section !== "nin" && section !== "next_of_kin") return [];
     const masked = maskText(section, rec(r?.mask));
-    return masked ? [{ section, masked, updatedAt: str(r?.updatedAt) }] : [];
+    const shown = section === "nin" ? undefined : full.get(section);
+    return masked || shown ? [{ section, masked: masked || shown || "", updatedAt: str(r?.updatedAt), ...(shown ? { full: shown } : {}) }] : [];
   });
+}
+
+/* Lead 2026-12-13: Admin sees bank details and next of kin in full; NIN stays masked (never fetched here).
+   Values are AES-256-GCM sealed by the Talent app (same scheme: lib/server/staff-enrollment/crypto.ts there).
+   Without STAFF_SENSITIVE_KEYS on this server, or on any problem, the page simply keeps the masks. */
+function keyRing(): Map<string, Buffer> | null {
+  try {
+    const parsed: unknown = JSON.parse(process.env.STAFF_SENSITIVE_KEYS ?? "");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const keys = new Map<string, Buffer>();
+    for (const [id, v] of Object.entries(parsed)) { const k = Buffer.from(String(v), "base64"); if (k.length === 32) keys.set(id, k); }
+    return keys.size ? keys : null;
+  } catch { return null; }
+}
+function open(keys: Map<string, Buffer>, section: string, personId: string, r: Rec): Rec | null {
+  try {
+    const key = keys.get(str(r.keyId)); if (!key || r.encVersion !== 1) return null;
+    const raw = Buffer.from(str(r.ciphertextHex), "hex"); if (raw.length < 17) return null;
+    const d = createDecipheriv("aes-256-gcm", key, Buffer.from(str(r.nonceHex), "hex"));
+    d.setAAD(Buffer.from(`beeliv:staff-sensitive:v1:${personId}:${section}`, "utf8"));
+    d.setAuthTag(raw.subarray(raw.length - 16));
+    return rec(JSON.parse(Buffer.concat([d.update(raw.subarray(0, raw.length - 16)), d.final()]).toString("utf8")));
+  } catch { return null; }
+}
+async function fullValues(actor: string, session: string, personId: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const keys = keyRing(); if (!keys) return out;
+  const { data, error } = await adminClient("admin").rpc("staff_sensitive_admin_values", { p_actor_uid: actor, p_session_id: session, p_person_id: personId });
+  const d = rec(data); if (error || d?.ok !== true || !Array.isArray(d.items)) return out;
+  for (const raw of d.items) {
+    const r = rec(raw), section = str(r?.section);
+    if (!r || (section !== "bank" && section !== "next_of_kin")) continue;
+    const v = open(keys, section, personId, r); if (!v) continue;
+    const text = section === "bank"
+      ? [str(v.accountNumber), str(v.bankName), str(v.accountName)].filter(Boolean).join(" · ")
+      : [str(v.name), str(v.relationship), str(v.phone), str(v.address)].filter(Boolean).join(" · ");
+    if (text) out.set(section, text);
+  }
+  return out;
 }

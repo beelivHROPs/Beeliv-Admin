@@ -87,8 +87,10 @@ export interface StaffPage {
 
 export interface MaskedSlot {
   label: string;
-  /** Server-built mask, e.g. "*******7421". Never the full value. */
+  /** Server-built mask, e.g. "*******7421". */
   masked: string;
+  /** Full value, bank and next of kin only (lead 2026-12-13). Never set for NIN. */
+  full?: string;
 }
 
 export interface AssignmentRecord {
