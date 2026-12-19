@@ -9,7 +9,7 @@
 
 export type DocErrorCode =
   | "unavailable" | "unauthenticated" | "forbidden" | "invalid_request" | "conflict" | "stale" | "not_found"
-  | "rate_limited" | "expired" | "limit_reached" | "outcome_unknown" | "not_ready";
+  | "rate_limited" | "expired" | "limit_reached" | "outcome_unknown";
 export type DocFailure = { ok: false; code: DocErrorCode; fields?: Record<string, string>; requestId?: string };
 export type DocResult<T> = ({ ok: true } & T) | DocFailure;
 
@@ -112,8 +112,6 @@ export type StaffDocGateway = {
   uploadStatus(a: Actor & { uploadId: string }): PromiseLike<RpcReply>;
   hrQueue(a: Actor & { query: QueueQuery }): PromiseLike<RpcReply>;
   hrOpen(a: Actor & { versionId: string; reason: OpenReason }): PromiseLike<RpcReply>;
-  /** The signed-in staff member's own current file for one slot (any review status). */
-  ownOpen(a: Actor & { slot: SlotKey }): PromiseLike<RpcReply>;
   hrDecide(a: Actor & { requestId: string; fingerprint: string; command: DecideCommand }): PromiseLike<RpcReply>;
   completion(a: Actor & { audience: "admin" | "client"; personIds: string[] }): PromiseLike<RpcReply>;
 };
