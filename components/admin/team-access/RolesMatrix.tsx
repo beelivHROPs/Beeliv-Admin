@@ -24,14 +24,15 @@ import { ShieldCheck } from "@/components/applicant/icons";
 type Pending = { role: "hr_manager" | "hr_officer"; roleName: string; row: string; label: string; on: boolean };
 
 /** Live only: true when the signed-in person is the Head of Operations (the server re-checks every change). */
-function useIsHeadOfOps(): boolean {
-  const [yes, setYes] = useState(false);
+/** Live only: the signed-in Admin role (the server re-checks every change). */
+function useViewerRole(): string | null {
+  const [yes, setYes] = useState<string | null>(null);
   useEffect(() => {
     if (teamAccessMode() !== "live") return;
     let on = true;
     void getSession("admin").then((s) => {
       const a = s && typeof s === "object" && "access" in s ? (s as { access?: { role?: unknown } }).access : null;
-      if (on) setYes(a?.role === "head_of_operations");
+      if (on) setYes(typeof a?.role === "string" ? a.role : null);
     }).catch(() => {});
     return () => { on = false; };
   }, []);
@@ -60,7 +61,10 @@ function RoleSwitch({ level, label, onToggle, busy }: { level: CapabilityLevel; 
 
 export function RolesMatrix() {
   const live = useAccessMatrix();
-  const canEdit = useIsHeadOfOps();
+  const viewer = useViewerRole();
+  // Head of Operations switches HR Manager and HR Officer; an HR Manager switches HR Officer (lead 2026-12-19: Godson is often away).
+  const editable = (roleId: string) => viewer === "head_of_operations" ? roleId === "hr_manager" || roleId === "hr_officer" : viewer === "hr_manager" ? roleId === "hr_officer" : false;
+  const canEdit = viewer === "head_of_operations" || viewer === "hr_manager";
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const ask = (roleId: string, roleName: string, row: string, label: string, level: CapabilityLevel) => {
@@ -76,7 +80,7 @@ export function RolesMatrix() {
       toast.add({ title: `${pending.label}: ${pending.on ? "on" : "off"} for ${pending.roleName}`, description: "It applies straight away, everywhere." });
       setPending(null);
       live.retry();
-    } else toast.add({ title: "That change didn't save", description: res.reason === "no_access" ? "Only the Head of Operations can change roles." : "Please try again in a moment.", type: "error" });
+    } else toast.add({ title: "That change didn't save", description: res.reason === "no_access" ? "You can't change that role." : "Please try again in a moment.", type: "error" });
   };
   if (live.status === "error") return <ErrorPanel title="We could not load roles and access" retry={live.retry} />;
   if (live.status === "restricted") return <Restricted what="Roles and access" />;
@@ -108,7 +112,7 @@ export function RolesMatrix() {
             </span>
             {m.roles.map((r) => (
               <span key={r.id} role="cell" title={LEVEL_LABEL[row.cells[r.id]]}>
-                {canEdit && r.id !== "head_of_operations" ? (
+                {editable(r.id) ? (
                   <RoleSwitch level={row.cells[r.id]} busy={busy} label={`${row.label}, ${r.name}`} onToggle={() => ask(r.id, r.name, row.key, row.label, row.cells[r.id])} />
                 ) : (
                   <StatusChip tone={LEVEL_TONE[row.cells[r.id]]}>{LEVEL_SHORT[row.cells[r.id]]}</StatusChip>
@@ -127,7 +131,7 @@ export function RolesMatrix() {
               {m.rows.map((row) => (
                 <li key={row.key} className="flex items-start justify-between gap-3 text-[14px]">
                   <span className="min-w-0 break-words text-(--ap-ink-2)">{row.label}</span>
-                  {canEdit && r.id !== "head_of_operations" ? (
+                  {editable(r.id) ? (
                     <RoleSwitch level={row.cells[r.id]} busy={busy} label={`${row.label}, ${r.name}`} onToggle={() => ask(r.id, r.name, row.key, row.label, row.cells[r.id])} />
                   ) : (
                     <StatusChip tone={LEVEL_TONE[row.cells[r.id]]}>{LEVEL_SHORT[row.cells[r.id]]}</StatusChip>
@@ -140,8 +144,8 @@ export function RolesMatrix() {
       </ul>
       <p className="mt-3 text-[13px] leading-snug text-(--ap-muted)">
         {canEdit
-          ? "Switch a right on or off for the HR Manager or HR Officer. Scoped = only within their assigned clients and outlets. Head of Operations always keeps every right. Each change is recorded."
-          : "Read-only. Yes = allowed; Scoped = only within assigned clients and outlets; No = not allowed. Only the Head of Operations can change these."}
+          ? viewer === "hr_manager" ? "Switch a right on or off for the HR Officer. Scoped = only within their assigned clients and outlets. Only the Head of Operations changes the HR Manager role. Each change is recorded." : "Switch a right on or off for the HR Manager or HR Officer. Scoped = only within their assigned clients and outlets. Head of Operations always keeps every right. Each change is recorded."
+          : "Read-only. Yes = allowed; Scoped = only within assigned clients and outlets; No = not allowed. Only the Head of Operations and HR Managers can change these."}
       </p>
       {pending ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="role-confirm-title">
