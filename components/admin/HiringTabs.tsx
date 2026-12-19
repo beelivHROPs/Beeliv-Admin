@@ -21,6 +21,8 @@ const STAGES: Stage[] = [
   { label: "Offers", href: "/admin/recruitment/offers", on: (p) => p === "/admin/recruitment/offers" },
   { label: "Documentation", href: "/admin/recruitment/documentation", on: (p) => p === "/admin/recruitment/documentation" },
   { label: "Talent pool", href: `/admin/recruitment/applicants?stage=${TALENT}`, on: (p, s) => (p === "/admin/recruitment/applicants" && s === TALENT) || p === "/admin/recruitment/talent-pool" },
+  // Lead 2026-12-19: where HR sets each job's recruitment process (job templates); was only under Setup > Lists & Rules.
+  { label: "Recruitment process", href: "/admin/lists/job-templates", on: (p) => p === "/admin/lists/job-templates" },
 ];
 
 export function HiringTabs({ canOpen }: { canOpen: (href: string) => boolean }) {

@@ -260,7 +260,7 @@ function StaffStatusMark({ status }: { status: StaffStatus }) {
 }
 
 /** "Invite many": the same rule as a single staff invite (may create staff, live org records). */
-function BulkInviteButton() {
+export function BulkInviteButton() {
   const canCreate = useCan("staff.create") && orgRecordsWritesAvailable();
   const [open, setOpen] = useState(false);
   if (!canCreate) return null;
