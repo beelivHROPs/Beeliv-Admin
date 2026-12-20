@@ -122,3 +122,8 @@ html[data-admin-theme="dark"] .pa :is(.pa-in, .pa-fld, .pa-input, .pa-foot) { ba
 .pa-switch[aria-checked="true"] > span { transform: translateX(18px); }
 .pa-tile-ic.ro { background: #ffe4e8; color: #b4233c; }
 .pa .pa-search { box-sizing: border-box; min-height: 48px; }
+
+/* Job photo card on the phone Jobs page (kept by the lead): sheet colours only, no old gold. */
+.pa.ad-jobs .ad-job-date { color: #625a64; font-weight: 600; }
+.pa.ad-jobs .ad-job-rfill { stroke: var(--admin-primary); }
+html[data-admin-theme="dark"] .pa.ad-jobs .ad-job-date { color: var(--ap-muted); }
