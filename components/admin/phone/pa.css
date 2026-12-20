@@ -226,3 +226,4 @@ html[data-admin-theme="dark"] .pa .pa-sheet { background: var(--ap-surface) !imp
 .pa .pa-kv span { min-width: 38%; }
 .pa .pa-link { color: var(--admin-primary); }
 html[data-admin-theme="dark"] .pa .pa-link { color: var(--ap-violet); }
+html[data-admin-theme="dark"] .pa .pa-add-tile { background: var(--ap-tint-soft) !important; color: var(--ap-violet) !important; }

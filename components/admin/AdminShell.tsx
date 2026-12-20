@@ -18,7 +18,6 @@ import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { PhoneMoreContext, type MoreData } from "@/components/admin/phone/PhoneMorePage";
-import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -47,8 +46,6 @@ import { adminKindOf, fromAdmin } from "@/lib/notifications/adapters";
 import { useLiveNotifications } from "@/lib/notifications/live";
 import { NotificationPopoverBody } from "@/components/shared/notifications/NotificationRow";
 import { soundForKinds } from "@/lib/notifications/catalog";
-import { InviteSheet } from "@/components/admin/team-access/InviteSheets";
-import type { InvitationKind } from "@/lib/admin/team-access/types";
 import { HOME_RECIPES, homeRoleFor } from "./overview/home-recipes";
 import { ADMIN_ROLE_CLASS, administrationItemsFor, HR_NAV_ITEMS, OPS_COMMAND_ITEMS, isNavActive, MOBILE_PRIMARY_HREFS, navGroupsFor, activeNavItem, activeNavChild, visibleNavChildren, type AdminNavChild, type AdminNavGroup, type AdminNavItem, type ShellNavCounts } from "./nav";
 import { useOpsSummary } from "@/lib/admin/ops/hooks";
@@ -251,6 +248,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // A phone sheet is tied to the page it was opened on: any navigation closes it.
   const [sheet, setSheet] = useState<{ at: string; kind: "admin" | "add" } | null>(null);
   const openSheet = (kind: "admin" | "add") => setSheet({ at: pathname, kind });
+  const goAdd = useRouter();
   // One menu per role that never swaps (Operations: Command + the HR menu + Setup, components/admin/nav.ts).
   const navGroups = withVisibleChildren(pilotFilterGroups(navGroupsFor(navRole), pilot), authLive, pilot, navRole);
   // Phone More sheet: the People dropdown pages (same filtering as the sidebar).
@@ -262,6 +260,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const signOutNow = useSignOut();
   const count = (k?: keyof ShellNavCounts) => (k && counts[k] > 0 ? counts[k] : undefined);
   const moreData: MoreData = {
+    canOpen: (href) => canOpenRoute(navRole, href),
     name: session ? `${session.user.firstName} ${session.user.lastName}`.trim() : "Admin",
     role: session?.hrLevel ?? "Admin",
     avatar: <AdminAvatar name={session ? `${session.user.firstName} ${session.user.lastName}` : "Admin"} photoUrl={session?.user.avatarUrl} size={52} />,
@@ -318,7 +317,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
+        {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => goAdd.push("/admin/add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
         <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} can={(href) => canOpenRoute(navRole, href)} />
         <ConfirmHost />
       </div>
@@ -829,7 +828,7 @@ const PAGE_TITLES: [string, string][] = [
  * (the 28 PA_* list screens). Records, forms and pages with a big bottom button never show it.
  */
 const PHONE_BAR_PAGES: ReadonlySet<string> = new Set([
-  "/admin/more",
+  "/admin/more", "/admin/add",
   "/admin", "/admin/ops", "/admin/inbox", "/admin/jobs", "/admin/more",
   "/admin/people", "/admin/staff/directory", "/admin/staff/documents", "/admin/staff/assignments",
   "/admin/recruitment/applicants", "/admin/recruitment/interviews", "/admin/recruitment/tests", "/admin/recruitment/client-review",
@@ -849,6 +848,7 @@ function pageTitle(pathname: string) {
     return job[2] ? "Edit job" : "";
   }
   if (pathname === "/admin/more") return "More";
+  if (pathname === "/admin/add") return "Add";
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   if (/^\/admin\/ops\/approvals\/[^/]+\/?$/.test(pathname)) return "Approval";
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
@@ -863,7 +863,7 @@ function pageTitle(pathname: string) {
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : pathname === "/admin/more" || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : pathname === "/admin/more" || pathname === "/admin/add" || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
     <PhoneTopbar
       kind={kind}
@@ -905,7 +905,6 @@ function MobileBottomNav({ pathname, ops, onAdd, onMore, moreActive }: { pathnam
 /** Phone sheets: Administration menu and Quick add. */
 function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren, can }: { can: (href: string) => boolean; sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
   const signOut = useSignOut();
-  const [invite, setInvite] = useState<InvitationKind | null>(null);
   return (
     <>
       <MoreSheet open={sheet === "admin"} onClose={onClose} title="More">
@@ -1001,19 +1000,6 @@ function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, p
         </div>
       </MoreSheet>
 
-      {/* Sheet PA_Add: plain rows (title + one grey line + chevron). Each row only when the role may do it. */}
-      <PaSheet title="Add" open={sheet === "add"} onClose={onClose}>
-        <Can cap="vacancy.create"><PaSheetRow href="/admin/recruitment/vacancies/new" onClick={onClose} title="New job" sub="Post a vacancy" /></Can>
-        {can("/admin/recruitment/interviews") ? <PaSheetRow href="/admin/recruitment/interviews" onClick={onClose} title="Interview" sub="Schedule with an applicant" /> : null}
-        {can("/admin/recruitment/offers/new") ? <PaSheetRow href="/admin/recruitment/offers/new" onClick={onClose} title="Offer" sub="For a selected applicant" /> : null}
-        {can("/admin/announcements/new") ? <PaSheetRow href="/admin/announcements/new" onClick={onClose} title="Announcement" sub="To staff or clients" /> : null}
-        {can("/admin/sops-training/new") ? <PaSheetRow href="/admin/sops-training/new" onClick={onClose} title="SOP or training" sub="PDF or video link" /> : null}
-        <Can cap="invitations.manage">
-          <PaSheetRow title="Invite staff" sub="Existing staff join by invitation" onClick={() => { onClose(); setInvite("staff"); }} />
-          <PaSheetRow title="Invite client" sub="A business joins by invitation" onClick={() => { onClose(); setInvite("client"); }} />
-        </Can>
-      </PaSheet>
-      {invite ? <InviteSheet kind={invite} onClose={() => setInvite(null)} /> : null}
     </>
   );
 }
