@@ -63,7 +63,7 @@ export function PhoneThread({ id }: { id: string }) {
 
   if (one.error || !one.data) {
     return (
-      <div className="pa flex h-full flex-col bg-[#f8f7fa]">
+      <div className="pa pa-dk-page flex h-full flex-col bg-[#f8f7fa]">
         <Top titleText="Conversation" />
         <div className="pa-body px-4">
           {one.error ? (
@@ -135,7 +135,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
   ];
 
   return (
-    <div className="pa flex h-full min-h-0 flex-col bg-[#faf9f7]">
+    <div className="pa pa-dk-page flex h-full min-h-0 flex-col bg-[#faf9f7]">
       <Top titleText={SOURCE[r.source] ?? "Conversation"} onMore={() => setSheet("menu")} />
       <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6" style={{ scrollbarWidth: "none" }}>
         <div className="flex flex-col gap-4">
@@ -148,7 +148,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
               <span className="mt-2 flex">{r.late && r.status !== "resolved" ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />Late</span> : <span className={`pa-chip ${TONE[r.status]}`}><span className="pa-dot" aria-hidden="true" />{STATUS[r.status].label}</span>}</span>
             </span>
           </div>
-          {r.late && r.status !== "resolved" ? <p className="m-0 text-[13px] font-semibold text-[#8a0f1e]">Waiting {waited(r.waitingSince)} for a reply.</p> : null}
+          {r.late && r.status !== "resolved" ? <p className="m-0 text-[13px] font-semibold text-[#8a0f1e] pa-dk-late">Waiting {waited(r.waitingSince)} for a reply.</p> : null}
           <Messages items={c.messages} source={source} org={r.clientName} />
         </div>
       </div>

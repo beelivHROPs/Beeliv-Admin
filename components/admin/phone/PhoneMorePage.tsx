@@ -8,7 +8,7 @@
  * Sheet-silent additions (desktop parity): count badges, Dark mode switch in Setup, the localhost prototype switch.
  */
 import Link from "next/link";
-import { createContext, useContext, type ComponentType, type ReactNode } from "react";
+import { createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
 import { BarChart3, BookOpen, Building2, Wallet, Briefcase, CalendarDays, Check, ChevronRight, ClipboardList, FileText, LogOut, Mail, Megaphone, Settings, ShieldCheck, User, Users } from "lucide-react";
 import "./pa.css";
 
@@ -55,10 +55,11 @@ function iconFor(label: string): RowIcon {
 }
 
 function Row({ row, tile }: { row: MoreRow; tile: [string, string] }) {
-  const Icon = row.icon ?? iconFor(row.label);
+  // createElement (not <Icon/>) so no component is "created during render" (react-hooks lint).
+  const icon = createElement(row.icon ?? iconFor(row.label), { className: "size-[18px]", "aria-hidden": "true" });
   return (
     <Link href={row.href} className="pa-more-row">
-      <span className="pa-more-tile" style={{ background: tile[0], color: tile[1] }}><Icon className="size-[18px]" aria-hidden="true" /></span>
+      <span className="pa-more-tile" style={{ background: tile[0], color: tile[1] }}>{icon}</span>
       <span className="flex-1">{row.label}</span>
       {row.count ? <span className="pa-more-count">{row.count}</span> : null}
       <ChevronRight className="size-4 text-[#a39ba6]" aria-hidden="true" />
@@ -70,7 +71,7 @@ export function PhoneMorePage() {
   const d = useContext(PhoneMoreContext);
   if (!d) return null;
   return (
-    <div className="pa pa-body" style={{ gap: 18 }}>
+    <div className="pa pa-body" style={{ gap: 18, overflowX: "clip", maxWidth: "100%" }}>
       <Link href="/admin/settings" className="pa-more-me">
         <span aria-hidden="true" className="pa-more-ring" />
         <span className="relative flex-none">{d.avatar}</span>
@@ -87,7 +88,7 @@ export function PhoneMorePage() {
         </section>
       ))}
       <button type="button" onClick={d.onSignOut} className="pa-card pa-more-out"><LogOut className="size-[18px]" aria-hidden="true" />Sign out</button>
-      {d.footer}
+      {d.footer ? <div className="flex min-w-0 max-w-full flex-wrap gap-2 [&_*]:max-w-full [&>*]:min-w-0 [&>*]:flex-wrap">{d.footer}</div> : null}
     </div>
   );
 }

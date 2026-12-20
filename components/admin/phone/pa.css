@@ -196,3 +196,8 @@ html[data-admin-theme="dark"] .pa-more-h { color: var(--ap-muted); }
 html[data-admin-theme="dark"] .pa-more-tile { background: color-mix(in srgb, currentColor 24%, transparent) !important; }
 html[data-admin-theme="dark"] .pa-more-tile svg { filter: brightness(1.9); }
 html[data-admin-theme="dark"] .pa .pa-more-out { color: #f08a9c; }
+
+/* Inbox conversation, dark (lead 2026-12-20: light page under dark cards) */
+html[data-admin-theme="dark"] .pa.pa-dk-page { background: var(--ap-bg) !important; color: var(--ap-ink); }
+html[data-admin-theme="dark"] .pa .pa-dk-late { color: #f08a9c !important; }
+html[data-admin-theme="dark"] .pa.pa-dk-page .pa-tt { color: var(--ap-ink) !important; }
