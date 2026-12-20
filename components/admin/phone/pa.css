@@ -66,7 +66,7 @@ html[data-admin-theme="dark"] :is(.pa-sub, .pa-empty, .pa-tile > span, .pa-scope
 .pa-search { flex: 1; display: flex; align-items: center; gap: 8px; height: 48px; border: 1px solid #e6e0ea; border-radius: 24px; background: #fff; padding: 0 14px; color: #625a64; }
 .pa-search input { border: 0; outline: 0; flex: 1; min-width: 0; font-family: inherit; font-size: 16px; background: transparent; color: #1f1a20; }
 .pa-search input::-webkit-search-cancel-button { display: none; }
-.pa .pa-gbtn { height: 44px; border-radius: 22px; border: 1px solid #d9d2dc; background: #fff; color: #1f1a20; font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pa .pa-gbtn { height: 48px; border-radius: 24px; border: 1px solid #d9d2dc; background: #fff; color: #1f1a20; font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .pa-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; }
 .pa-pills::-webkit-scrollbar { display: none; }
 .pa .pa-pill { flex: none; height: 36px; border-radius: 18px; padding: 0 14px; font-family: inherit; font-size: 14px; font-weight: 700; border: 1px solid transparent; background: #fff; color: #4a434c; box-shadow: 0 1px 2px rgba(28,18,40,.06), 0 4px 10px -6px rgba(28,18,40,.16); white-space: nowrap; }
@@ -97,7 +97,7 @@ html[data-admin-theme="dark"] .pa .pa-sheet-row { color: var(--ap-ink); border-c
 .pa-kv span { flex: 1; font-size: 14px; color: #625a64; }
 .pa-kv b { font-size: 14.5px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .pa .pa-fld { min-height: 48px; border: 1px solid #e6e0ea; border-radius: 12px; padding: 12px 14px; font-family: inherit; font-size: 16px; background: #fff; color: #1f1a20; width: 100%; resize: vertical; }
-.pa .pa-pbtn { height: 48px; border-radius: 24px; border: 0; background: var(--admin-primary); color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; width: 100%; cursor: pointer; box-shadow: 0 10px 22px -12px var(--admin-deep); flex: none; }
+.pa .pa-pbtn { height: 48px; border-radius: 24px; border: 0; background: var(--admin-primary); color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; width: 100%; cursor: pointer; box-shadow: 0 10px 22px -12px var(--admin-deep); flex: none; }
 .pa .pa-pbtn:disabled, .pa .pa-send:disabled, .pa .pa-link-btn:disabled { opacity: .5; }
 .pa-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: rgba(28,18,40,.06); border-radius: 22px; padding: 3px; gap: 3px; }
 .pa .pa-seg button { height: 38px; border-radius: 19px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #4a434c; }
@@ -127,3 +127,4 @@ html[data-admin-theme="dark"] .pa :is(.pa-in, .pa-fld, .pa-input, .pa-foot) { ba
 .pa.ad-jobs .ad-job-date { color: #625a64; font-weight: 600; }
 .pa.ad-jobs .ad-job-rfill { stroke: var(--admin-primary); }
 html[data-admin-theme="dark"] .pa.ad-jobs .ad-job-date { color: var(--ap-muted); }
+.pa.ad-jobs .ap-serif { font-family: var(--font-phone-sans), system-ui, sans-serif !important; }

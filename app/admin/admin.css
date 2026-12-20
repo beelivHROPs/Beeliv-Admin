@@ -2010,3 +2010,102 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
     overscroll-behavior: none;
   }
 }
+
+/* ======================================================================
+ * STAGE 3 SHEET LAYER (phones <= 767px, Admin only; lead 2026-12-20: "no old buttons, colours or fonts anywhere").
+ * The design sheet (components/admin/phone/pa.css) replaces the old mid-ground phone look on EVERY Admin screen,
+ * including pages not rebuilt yet and every pop-up / confirmation. Last in the file so it wins over the old layer.
+ *   primary ...... solid plum (no gradient), white text, full pill, 16/700
+ *   secondary .... white, 1px #d9d2dc border, ink text, full pill, 15/700
+ *   choice chips . white pill; chosen = solid plum (sheet .pa-pill)
+ *   fields ....... white, 1px #e6e0ea border, radius 12, 16px (sheet .pa-fld)
+ *   pop-ups ...... white sheet, top radius 24, Karla title 18/700, sheet buttons
+ * ====================================================================== */
+@media (max-width: 767px) {
+  html.admin-app :is(.ap-btn-p, .pd-cta, .ad-grad, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type, .ap-pick[aria-pressed="true"], .pf-pill[data-on]) {
+    background: var(--admin-primary) !important;
+    background-image: none !important;
+    border-color: var(--admin-primary) !important;
+    color: #fff !important;
+  }
+  html.admin-app :is(.ap-btn-p, .pd-cta, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type) {
+    border-radius: 999px !important;
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 10px 22px -12px var(--admin-deep) !important;
+  }
+  html.admin-app :is(.pd-cta, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type) { height: 48px !important; }
+  html.admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd-act, .pf-bar > :not(.ap-btn-p, button:last-child, button:only-of-type)) {
+    background: #fff !important;
+    background-image: none !important;
+    border: 1px solid #d9d2dc !important;
+    color: #1f1a20 !important;
+    border-radius: 999px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+  html.admin-app .ap-btn-q { color: var(--admin-primary) !important; background: transparent !important; }
+  html.admin-app :is(.ap-pick:not([aria-pressed="true"]), .pf-pill:not([data-on])) {
+    background: #fff !important;
+    background-image: none !important;
+    border: 1px solid #d9d2dc !important;
+    color: #4a434c !important;
+  }
+  html.admin-app :is(.ap-pick, .pf-pill) { border-radius: 999px !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: none !important; }
+  html.admin-app :is(input.ap-input, textarea.ap-input, button.ap-input, select.ap-input) {
+    background: #fff !important;
+    border: 1px solid #e6e0ea !important;
+    border-radius: 12px !important;
+    font-size: 16px !important;
+    color: #1f1a20 !important;
+    box-shadow: none !important;
+  }
+  html.admin-app :is(input.ap-input, textarea.ap-input, button.ap-input, select.ap-input):focus-visible { border-color: var(--admin-primary) !important; outline: 2px solid color-mix(in srgb, var(--admin-primary) 25%, transparent) !important; }
+  /* Pop-ups and confirmations: the sheet's bottom sheet look. */
+  html.admin-app [role="dialog"]:not(.pa-sheet) {
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+  }
+  html.admin-app [role="dialog"]:not(.pa-sheet) :is(h2, h3):first-of-type {
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+  }
+  html.admin-app [role="dialog"] div:has(> button.ap-btn-p):has(> button.ap-btn-s) > button.ap-btn-s {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--admin-primary) !important;
+  }
+  /* A form's only action is its main action (e.g. "Save changes" on a published job): solid plum. */
+  html.admin-app .pf-bar > button.ap-btn:only-of-type,
+  html.admin-app .pf-bar > button.ap-btn.ap-btn-p {
+    background: var(--admin-primary) !important;
+    border: 0 !important;
+    color: #fff !important;
+    box-shadow: 0 10px 22px -12px var(--admin-deep) !important;
+  }
+  /* ONE button size (lead 2026-12-20: "a moderate size for all buttons, they shouldn't vary"): every text button is
+     48px tall, 15px bold, full pill. Filter chips (36px) and round icon buttons (40px) are not action buttons. */
+  html.admin-app :is(.ap-btn, .pd-cta, .pd-act, .ad-grad, .pf-bar > *, .pa-pbtn, .pa-gbtn) {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    line-height: 1.1 !important;
+  }
+  /* Anything still asking for the old serif / heading fonts. */
+  html.admin-app :is(.ap-serif, .ps-serif, .dk-title, .ad-inv-title, .ad-inv-h2) { font-family: var(--font-phone-sans), system-ui, sans-serif !important; }
+}
+html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd-act, .ap-pick:not([aria-pressed="true"]), .pf-pill:not([data-on]), input.ap-input, textarea.ap-input, button.ap-input, select.ap-input) {
+  @media (max-width: 767px) {
+    background: var(--ap-surface) !important;
+    border-color: var(--ap-line) !important;
+    color: var(--ap-ink) !important;
+  }
+}
