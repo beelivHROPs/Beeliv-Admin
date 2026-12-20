@@ -181,3 +181,18 @@ html[data-admin-theme="dark"] .pa .pa-open { background: color-mix(in srgb, var(
 html[data-admin-theme="dark"] .pa .pa-sec-link { color: color-mix(in srgb, var(--admin-primary, #8b2252) 45%, #fff); }
 /* Bottom bar: a soft glow in the app colour so it lifts off the dark page. */
 html[data-admin-theme="dark"] .pa-dk-nav { box-shadow: 0 0 0 1px color-mix(in srgb, var(--admin-primary, #8b2252) 35%, transparent), 0 10px 34px -6px color-mix(in srgb, var(--admin-primary, #8b2252) 55%, transparent), 0 0 22px color-mix(in srgb, var(--admin-primary, #8b2252) 28%, transparent) !important; }
+
+/* More page (sheet PA_More) */
+.pa .pa-more-me { position: relative; overflow: hidden; display: flex; gap: 12px; align-items: center; padding: 16px; border-radius: 22px; color: #fff; background: var(--admin-primary, #8b2252); box-shadow: 0 18px 32px -18px var(--admin-deep, #49152f); }
+.pa-more-ring { position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; border: 1.5px solid rgba(214,190,130,.5); }
+.pa-more-h { margin: 0 0 8px 4px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #7a727c; }
+.pa .pa-more-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; color: #1f1a20; font-size: 15.5px; font-weight: 600; border-top: 1px solid #f3f0f5; }
+.pa .pa-card > .pa-more-row:first-child { border-top: 0; }
+.pa-more-tile { width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+.pa-more-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--admin-primary, #8b2252); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.pa .pa-more-out { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; color: #b4233c; font-weight: 700; font-size: 15.5px; width: 100%; border: 0; font-family: inherit; }
+html[data-admin-theme="dark"] .pa .pa-more-row { color: var(--ap-ink); border-color: var(--ap-line-2); }
+html[data-admin-theme="dark"] .pa-more-h { color: var(--ap-muted); }
+html[data-admin-theme="dark"] .pa-more-tile { background: color-mix(in srgb, currentColor 24%, transparent) !important; }
+html[data-admin-theme="dark"] .pa-more-tile svg { filter: brightness(1.9); }
+html[data-admin-theme="dark"] .pa .pa-more-out { color: #f08a9c; }

@@ -17,6 +17,7 @@ import { HiringTabs } from "@/components/admin/HiringTabs";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
+import { PhoneMoreContext, type MoreData } from "@/components/admin/phone/PhoneMorePage";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -82,6 +83,47 @@ function moreGroups(items: AdminNavItem[]): { heading: string; items: AdminNavIt
     groups[groups.length - 1].items.push(item);
   }
   return groups;
+}
+
+/** Sheet PA_More groups: Content + Insights read as one "Content & insights" group; the untitled first group is Clients. */
+function mergeMoreGroups(groups: { heading: string; items: AdminNavItem[] }[]) {
+  const out: { heading: string; items: AdminNavItem[] }[] = [];
+  for (const g of groups) {
+    const heading = g.heading === "Content" || g.heading === "Insights" ? "Content & insights" : g.heading === "More" ? "Clients" : g.heading;
+    const hit = out.find((o) => o.heading === heading);
+    if (hit) hit.items.push(...g.items);
+    else out.push({ heading, items: [...g.items] });
+  }
+  return out;
+}
+
+/** Sheet PA_More rows the role menu keeps elsewhere on desktop (sidebar): Clients group, Calendar, Announcements, Settings.
+ *  Added only when the role may open them; never twice. */
+function withSheetExtras(groups: { heading: string; rows: { href: string; label: string; icon?: AdminNavItem["icon"]; count?: number }[] }[], can: (href: string) => boolean) {
+  const has = (href: string) => groups.some((g) => g.rows.some((r) => r.href === href));
+  const add = (heading: string, rows: { href: string; label: string }[], at?: number) => {
+    const fresh = rows.filter((r) => can(r.href) && !has(r.href));
+    if (!fresh.length) return;
+    const g = groups.find((x) => x.heading === heading);
+    if (g) g.rows.push(...fresh);
+    else groups.splice(at ?? groups.length, 0, { heading, rows: fresh });
+  };
+  add("Clients", [{ href: "/admin/clients", label: "Clients & outlets" }, { href: "/admin/clients/requests", label: "Client requests" }, { href: "/admin/clients/payroll", label: "Payroll" }], 0);
+  add("Content & insights", [{ href: "/admin/announcements", label: "Announcements" }, { href: "/admin/calendar", label: "Calendar" }]);
+  add("Setup", [{ href: "/admin/settings", label: "Settings" }]);
+  return groups;
+}
+
+/** Dark mode switch as a More-page row (sheet style). */
+function PaDarkRow() {
+  const dark = useAdminDark();
+  return (
+    <div className="pa-more-row">
+      <span className="pa-more-tile" style={{ background: "#efecf1", color: "#4a434c" }}><Moon className="size-[18px]" aria-hidden="true" /></span>
+      <span className="flex-1">Dark mode</span>
+      <button type="button" role="switch" aria-checked={dark} aria-label="Dark mode" onClick={() => setAdminDark(!dark)} className="ap-switch shrink-0" />
+    </div>
+  );
 }
 
 /** One row inside a grouped container: 48px tall, hairline between rows. */
@@ -215,6 +257,25 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // Phone More sheet: the Recruitment dropdown pages other than Jobs (Jobs is on the bottom bar).
   const recruitmentChildren = (navGroups.flatMap((g) => g.items).find((i) => i.href === "/admin/jobs")?.children ?? []).filter((c) => c.href !== "/admin/jobs");
 
+  // Phone More page (sheet PA_More): the same role-filtered menu as the old More sheet, in the sheet's groups.
+  const signOutNow = useSignOut();
+  const count = (k?: keyof ShellNavCounts) => (k && counts[k] > 0 ? counts[k] : undefined);
+  const moreData: MoreData = {
+    name: session ? `${session.user.firstName} ${session.user.lastName}`.trim() : "Admin",
+    role: session?.hrLevel ?? "Admin",
+    avatar: <AdminAvatar name={session ? `${session.user.firstName} ${session.user.lastName}` : "Admin"} photoUrl={session?.user.avatarUrl} size={52} />,
+    groups: [
+      // Sheet: People = People, Staff directory, Documents; recruitment pages (Applicants, Talent pool) sit under Recruitment.
+      { heading: "People", rows: [{ href: "/admin/people", label: "People" }, ...peopleChildren.filter((c) => c.href !== "/admin/people" && !c.href.startsWith("/admin/recruitment")).map((c) => ({ href: c.href, label: c.label }))] },
+      { heading: "Recruitment", rows: [...peopleChildren.filter((c) => c.href.startsWith("/admin/recruitment/applicants")), ...recruitmentChildren].filter((c, i, all) => all.findIndex((x) => x.href === c.href) === i).map((c) => ({ href: c.href, label: c.label, count: count(c.countKey) })) },
+      ...(opsItems.length ? [{ heading: "Operations", rows: opsItems.filter((i) => i.href !== "/admin/ops").map((i) => ({ href: i.href, label: i.label, icon: i.icon, count: count(i.countKey) })) }] : []),
+      ...withSheetExtras(mergeMoreGroups(moreGroups(adminItems)).map((g) => ({ heading: g.heading, rows: g.items.map((i) => ({ href: i.href, label: i.label, icon: i.icon, count: count(i.countKey) })) })), (href) => canOpenRoute(navRole, href)),
+    ],
+    onSignOut: () => void signOutNow(),
+    extraSetup: <PaDarkRow />,
+    footer: SHOW_PROTOTYPE_CONTROLS ? <div className="pt-1"><ModeSwitcher compact /></div> : undefined,
+  };
+
   return (
     <MotionRoot>
       <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} />
@@ -236,6 +297,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
           <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
             <PhoneUnreadContext.Provider value={unread}>
+            <PhoneMoreContext.Provider value={moreData}>
             <PilotNotice />
             <Suspense fallback={null}>
               <HiringTabs canOpen={(href) => canOpenRoute(navRole, href)} />
@@ -243,6 +305,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <RouteGuard pathname={pathname} role={access}>
               {children}
             </RouteGuard>
+          </PhoneMoreContext.Provider>
           </PhoneUnreadContext.Provider>
           </main>
         </div>
@@ -765,6 +828,7 @@ const PAGE_TITLES: [string, string][] = [
  * (the 28 PA_* list screens). Records, forms and pages with a big bottom button never show it.
  */
 const PHONE_BAR_PAGES: ReadonlySet<string> = new Set([
+  "/admin/more",
   "/admin", "/admin/ops", "/admin/inbox", "/admin/jobs", "/admin/more",
   "/admin/people", "/admin/staff/directory", "/admin/staff/documents", "/admin/staff/assignments",
   "/admin/recruitment/applicants", "/admin/recruitment/interviews", "/admin/recruitment/tests", "/admin/recruitment/client-review",
@@ -783,6 +847,7 @@ function pageTitle(pathname: string) {
     if (job[1] === "settings") return "Job settings";
     return job[2] ? "Edit job" : "";
   }
+  if (pathname === "/admin/more") return "More";
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
   if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";
@@ -794,7 +859,7 @@ function pageTitle(pathname: string) {
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : pathname === "/admin/more" || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
     <PhoneTopbar
       kind={kind}
@@ -827,7 +892,7 @@ function MobileBottomNav({ pathname, ops, onAdd, onMore, moreActive }: { pathnam
         { key: "home", label: "Home", icon: PhoneIcons.home, href: home.href, active: isNavActive(pathname, home.href) },
         { key: "inbox", label: "Inbox", icon: PhoneIcons.inbox, href: inbox.href, active: isNavActive(pathname, inbox.href) },
         { key: "jobs", label: "Jobs", icon: PhoneIcons.jobs, href: jobs.href, active: isNavActive(pathname, jobs.href) },
-        { key: "more", label: "More", icon: PhoneIcons.more, onClick: onMore, active: moreActive },
+        { key: "more", label: "More", icon: PhoneIcons.more, href: "/admin/more", active: moreActive || pathname === "/admin/more" },
       ]}
     />
   );
