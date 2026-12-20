@@ -30,6 +30,12 @@ import { StarRating } from "@/components/shared/StarRating";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { InterviewDialogs, type Intent } from "./InterviewDialogs";
 import { InterviewStatusChip, InterviewStatusPill, NoticeBanner, RestrictedPanel, type Notice } from "./ui";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { TopbarMenu } from "@/components/admin/PhoneDetail";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import "@/components/admin/phone/pa.css";
+import { chipOfInterview } from "./PhoneInterviews";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const H2 = "ap-serif mb-3 text-[18px] leading-tight";
@@ -48,6 +54,8 @@ export function InterviewDetailView({ id }: { id: string }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [intent, setIntent] = useState<Intent | null>(null);
   const mayScoreCap = useCan("interviews.score");
+  const phone = useIsPhone();
+  const [panel, setPanel] = useState<"score" | "history" | "menu" | null>(null);
 
   if (live.status === "restricted") return <RestrictedPanel title="Interview" what="This interview" />;
   if (live.status === "error") {
@@ -79,6 +87,82 @@ export function InterviewDetailView({ id }: { id: string }) {
     ...(c.canSchedule && canScore ? [{ label: "Schedule interview", onSelect: () => setIntent({ kind: "schedule", row: d }) }] : []),
     ...(c.canCancel ? [{ label: "Cancel interview", tone: "danger" as const, onSelect: () => setIntent({ kind: "cancel", row: d }) }] : []),
   ];
+
+  const dialogs = intent ? (
+    <InterviewDialogs
+      key={`${intent.kind}-${intent.row?.id}`}
+      intent={intent}
+      interviewers={d.interviewerOptions}
+      schedulable={[]}
+      onClose={() => setIntent(null)}
+      onSaved={(next, text, sound) => {
+        setIntent(null);
+        setNotice({ kind: "ok", text, sound });
+        if (next.id !== d.id) router.replace(`/admin/recruitment/interviews/${next.id}`);
+        else live.setData(next);
+      }}
+      onFailed={(text) => {
+        setIntent(null);
+        setNotice({ kind: "error", text });
+      }}
+    />
+  ) : null;
+
+  if (phone) {
+    // Stage 3 phone, design sheet PA_Interview: head card, Details, rows (Score and notes, Reschedule, Applicant profile, History), one floating action.
+    const chip = chipOfInterview(d);
+    const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
+    const tile = (path: React.ReactNode) => <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{path}</svg></span>;
+    const facts: [string, React.ReactNode][] = [
+      ["When", d.at ? new Date(d.at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Not booked yet"],
+      ...(d.at ? [["Length", `${d.durationMins} minutes`] as [string, React.ReactNode]] : []),
+      ...(d.method ? [["Method", METHOD_LABEL[d.method]] as [string, React.ReactNode]] : []),
+      ...(d.location ? [["Where", d.location] as [string, React.ReactNode]] : []),
+      ...(d.link ? [["Link", <a key="l" href={d.link} target="_blank" rel="noopener noreferrer" className="pa-link">Join the call</a>] as [string, React.ReactNode]] : []),
+      ["Interviewer", d.interviewer?.name ?? "Not set"],
+    ];
+    const primary = c.canSchedule && !d.at ? { label: "Schedule interview", run: () => setIntent({ kind: "schedule", row: d }) } : canScore ? { label: d.scorecard.submittedAt ? "Update score and notes" : "Add score and notes", run: () => setPanel("score") } : null;
+    return (
+      <div className="pa pa-body" style={{ gap: 12, paddingBottom: primary ? 96 : undefined }}>
+        {c.canCancel ? (
+          <TopbarMenu>
+            <button type="button" className="pa-dk-rb flex size-10 flex-none items-center justify-center rounded-full bg-white text-[#1f1a20] shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]" aria-label="More actions" onClick={() => setPanel("menu")}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+            </button>
+          </TopbarMenu>
+        ) : null}
+        <div className="pa-card flex items-center gap-3 p-3.5">
+          <AdminAvatar name={d.candidateName} placementId={d.applicantId} size={52} />
+          <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! leading-tight">{d.candidateName}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{d.vacancy} · {d.client}</span></span>
+          <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
+        </div>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        <p className="pa-cap" style={{ marginBottom: -6 }}>{d.stageName || "Details"}</p>
+        <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
+        <div className="pa-card">
+          {canScore || d.scorecard.submittedAt || d.liveResult ? (
+            <button type="button" aria-haspopup="dialog" onClick={() => setPanel("score")} className="pa-row w-full text-left">{tile(<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Score and notes</span><span className="pa-sub block">{d.scorecard.submittedAt ? "Saved" : "After the interview"}</span></span>{CH}</button>
+          ) : null}
+          {c.canReschedule ? <button type="button" aria-haspopup="dialog" onClick={() => setIntent({ kind: "reschedule", row: d })} className="pa-row w-full text-left">{tile(<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Reschedule</span><span className="pa-sub block">Pick a new time</span></span>{CH}</button> : null}
+          <Link href={applicantHref(d.applicantId)} className="pa-row">{tile(<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link>
+          <button type="button" aria-haspopup="dialog" onClick={() => setPanel("history")} className="pa-row w-full text-left">{tile(<path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">History</span></span>{CH}</button>
+        </div>
+        {primary ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" onClick={primary.run}>{primary.label}</button></div> : null}
+        <PaSheet title="Score and notes" open={panel === "score"} onClose={() => setPanel(null)}>
+          <div className="pa-applicant-panel flex flex-col gap-3 pb-4">
+            <Scorecard key={`${d.id}-${d.scorecard.submittedAt ?? "new"}-${canScore}`} d={d} editable={canScore} onSaved={(next) => { live.setData(next); setPanel(null); setNotice({ kind: "ok", text: "Score and notes saved. They are in the interview history." }); }} onFailed={() => setNotice({ kind: "error", text: "We could not save the scorecard. Nothing was changed. Please try again." })} />
+          </div>
+        </PaSheet>
+        <PaSheet title="History" open={panel === "history"} onClose={() => setPanel(null)}>
+          <div className="pa-applicant-panel flex flex-col gap-3 pb-4"><History d={d} />{d.pathway.length ? <Pathway d={d} /> : null}</div>
+        </PaSheet>
+        <PaSheet title="More actions" open={panel === "menu"} onClose={() => setPanel(null)}>
+          {c.canCancel ? <PaSheetRow title="Cancel interview" sub="The applicant is told; the record is kept" onClick={() => { setPanel(null); setIntent({ kind: "cancel", row: d }); }} /> : null}
+        </PaSheet>
+        {dialogs}
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -158,7 +158,7 @@ function ClientBody({ client, coverage }: { client: CoverageClient; coverage: Hr
     <div className="pa pa-body" style={{ gap: 12, paddingBottom: assigning || canAssign ? 96 : undefined }}>
       <div className="pa-card flex items-center gap-3 p-3.5">
         <AdminAvatar name={client.name} size={52} />
-        <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! whitespace-normal!">{client.name}</span><span className="pa-sub block whitespace-normal!">{plural(client.outlets.length, "outlet")} · {client.staff} staff</span></span>
+        <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! leading-tight">{client.name}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{plural(client.outlets.length, "outlet")} · {client.staff} staff</span></span>
         {client.inCharge ? null : <span className="pa-chip ro flex-none"><span className="pa-dot" aria-hidden="true" />No HR</span>}
       </div>
       {error ? <p role="alert" className="m-0 rounded-2xl bg-(--ap-rose-bg) px-4 py-3 text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
@@ -198,8 +198,8 @@ function ClientBody({ client, coverage }: { client: CoverageClient; coverage: Hr
                 )) : null}
               </div>
               <div className="pa-card">
-                <label className="pa-row cursor-pointer items-start! py-3!"><input type="checkbox" className="mt-1 size-5 flex-none accent-(--admin-primary)" checked={makeInCharge} onChange={(e) => setMakeInCharge(e.target.checked)} /><span className="min-w-0 flex-1"><span className="pa-nm block">Make HR in charge</span><span className="pa-sub block whitespace-normal!">The client&apos;s named HR contact in the Client app and emails.</span></span></label>
-                {makeInCharge && someoneElseInCharge ? <label className="pa-row cursor-pointer items-start! py-3!"><input type="checkbox" className="mt-1 size-5 flex-none accent-(--admin-primary)" checked={replace} onChange={(e) => setReplace(e.target.checked)} /><span className="min-w-0 flex-1"><span className="pa-nm block">Replace {client.inCharge?.name}</span><span className="pa-sub block whitespace-normal!">They stop covering {client.name}.</span></span></label> : null}
+                <label className="pa-row cursor-pointer items-start! py-3!"><input type="checkbox" className="mt-1 size-5 flex-none accent-(--admin-primary)" checked={makeInCharge} onChange={(e) => setMakeInCharge(e.target.checked)} /><span className="min-w-0 flex-1"><span className="pa-nm block">Make HR in charge</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">The client&apos;s named HR contact in the Client app and emails.</span></span></label>
+                {makeInCharge && someoneElseInCharge ? <label className="pa-row cursor-pointer items-start! py-3!"><input type="checkbox" className="mt-1 size-5 flex-none accent-(--admin-primary)" checked={replace} onChange={(e) => setReplace(e.target.checked)} /><span className="min-w-0 flex-1"><span className="pa-nm block">Replace {client.inCharge?.name}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">They stop covering {client.name}.</span></span></label> : null}
               </div>
             </>
           ) : null}

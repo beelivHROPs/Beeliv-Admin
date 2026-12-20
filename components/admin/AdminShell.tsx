@@ -52,6 +52,7 @@ import { useOpsSummary } from "@/lib/admin/ops/hooks";
 import { clientsWithoutHr, useHrCoverage } from "@/lib/admin/ops/hr-coverage";
 import { canOpenRoute, isRestrictedRoute, useAccessRole } from "@/lib/admin/role-access";
 import { Can } from "./Can";
+import { KeyboardTabs } from "./KeyboardTabs";
 import { PilotNotice } from "@/components/shared/PilotNotice";
 import { usePilotMenu } from "@/lib/pilot/context";
 import { pilotFilter, pilotFilterGroups } from "@/lib/pilot/menu";
@@ -279,6 +280,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   return (
     <MotionRoot>
       <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} />
+      <KeyboardTabs />
       <InterviewSoonSound />
       {role === "ops" ? <ApprovalWaitingSound /> : null}
       <LiveEventSounds ops={role === "ops"} />
@@ -852,6 +854,7 @@ function pageTitle(pathname: string) {
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   if (/^\/admin\/ops\/approvals\/[^/]+\/?$/.test(pathname)) return "Approval";
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
+  if (/^\/admin\/recruitment\/interviews\/[^/]+\/?$/.test(pathname)) return "Interview";
   if (/^\/admin\/ops\/hr-coverage\/[^/]+\/?$/.test(pathname)) return "Client HR";
   const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
   if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";
@@ -863,7 +866,7 @@ function pageTitle(pathname: string) {
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : pathname === "/admin/more" || pathname === "/admin/add" || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : PHONE_BAR_PAGES.has(pathname) || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
     <PhoneTopbar
       kind={kind}
