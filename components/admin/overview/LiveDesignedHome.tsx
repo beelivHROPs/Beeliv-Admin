@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Calendar, ChevronRight, UserRound } from "@/components/applicant/icons";
+import { ChevronRight } from "@/components/applicant/icons";
 import { listInvitations } from "@/lib/auth/service";
 import type { InvitationListItem } from "@/lib/auth/invitation-management-wire";
 import { useLiveAdminProfile } from "@/lib/admin/ops/identity";
@@ -17,7 +17,7 @@ import { liveApplicantsAdapter } from "@/lib/admin/applicants/live";
 import { liveVacancyAdapter } from "@/lib/admin/vacancies/live";
 import { listAttendance } from "@/lib/admin/workforce/service";
 import type { HrOverview } from "@/lib/admin/types";
-import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetric, type HomeMetricKey, type HomeSummary } from "./live-home-model";
+import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
 
 type State = { status: "loading" | "ready" | "failed" | "wait"; summary: HomeSummary | null; invitations: InvitationListItem[] | null };
@@ -108,7 +108,6 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
     return invalidate;
   }, [invalidate]);
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
-  const metric = (key: HomeMetricKey) => state.summary?.[key];
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
   if (toOps) return null;
   return <div>
@@ -119,24 +118,7 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
     </div>
     {status ? <p role="status" className="mb-4 rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
     <div aria-busy={state.status === "loading"}>
-      <div className="calm-home flex flex-col gap-3.5 pb-10 min-[768px]:hidden">
-        <div className="flex items-center justify-between gap-3 px-1"><p className="text-[14px] text-(--ap-muted)">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</p><Link href="/admin/calendar" aria-label="Open calendar" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-surface) text-(--ap-ink) shadow-[0_4px_12px_rgba(60,30,80,.08)]"><Calendar className="size-[21px]" aria-hidden="true" /></Link></div>
-        <div className={`${PHONE_CARD} p-4`}>
-          <div className="flex items-center gap-2.5"><span className="inline-flex size-[34px] items-center justify-center rounded-[12px] bg-(--ap-tint) text-(--ap-violet)" aria-hidden="true"><UserRound className="size-[19px]" /></span><span className="text-[14px] font-semibold text-(--ap-muted)">Staff placed</span></div>
-          <Link href="/admin/staff/directory" className="block min-h-11"><b className="mt-3 block text-[38px] leading-none font-extrabold text-(--ap-ink) tabular-nums">{homeMetricText(metric("staffPlaced"))}</b><span className="mt-2 block text-[13px] text-(--ap-muted)">{homeMetricNote(metric("staffPlaced"))}</span></Link>
-        </div>
-        <section aria-label="Today" className="grid min-w-0 grid-cols-2 gap-3">
-          <PhoneMetric keyName="documentsAwaitingHr" value={metric("documentsAwaitingHr")} colour="rose" />
-          <PhoneMetric keyName="pendingInvitations" value={metric("pendingInvitations")} colour="lilac" />
-        </section>
-        <section aria-label="Quick numbers" className="grid min-w-0 grid-cols-2 gap-3">
-          <PhoneMetric keyName="activeClients" value={metric("activeClients")} />
-          <PhoneMetric keyName="activeOutlets" value={metric("activeOutlets")} />
-        </section>
-        <PhoneMetric keyName="staffUnplaced" value={metric("staffUnplaced")} />
-        <Needs summary={state.summary} />
-        <RecentInvitations items={state.invitations} loading={state.status === "loading"} />
-      </div>
+      <PhoneHomeLive variant={variant} summary={state.summary} invitations={state.invitations} loading={state.status === "loading"} cards={cards} />
       {variant === "hr" ? <div className="calm-home calm-desktop hidden flex-col gap-6 pb-24 min-[768px]:flex">
         <div className="grid grid-cols-1 gap-6 min-[1241px]:grid-cols-12"><Greeting firstName={firstName} className="min-[1241px]:col-span-7" /><Needs summary={state.summary} className="min-[1241px]:col-span-5" /></div>
         <StatStrip summary={state.summary} />
@@ -190,11 +172,6 @@ function Needs({ summary, className = "" }: { summary: HomeSummary | null; class
     return <li key={key} className={rowLine(i)}><Link href={t.href} className="flex min-h-14 items-center gap-3 min-[768px]:min-h-11"><b className="w-8 shrink-0 text-right text-[20px] font-semibold text-(--ap-ink) tabular-nums">{homeMetricText(summary?.[key])}</b><span className="min-w-0 flex-1 text-[14px] text-(--ap-ink)">{t.label}<span className="block text-[12px] text-(--ap-muted)">{homeMetricNote(summary?.[key])}</span></span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>;
   })}</ul></Flat>;
 }
-function PhoneMetric({ keyName, value, colour }: { keyName: HomeMetricKey; value?: HomeMetric; colour?: "rose" | "lilac" }) {
-  const t = HOME_METRICS.find(m => m.key === keyName)!;
-  const style = colour ? { background: colour === "rose" ? "var(--admin-rose-card)" : "linear-gradient(135deg, #cdbff7, #9886ea)", color: colour === "rose" ? "var(--admin-rose-ink)" : "#251552", boxShadow: colour === "rose" ? "0 12px 24px var(--admin-rose-glow)" : "0 12px 24px rgba(152,134,234,.3)" } : undefined;
-  return <Link href={t.href} className="block min-w-0"><div className={`${PHONE_CARD} flex h-full min-h-[116px] flex-col p-4 ${colour ? "" : "text-(--ap-ink)"}`} style={style}><p className="flex items-center justify-between gap-1 text-[13.5px] font-bold"><span>{t.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" /></p><b className="mt-auto pt-3 text-[36px] leading-none font-extrabold tabular-nums">{homeMetricText(value)}</b><span className="mt-1.5 text-[12px] font-semibold">{homeMetricNote(value)}</span></div></Link>;
-}
 function RecentInvitations({ items, loading, className = "" }: { items: InvitationListItem[] | null; loading: boolean; className?: string }) {
   return <Flat title="Recent invitations" href="/admin/team-access" className={className}>{!items ? <FlatEmpty title={loading ? "Loading invitations" : "Invitations are unavailable"} description={loading ? "Please wait." : "Open Team & Access to check your invitations."} /> : items.length === 0 ? <FlatEmpty title="No invitations yet" description="Invitations you can access will appear here." /> : <ul className="m-0 list-none p-0">{items.map((item, i) => <li key={item.id} className={rowLine(i)}><Link href="/admin/team-access" className="flex min-h-14 items-center gap-3 py-2"><span className="min-w-0 flex-1"><b className="block break-words text-[14px] font-semibold text-(--ap-ink)">{item.displayName}</b><span className="text-[12px] text-(--ap-muted)">{ROLE_LABEL[item.role]}</span></span><span className="text-[12px] text-(--ap-muted)">{item.status.replaceAll("_", " ")}</span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>)}</ul>}</Flat>;
 }
@@ -212,4 +189,51 @@ function Unavailable({ title, className = "" }: { title: string; className?: str
   };
   const [t, d] = copy[title] ?? ["Nothing here yet", "This fills in as records are added."];
   return <Flat title={title} className={className}><FlatEmpty title={t} description={d} /></Flat>;
+}
+
+/* Stage 3 phone Home (lead 2026-12-20): the approved prototype Home (design sheet PA_Home), fed only by the same live data as
+   desktop. Order: scope chip, one "needs you" hero, other needs as rows, two pastel number tiles, then every desktop card
+   (lead: phone carries everything desktop has). Colours come from the theme tokens, so Ops stays deep teal. */
+const TILE = "flex min-h-[104px] flex-col justify-end rounded-[22px] p-3.5 text-(--ap-ink) active:opacity-90";
+function PhoneHomeLive({ variant, summary, invitations, loading, cards }: { variant: "hr" | "ops"; summary: HomeSummary | null; invitations: InvitationListItem[] | null; loading: boolean; cards: LiveCards }) {
+  const needs = NEED_KEYS.flatMap((key) => {
+    const v = summary?.[key];
+    return v?.status === "available" && v.count > 0 ? [{ ...HOME_METRICS.find((m) => m.key === key)!, count: v.count }] : [];
+  });
+  const [first, ...rest] = needs;
+  const clients = summary?.activeClients;
+  const tile = (key: HomeMetricKey, bg: string) => {
+    const t = HOME_METRICS.find((m) => m.key === key)!;
+    return <Link href={t.href} className={TILE} style={{ background: bg }}><b className="text-[30px] leading-none font-bold tabular-nums">{homeMetricText(summary?.[key])}</b><span className="mt-1.5 flex items-center justify-between gap-1 text-[13.5px] font-semibold text-(--ap-ink-2)">{t.label}<ChevronRight className="size-4 shrink-0" aria-hidden="true" /></span></Link>;
+  };
+  return (
+    <div className="calm-home flex flex-col gap-4 pb-10 min-[768px]:hidden">
+      <span className="-mt-1 self-start rounded-full bg-(--admin-tint) px-3 py-1 text-[13px] font-semibold text-(--ap-ink-2)">{clients?.status === "available" ? `Your ${clients.count} ${clients.count === 1 ? "client" : "clients"}` : "Your clients"}</span>
+      <section aria-label="Needs you" className="rounded-[22px] bg-(--admin-primary) p-[18px] text-white">
+        <p className="text-[12px] font-bold tracking-[.06em] uppercase opacity-85">{loading ? "Checking" : needs.length ? `${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you` : "All clear"}</p>
+        <p className="mt-1.5 text-[20px] leading-tight font-bold">{first ? `${first.count} ${first.label.toLowerCase()}` : loading ? "Loading your day" : "Nothing needs you right now"}</p>
+        <p className="mt-1 text-[14px] opacity-85">{first ? homeMetricNote(summary?.[first.key]) : "New work will show here first."}</p>
+        {first ? <Link href={first.href} className="mt-3.5 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-[14px] font-bold text-(--admin-primary)">Open</Link> : null}
+      </section>
+      {rest.map((n) => (
+        <Link key={n.key} href={n.href} className={`${PHONE_CARD} flex min-h-14 items-center gap-3 px-3.5 py-2`}>
+          <span className="min-w-0 flex-1"><b className="block text-[14.5px] font-semibold text-(--ap-ink)">{n.count} {n.label.toLowerCase()}</b><span className="block text-[13px] text-(--ap-muted)">{homeMetricNote(summary?.[n.key])}</span></span>
+          <span className="inline-flex h-8 items-center rounded-full bg-(--admin-tint) px-3 text-[13px] font-bold text-(--admin-primary)">Open</span>
+        </Link>
+      ))}
+      <div className="grid grid-cols-2 gap-3">{tile("staffPlaced", "var(--admin-rose-card, var(--admin-tint))")}{tile("staffUnplaced", "var(--admin-soft)")}</div>
+      <div className="grid grid-cols-2 gap-3">{tile("activeClients", "var(--admin-wash)")}{tile("activeOutlets", "var(--admin-soft-2)")}</div>
+      <div className="ph-cards flex flex-col gap-4">
+      {variant === "hr" ? <Flat title="Interviews today" href="/admin/recruitment/interviews"><FlatEmpty title="No interviews today" description="Interviews you schedule will show here." /></Flat> : null}
+      <AttendancePanel periods={cards.attendance} />
+      <PipelineFlat pipeline={cards.pipeline} />
+      {variant === "hr" ? <DepartmentPanel items={cards.departments} /> : null}
+      {variant === "hr" ? <VacanciesFlat items={cards.vacancies} /> : null}
+      {variant === "hr" ? <TasksPanel tasks={[]} /> : null}
+      <RecentInvitations items={invitations} loading={loading} />
+      {variant === "hr" ? <TalentFlat summary={cards.talent} /> : <Unavailable title="HR workload" />}
+      {variant === "hr" ? <ActivityFlat items={[]} /> : null}
+      </div>
+    </div>
+  );
 }
