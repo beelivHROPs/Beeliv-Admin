@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { InboxScreen } from "@/components/admin/inbox/InboxScreen";
+import { InboxCaseEntry } from "@/components/admin/inbox/PhoneThread";
 
 export const metadata: Metadata = { title: "Case" };
 
-/** Phones open a case full-screen here; wide screens show the same inbox with this case selected. */
+/** Phones: the design sheet's conversation screen (Stage 3). Wide screens: the same inbox with this case selected. */
 export default async function InboxCasePage({ params }: PageProps<"/admin/inbox/[id]">) {
   const { id } = await params;
-  return <InboxScreen caseId={id} />;
+  return <InboxCaseEntry id={id} />;
 }

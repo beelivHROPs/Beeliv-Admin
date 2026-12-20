@@ -756,6 +756,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/notifications", "Notifications"],
   ["/admin/settings", "Settings"],
   ["/admin/search", "Search"],
+  ["/admin/inbox", "Inbox"],
 ];
 function pageTitle(pathname: string) {
   const hit = PAGE_TITLES.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));

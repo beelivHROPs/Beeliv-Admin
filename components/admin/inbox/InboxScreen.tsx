@@ -27,41 +27,41 @@ import { holdSidebarCollapsed } from "@/lib/admin/sidebar";
 import { errorMessage } from "@/lib/shared/error-messages";
 import { SourceCard } from "./SourceCard";
 
-const STATUS: Record<CaseStatus, { label: string; tone: ChipTone }> = {
+export const STATUS: Record<CaseStatus, { label: string; tone: ChipTone }> = {
   new: { label: "New", tone: "plum" },
   open: { label: "Open", tone: "info" },
   waiting: { label: "Waiting on sender", tone: "warn" },
   escalated: { label: "Escalated", tone: "bad" },
   resolved: { label: "Resolved", tone: "ok" },
 };
-const CHIPS: { key: CaseView; label: string }[] = [
+export const CHIPS: { key: CaseView; label: string }[] = [
   { key: "all", label: "All" }, { key: "unread", label: "Unread" }, { key: "late", label: "Late" }, { key: "mine", label: "Mine" }, { key: "unassigned", label: "Unassigned" },
   { key: "new", label: "New" }, { key: "open", label: "Open" }, { key: "waiting", label: "Waiting" }, { key: "escalated", label: "Escalated" }, { key: "resolved", label: "Resolved" },
 ];
-const SOURCE: Record<string, string> = {
+export const SOURCE: Record<string, string> = {
   request: "Staff request", support: "Support", enquiry: "Website", talent: "Talent message", "training-enquiry": "Training enquiry", "staff-support": "Staff support", "client-support": "Client support",
   "workforce-request": "Staff request", "candidate-feedback": "Candidate feedback", "applicant-documents": "Applicant documents", "technical-account": "Technical / account", "cant-attend": "Can't attend",
 };
-const REQUEST_STATUS: { value: WorkforceRequestStatus; label: string }[] = [
+export const REQUEST_STATUS: { value: WorkforceRequestStatus; label: string }[] = [
   { value: "submitted", label: "Submitted" }, { value: "under-review", label: "Under review" }, { value: "in-recruitment", label: "In recruitment" },
   { value: "candidates-submitted", label: "Candidates submitted" }, { value: "closed", label: "Closed" },
 ];
 const ZONE = "Africa/Lagos";
-const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date(iso));
-const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE }).format(new Date(iso)).toUpperCase();
-function dayLabel(iso: string) {
+export const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date(iso));
+export const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE }).format(new Date(iso)).toUpperCase();
+export function dayLabel(iso: string) {
   const d = day(iso), now = Date.now();
   if (d === day(new Date(now).toISOString())) return "Today";
   if (d === day(new Date(now - 86_400_000).toISOString())) return "Yesterday";
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: ZONE }).format(new Date(iso));
 }
 const stamp = (iso: string) => (iso ? (dayLabel(iso) === "Today" ? clock(iso) : dayLabel(iso)) : "");
-const full = (iso: string) => (iso ? `${dayLabel(iso)}, ${clock(iso)}` : "Not yet");
-const waited = (iso: string) => {
+export const full = (iso: string) => (iso ? `${dayLabel(iso)}, ${clock(iso)}` : "Not yet");
+export const waited = (iso: string) => {
   const h = Math.floor((Date.now() - Date.parse(iso)) / 3_600_000);
   return h >= 48 ? `${Math.floor(h / 24)} days` : `${Math.max(1, h)} h`;
 };
-const title = (c: CaseRow) => c.clientName || c.senderName;
+export const title = (c: CaseRow) => c.clientName || c.senderName;
 
 type Load<T> = { data: T | null; error: "" | "restricted" | "notfound" | "failed" };
 const reasonOf = (e: unknown): Load<never>["error"] => (e instanceof RestrictedError ? "restricted" : e instanceof NotFoundError ? "notfound" : "failed");
@@ -79,7 +79,7 @@ function usePoll(run: () => void, ms: number) {
   }, [run, ms]);
 }
 
-function useList(view: CaseView, search: string) {
+export function useList(view: CaseView, search: string) {
   const [state, setState] = useState<Load<CaseList>>({ data: null, error: "" });
   const [pages, setPages] = useState(1);
   const turn = useRef(0);
@@ -110,7 +110,7 @@ function useList(view: CaseView, search: string) {
   return { ...state, retry: load, more: () => setPages((p) => p + 1) };
 }
 
-function useCase(id: string | null) {
+export function useCase(id: string | null) {
   const [state, setState] = useState<Load<CaseFull> & { id: string | null }>({ id: null, data: null, error: "" });
   const turn = useRef(0);
   const load = useCallback(async () => {
