@@ -26,6 +26,8 @@ import { playAdminSound } from "@/lib/admin/sound";
 import type { ApprovalDecision, ApprovalDetail } from "@/lib/admin/ops/types";
 import { timeAgo } from "@/lib/client/format";
 import { APPROVALS_HREF, applicantRecordHref, DECISION_PAST, formatIsoDate, offerRecordHref, waitingText } from "./meta";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneApproval } from "./PhoneApprovals";
 import { ActivityList, ApprovalStatusChip, DocChip, Facts, KindChip, Notice, OpsOnly, Restricted, Section } from "./parts";
 
 type Asking = "send-back" | "reject" | null;
@@ -45,6 +47,7 @@ function Inner({ id }: { id: string }) {
   const [asking, setAsking] = useState<Asking>(null);
   const [busy, setBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const phone = useIsPhone();
 
   if (live.status === "error") {
     return (
@@ -122,6 +125,29 @@ function Inner({ id }: { id: string }) {
     ...(a.allowedDecisions.includes("send-back") ? [{ label: "Send back with note", onSelect: () => { setSheetError(null); setAsking("send-back"); } }] : []),
     ...(a.allowedDecisions.includes("reject") ? [{ label: "Reject", tone: "danger" as const, onSelect: () => { setSheetError(null); setAsking("reject"); } }] : []),
   ];
+
+  const reasonSheet = asking ? (
+        <ReasonSheet
+          title={asking === "send-back" ? `Send back the ${a.kind} for ${a.applicant.name}?` : `Reject the ${a.kind} for ${a.applicant.name}?`}
+          description={asking === "send-back" ? "HR sees your note and can fix the request and submit it again." : "The request is closed. The applicant record and history are kept."}
+          label={asking === "send-back" ? "Note for HR" : "Reason for rejecting"}
+          confirmLabel={asking === "send-back" ? "Send back" : "Reject"}
+          danger={asking === "reject"}
+          busy={busy}
+          error={sheetError}
+          onCancel={() => setAsking(null)}
+          onSubmit={(note) => void decide(asking, note)}
+        />
+      ) : null;
+  const notice = msg ? (
+        <Notice tone={msg.kind} action={<button type="button" onClick={() => setMsg(null)} className="ap-btn ap-btn-s ap-btn-sm">Dismiss</button>}>
+          {msg.text}
+        </Notice>
+      ) : null;
+  if (phone) return <>
+    <PhoneApproval a={a} busy={busy} notice={notice} onApprove={() => void approve()} onAsk={(d) => { setSheetError(null); setAsking(d); }} />
+    {reasonSheet}
+  </>;
 
   return (
     <div>

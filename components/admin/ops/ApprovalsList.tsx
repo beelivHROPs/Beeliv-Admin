@@ -27,6 +27,8 @@ import type { ApprovalQuery, ApprovalRow, ApprovalTab } from "@/lib/admin/ops/ty
 import { timeAgo } from "@/lib/client/format";
 import { approvalHref, isKind, isTab, TAB_LABEL, TAB_ORDER, waitingText } from "./meta";
 import { ApprovalStatusChip, KindChip, OpsOnly, Restricted } from "./parts";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneApprovals } from "./PhoneApprovals";
 
 const withAny = (label: string, opts: { value: string; label: string }[]) => [{ value: ANY, label }, ...opts];
 const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_24px]";
@@ -34,9 +36,15 @@ const COLS = "grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_24px]";
 export function ApprovalsList() {
   return (
     <OpsOnly what="Approvals" fallback={<Skeleton />}>
-      <div className="ops-calm"><ApprovalsListInner /></div>
+      <div className="ops-calm"><ApprovalsPick /></div>
     </OpsOnly>
   );
+}
+
+function ApprovalsPick() {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneApprovals /> : <ApprovalsListInner />;
 }
 
 function ApprovalsListInner() {
