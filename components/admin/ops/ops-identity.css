@@ -46,7 +46,7 @@ html.admin-role-ops .applicant-shell .ap-input:focus {
 html.admin-role-ops[data-admin-theme="dark"] body {
   background: #071618;
 }
-html.admin-role-ops[data-admin-theme="dark"] .applicant-shell {
+html.admin-role-ops[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --admin-fill: #14707c;
   --admin-fill-hover: #1a8a96;
   --admin-d-c1: #8de3d6;
@@ -102,7 +102,7 @@ html.admin-role-ops[data-admin-theme="dark"] .ops-calm {
 html.admin-role-ops.admin-app .applicant-shell .ap-nav-pill {
   background: linear-gradient(90deg, rgba(20, 112, 124, 0.78), rgba(15, 85, 96, 0.5));
 }
-html.admin-role-ops.admin-app[data-admin-theme="dark"] .applicant-shell {
+html.admin-role-ops.admin-app[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --bnav-pill-bg: linear-gradient(160deg, #1a8a96, #105f6a);
   --bnav-center-bg: linear-gradient(160deg, #1a8a96, #105f6a);
   --bnav-border: rgba(141, 227, 214, 0.28);
@@ -162,7 +162,7 @@ html.admin-role-ops .admin-role-hr {
   --admin-rose-ink: #0b2e35;
   --admin-rose-glow: rgba(109, 79, 163, 0.3);
 }
-html.admin-role-ops[data-admin-theme="dark"] .applicant-shell {
+html.admin-role-ops[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --admin-wash: #12292d;
   --admin-track: #1a3236;
 }

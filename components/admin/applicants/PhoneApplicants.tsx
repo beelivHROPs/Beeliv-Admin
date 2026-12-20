@@ -22,7 +22,7 @@ import { useUrlParams } from "./url";
 const STEP = 30;
 const STAGE_CHIP = ["New", "Review", "Interview", "Documents", "Verification", "Approval", "Onboarding", "Placed"];
 
-function chipOf(r: ApplicantRow): { tone: string; text: string } {
+export function chipOf(r: Pick<ApplicantRow, "stage" | "status" | "shortlisted">): { tone: string; text: string } {
   if (r.status === "hold") return { tone: "wn", text: "On hold" };
   if (r.status === "rejected") return { tone: "ro", text: "Declined" };
   if (r.status === "talent-pool") return { tone: "mu", text: "Talent pool" };

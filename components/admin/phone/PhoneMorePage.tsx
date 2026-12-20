@@ -15,7 +15,7 @@ import "./pa.css";
 type RowIcon = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 export type MoreRow = { href: string; label: string; icon?: RowIcon; count?: number };
 export type MoreGroup = { heading: string; rows: MoreRow[] };
-export type MoreData = { name: string; role: string; avatar: ReactNode; groups: MoreGroup[]; onSignOut: () => void; extraSetup?: ReactNode; footer?: ReactNode };
+export type MoreData = { name: string; role: string; avatar: ReactNode; groups: MoreGroup[]; onSignOut: () => void; extraSetup?: ReactNode; footer?: ReactNode; canOpen?: (href: string) => boolean };
 
 /** The shell fills this; app/admin/(business)/more renders it. */
 export const PhoneMoreContext = createContext<MoreData | null>(null);

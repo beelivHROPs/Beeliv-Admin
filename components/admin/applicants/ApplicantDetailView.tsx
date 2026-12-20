@@ -34,6 +34,8 @@ import { ActivityPanel, ApplicationPanel, DocumentsPanel, InterviewsPanel, Notes
 import { InitialsAvatar, StageChip, StagePill } from "./parts";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "./ActionsMenu";
+import { PhoneApplicant } from "./PhoneApplicant";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { ProgressRail } from "./Rail";
 import { useUrlParams } from "./url";
 import { explainCaught } from "@/lib/shared/error-messages";
@@ -78,6 +80,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
   const [scheduling, setScheduling] = useState(false);
   const writes = useApplicantWrites();
   const tabId = useId();
+  const phone = useIsPhone();
 
   if (live.status === "error" || live.status === "restricted") {
     return (
@@ -160,27 +163,93 @@ export function ApplicantDetailView({ id }: { id: string }) {
     live.setData(await writes.addNote(id, body));
   }
 
-  const panel = {
-    overview: <OverviewPanel a={a} />,
-    application: (
+  const panel_application = (
       <div className="flex flex-col gap-4">
         <ApplicationPanel a={a} />
         <ScreeningPanel a={a} />
       </div>
-    ),
-    documents: <DocumentsPanel a={a} />,
-    interviews: (
+    );
+  const panel_interviews = (
       <div className="flex flex-col gap-4">
         <InterviewsPanel a={a} kind="interview" />
         <InterviewsPanel a={a} kind="assessment" />
         <LiveClientReview applicationId={a.id} clientName={a.client || "the client"} />
       </div>
-    ),
+    );
+  const panel = {
+    overview: <OverviewPanel a={a} />,
+    application: panel_application,
+    documents: <DocumentsPanel a={a} />,
+    interviews: panel_interviews,
     notes: <NotesPanel a={a} onAdd={addNote} />,
     history: <ActivityPanel a={a} />,
   }[tab];
 
   const setTab = (k: TabKey) => url.set({ tab: k === "overview" ? undefined : k });
+
+  const dialogs = (
+    <>
+      {scheduling ? (
+        <InterviewDialogs
+          intent={{ kind: "schedule", row: scheduleRowOf(a) }}
+          interviewers={[]}
+          schedulable={[]}
+          onClose={() => setScheduling(false)}
+          onSaved={() => {
+            setScheduling(false);
+            playAdminSound("saved");
+            live.retry();
+          }}
+          onFailed={(text) => {
+            setScheduling(false);
+            setError(text);
+          }}
+        />
+      ) : null}
+
+      {sheet && sheetFor(sheet, a) ? (
+        <NoteSheet
+          config={sheetFor(sheet, a) as NoteSheetConfig}
+          busy={busy}
+          error={error}
+          onCancel={() => setSheet(null)}
+          onSubmit={async (note) => {
+            if (await run(sheet, note)) {
+              setSheet(null);
+              // After a Reject, offer to keep the person for future roles (explicitly asked, never automatic).
+              if (sheet === "reject" && !a.capabilities.canApproveSelection) {
+                const keep = await confirmAction({
+                  tone: "neutral",
+                  title: "Add to Talent Pool?",
+                  description: "This applicant was not selected. You can keep them for future roles. Their record and history stay either way.",
+                  confirmLabel: "Add to Talent Pool",
+                  cancelLabel: "Not now",
+                });
+                if (keep) await run("talent-pool");
+              }
+            }
+          }}
+        />
+      ) : null}
+    </>
+  );
+
+  if (phone) {
+    return (
+      <>
+        <PhoneApplicant
+          a={a}
+          busy={busy}
+          error={sheet ? null : error}
+          primary={primaryOf(a, onAction, () => { setError(null); setScheduling(true); })}
+          onAction={(x) => void onAction(x)}
+          initialTab={rawTab}
+          panels={{ application: panel_application, documents: <DocumentsPanel a={a} />, interviews: panel_interviews, notes: <><NotesPanel a={a} onAdd={addNote} /><ActivityPanel a={a} /></> }}
+        />
+        {dialogs}
+      </>
+    );
+  }
 
   return (
     <div>
@@ -224,48 +293,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
       </div>
       </PhoneMore>
 
-      {scheduling ? (
-        <InterviewDialogs
-          intent={{ kind: "schedule", row: scheduleRowOf(a) }}
-          interviewers={[]}
-          schedulable={[]}
-          onClose={() => setScheduling(false)}
-          onSaved={() => {
-            setScheduling(false);
-            playAdminSound("saved");
-            live.retry();
-          }}
-          onFailed={(text) => {
-            setScheduling(false);
-            setError(text);
-          }}
-        />
-      ) : null}
-
-      {sheet && sheetFor(sheet, a) ? (
-        <NoteSheet
-          config={sheetFor(sheet, a) as NoteSheetConfig}
-          busy={busy}
-          error={error}
-          onCancel={() => setSheet(null)}
-          onSubmit={async (note) => {
-            if (await run(sheet, note)) {
-              setSheet(null);
-              // After a Reject, offer to keep the person for future roles (explicitly asked, never automatic).
-              if (sheet === "reject" && !a.capabilities.canApproveSelection) {
-                const keep = await confirmAction({
-                  tone: "neutral",
-                  title: "Add to Talent Pool?",
-                  description: "This applicant was not selected. You can keep them for future roles. Their record and history stay either way.",
-                  confirmLabel: "Add to Talent Pool",
-                  cancelLabel: "Not now",
-                });
-                if (keep) await run("talent-pool");
-              }
-            }
-          }}
-        />
-      ) : null}
+      {dialogs}
     </div>
   );
 }

@@ -108,7 +108,7 @@ export function PhoneNav({ items, onAdd }: { items: { key: string; label: string
     <nav aria-label="Admin navigation" className="pa-dk-nav fixed inset-x-3 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-40 grid h-[70px] grid-cols-5 items-center rounded-[35px] bg-white/[.94] px-1.5 shadow-[0_1px_2px_rgba(28,18,40,.06),0_18px_34px_-16px_rgba(28,18,40,.35)] backdrop-blur-[14px] min-[768px]:hidden" style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}>
       {cell(a)}
       {cell(b)}
-      <button type="button" onClick={onAdd} aria-haspopup="dialog" aria-label="Add" className="relative flex flex-col items-center gap-1 text-[11.5px] font-semibold text-[#625a64]">
+      <button type="button" onClick={onAdd} aria-label="Add" className="relative flex flex-col items-center gap-1 text-[11.5px] font-semibold text-[#625a64]">
         <span className="pa-dk-add absolute -top-[34px] left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full text-white" style={{ background: "var(--admin-primary)", boxShadow: "0 0 0 5px rgba(255,255,255,.9), 0 12px 24px -8px var(--admin-deep)" }}>{PhoneIcons.plus}</span>
         <span className="h-[22px]" aria-hidden="true" />
         Add
