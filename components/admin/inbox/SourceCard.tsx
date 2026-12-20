@@ -8,9 +8,9 @@ import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toast";
 import type { CaseSource } from "@/lib/admin/inbox/cases";
 
-const NEEDS: Record<string, string> = { recruitment: "Recruitment", training: "Training", audit: "Audit", systems: "Systems", unsure: "Not sure yet" };
-const PROGRESS: Record<string, string> = { submitted: "Submitted", "under-review": "Under review", "in-recruitment": "In recruitment", "candidates-submitted": "Candidates submitted", closed: "Closed" };
-const date = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)) : iso);
+export const NEEDS: Record<string, string> = { recruitment: "Recruitment", training: "Training", audit: "Audit", systems: "Systems", unsure: "Not sure yet" };
+export const PROGRESS: Record<string, string> = { submitted: "Submitted", "under-review": "Under review", "in-recruitment": "In recruitment", "candidates-submitted": "Candidates submitted", closed: "Closed" };
+export const sourceDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)) : iso);
 
 /** The website sends "Capital / city, Local government, State". Anything else is shown whole rather than guessed at. */
 export function splitLocation(v: string): { state: string; city: string; lga: string } | null {
@@ -76,11 +76,11 @@ export function SourceCard({ s, footer }: { s: CaseSource; footer: ReactNode }) 
           <Group title="Contact" items={[["Name", s.name], ["Job title", s.jobTitle], ["Phone", s.phone ? <Contact key="p" href={`tel:${s.phone}`} value={s.phone} /> : ""], ["Email", s.email ? <Contact key="e" href={`mailto:${s.email}`} value={s.email} /> : ""], ["Best time to call", s.bestTime]]} />
           <Group title="Business" items={[["Business name", s.business], ["Outlet", s.outlet], ...(s.location ? place(s.location) : [])]} />
           <Group title="What they need" items={[["Services", s.needs.map((n) => NEEDS[n] ?? n).join(", ")]]} />
-          {s.recruitment ? <Group title="Recruitment" items={[["Roles", s.recruitment.roles], ["Number needed", s.recruitment.headcount], ["Start date", date(s.recruitment.startDate)], ...(otherPlace ? place(otherPlace) : [])]} /> : null}
+          {s.recruitment ? <Group title="Recruitment" items={[["Roles", s.recruitment.roles], ["Number needed", s.recruitment.headcount], ["Start date", sourceDate(s.recruitment.startDate)], ...(otherPlace ? place(otherPlace) : [])]} /> : null}
           {s.training ? <Group title="Training" items={[["Topics", s.training.topics], ["Team size", s.training.teamSize]]} /> : null}
         </>
       ) : (
-        <Group title="Staff request" items={[["Role", s.role], ["Number needed", s.headcount], ["Department", s.department], ["Needed from", date(s.startDate)], ["Reason", s.reason], ["Progress", PROGRESS[s.progress] ?? s.progress]]} />
+        <Group title="Staff request" items={[["Role", s.role], ["Number needed", s.headcount], ["Department", s.department], ["Needed from", sourceDate(s.startDate)], ["Reason", s.reason], ["Progress", PROGRESS[s.progress] ?? s.progress]]} />
       )}
       {s.message ? (
         <section className="border-t border-(--ap-line-2) px-5 py-4">

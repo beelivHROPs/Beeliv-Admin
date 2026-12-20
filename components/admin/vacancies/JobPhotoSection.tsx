@@ -16,6 +16,8 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { JobCard } from "@/components/applicant/jobs/JobCard";
+import { TalentJobCard } from "./TalentJobCard";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import type { ApplicantJob } from "@/lib/applicant/jobs";
 import { FieldError, invalidAttrs } from "@/components/applicant/form-feedback";
 import { Check, ImageIcon, Upload } from "@/components/applicant/icons";
@@ -310,6 +312,17 @@ function previewJob(s: FormState, config: VacancyConfig, existing: VacancyDetail
 
 function LiveCardPreview({ s, config, existing, loading }: { s: FormState; config: VacancyConfig; existing: VacancyDetail | null; loading: boolean }) {
   const job = previewJob(s, config, existing);
+  const phone = useIsPhone() === true;
+  if (phone) {
+    // Phones: the Talent app's current Find jobs card (design sheet PT_Jobs), short caption, no divider.
+    return (
+      <div className="mt-2 flex flex-col gap-2.5">
+        <p className="pa-cap m-0">How applicants see it</p>
+        <p className="m-0 text-[13px] leading-snug text-[#625a64] [html[data-admin-theme=dark]_&]:text-(--ap-muted)">Updates as you type. Pay shows only if the salary is public.</p>
+        {loading ? <div role="status" aria-label="Updating the preview" className="ap-shimmer h-[170px] rounded-[20px]" /> : <div inert aria-hidden="true"><TalentJobCard job={job} /></div>}
+      </div>
+    );
+  }
   return (
     <div className="mt-6 border-t border-(--ap-line) pt-5">
       <h3 className="text-[15px] font-bold">How applicants will see this card</h3>

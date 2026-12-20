@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VacancyForm } from "@/components/admin/vacancies/VacancyForm";
 
-export const metadata: Metadata = { title: "Edit vacancy" };
+export const metadata: Metadata = { title: "Edit job" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -13,26 +13,40 @@
  *   .pf-bar          class for the form's button row: becomes the sticky bottom bar on phones.
  */
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft } from "@/components/applicant/icons";
 import { SelectMenu, type SelectOption } from "@/components/applicant/SelectMenu";
+import "@/components/admin/phone/pa.css";
 
 const OPEN_EVENT = "pf-open";
 
 /** Wrapper for the whole editor on phones: marks the form so the phone rules apply and keeps the last field above the bar. */
-export function PhoneFormHead({ backHref, backLabel, title }: { backHref: string; backLabel: string; title: string }) {
+export function PhoneFormHead(_props: { backHref: string; backLabel: string; title: string }) {
+  // Stage 3: the phone top bar (components/admin/phone/Frame.tsx) carries the ONE back button and the title, so the
+  // form draws no second header (lead 2026-12-20: "two back buttons"). Kept as a component so callers stay unchanged.
+  void _props;
+  return null;
+}
+
+/** Inside a phone step (<PhoneStep>), a FoldSection is a plain titled block, not a second fold. */
+const InStep = createContext<string | null>(null);
+
+/**
+ * Design sheet steps (PA_JobNew): on phones a group of sections becomes ONE numbered step row that opens to show its
+ * fields; on desktop the sections render as before. n = the number shown (and the phone order, so steps can be listed
+ * in the sheet's order without moving the desktop sections).
+ */
+export function PhoneStep({ phone, n, title, summary, children }: { phone: boolean; n: number; title: string; summary?: string; children: ReactNode }) {
+  if (!phone) return <>{children}</>;
   return (
-    <div className="mb-4 flex items-center gap-3 min-[768px]:hidden" data-pform="">
-      <span data-admin-nonav="" hidden />
-      <Link href={backHref} aria-label={`Back to ${backLabel}`} className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-(--ap-surface) text-(--ap-ink) shadow-[0_4px_12px_rgba(60,30,80,0.12)] active:scale-95">
-        <ChevronLeft className="size-[18px]" aria-hidden="true" />
-      </Link>
-      <h1 className="min-w-0 flex-1 text-[22px] leading-tight font-extrabold break-words text-(--ap-ink)">{title}</h1>
-    </div>
+    <FoldSection title={title} summary={summary} num={n} className="pf-step" style={{ order: n }}>
+      <InStep.Provider value={title}>{children}</InStep.Provider>
+    </FoldSection>
   );
 }
 
-export function FoldSection({ title, summary, right, children, className = "", startClosed, forceOpen, noNumber }: { title: string; summary?: string; right?: ReactNode; children: ReactNode; className?: string; startClosed?: boolean; forceOpen?: boolean; noNumber?: boolean }) {
+export function FoldSection({ title, summary, right, children, className = "", startClosed, forceOpen, noNumber, num, style }: { title: string; summary?: string; right?: ReactNode; children: ReactNode; className?: string; startClosed?: boolean; forceOpen?: boolean; noNumber?: boolean; num?: number; style?: React.CSSProperties }) {
+  const inStep = useContext(InStep);
   const defaultOpen = false;
   const id = useId();
   const [userOpen, setOpen] = useState(!!defaultOpen);
@@ -67,8 +81,19 @@ export function FoldSection({ title, summary, right, children, className = "", s
     if (next) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { form: el.current?.closest("[data-pform-body]") ?? null, id } }));
   }
 
+  if (inStep !== null) {
+    return (
+      <div className="pf-part flex min-w-0 flex-col gap-4">
+        {/* The step row already names it when the block has the same title (Basics in Basics). */}
+        {title !== inStep || right ? <p className="pa-cap m-0 flex items-center justify-between gap-2">{title !== inStep ? title : null}{right}</p> : null}
+        {children}
+      </div>
+    );
+  }
+
   return (
     <section
+      style={style}
       ref={(node) => {
         el.current = node;
         // The first section of a form starts open.
@@ -87,7 +112,7 @@ export function FoldSection({ title, summary, right, children, className = "", s
         {right}
       </div>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={toggle} className="pf-sechead flex w-full items-center gap-3 text-left min-[768px]:hidden">
-        {noNumber ? null : <span className="pf-num" aria-hidden="true" />}
+        {noNumber ? null : <span className="pf-num" data-n={num} aria-hidden="true">{num}</span>}
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] leading-tight font-extrabold break-words text-(--ap-ink)">{title}</span>
           {summary ? <span className="mt-0.5 line-clamp-1 text-[14px] leading-snug break-words text-(--ap-muted)">{summary}</span> : null}

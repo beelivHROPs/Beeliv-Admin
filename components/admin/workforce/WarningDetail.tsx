@@ -18,7 +18,7 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { fullDay } from "@/lib/client/format";
 import { useWarning, withdrawWarning } from "@/lib/admin/workforce/hooks";
 import { AckChip, CARD, DT, Field, H2, HistoryList, NoteSheet, StaffCell, staffHref, WARNINGS_HREF, WarningStatusChip, WarningStatusPill, stamp } from "./parts";
-import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
+import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { DetailSkeleton, EmptyCard } from "./states";
 
 export function WarningDetail({ id }: { id: string }) {
@@ -70,7 +70,7 @@ export function WarningDetail({ id }: { id: string }) {
       <PhoneDetailHead
         backHref={WARNINGS_HREF}
         backLabel="Warnings"
-        visual={{ kind: "initials", text: initialsOf(w.staff.name) }}
+        visual={{ kind: "person", name: w.staff.name, photoUrl: w.staff.photoUrl, personId: w.staff.id }}
         title={w.staff.name}
         status={<WarningStatusPill status={w.status} />}
         line={`${w.type} · ${w.outlet}, ${w.client}`}

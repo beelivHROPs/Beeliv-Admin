@@ -245,7 +245,7 @@ html[data-admin-theme="dark"] [data-slot="dialog-content"] [data-slot="dialog-cl
 html[data-admin-theme="dark"] body {
   background: #130c10;
 }
-html[data-admin-theme="dark"] .applicant-shell {
+html[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --admin-fill: #8b2252;
   --admin-fill-hover: #a4306a;
   --admin-d-champagne: #c1ac75;
@@ -1050,12 +1050,12 @@ body:has(main [data-admin-detail]) .ap-bnav {
 
 /* Phone detail pages: flat cards, no box inside a box (spec: white card, soft shadow, no border). */
 @media (max-width: 767px) {
-  body:has(.pd-cover) main .ap-card {
+  body:has(.pd-head) main .ap-card {
     border: 0;
     border-radius: 24px;
     box-shadow: 0 8px 24px rgba(60, 30, 80, 0.07);
   }
-  body:has(.pd-cover) main .ap-card .ap-card {
+  body:has(.pd-head) main .ap-card .ap-card {
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -1967,3 +1967,224 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
 .dk-steps-list[data-many] .dk-step { position: relative; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 12.5px; line-height: 1.3; }
 .dk-steps-list[data-many] .dk-step:not(:last-child)::after { position: absolute; top: 13px; left: calc(50% + 20px); right: calc(-50% + 20px); min-width: 0; }
 .dk-steps-list[data-many] .dk-step-l { white-space: normal; overflow: visible; padding-inline: 4px; }
+
+/* Stage 3 phone (lead 2026-12-20): the approved phone design sheet is the only phone look.
+   Page #f8f7fa, Karla body, Lora titles. Light mode only; desktop untouched. */
+@media (max-width: 767px) {
+  html:not([data-admin-theme="dark"]) .applicant-shell.admin-theme {
+    --ap-bg: #f8f7fa;
+    background: #f8f7fa;
+  }
+  .applicant-shell.admin-theme #applicant-view {
+    font-family: var(--font-phone-sans), system-ui, sans-serif;
+    padding-top: 6px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  /* The sheet's one silhouette (PA_* .av) instead of the per-name colours. */
+  .applicant-shell.admin-theme [data-av] {
+    background: linear-gradient(160deg, #e6d6de, #b996a8) !important;
+  }
+  /* Lora only where the sheet uses it (home name, tab title, .ph-serif); every other heading is Karla. */
+  .applicant-shell.admin-theme #applicant-view .ph-serif {
+    font-family: var(--font-phone-serif), Georgia, serif;
+  }
+  /* One font on Admin phones: the old Inter / Noto / Newsreader stacks all point at Karla, so pop-ups and
+     panels drawn outside the page (portals into <body>) change too. Desktop is untouched. */
+  body:has(.applicant-shell.admin-theme) {
+    --font-sans: var(--font-phone-sans);
+    --font-heading: var(--font-phone-sans);
+    --font-serif-d: var(--font-phone-sans);
+    --font-newsreader: var(--font-phone-sans);
+    font-family: var(--font-phone-sans), system-ui, sans-serif;
+  }
+}
+
+/* Open Inbox conversation on phones: the chat fills the screen and only the message list scrolls.
+   The page itself never scrolls, so there is no empty space to drag up into below the reply box. */
+@media (max-width: 719px) {
+  html:has(main[data-phone-chat]),
+  body:has(main[data-phone-chat]) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
+/* ======================================================================
+ * STAGE 3 SHEET LAYER (phones <= 767px, Admin only; lead 2026-12-20: "no old buttons, colours or fonts anywhere").
+ * The design sheet (components/admin/phone/pa.css) replaces the old mid-ground phone look on EVERY Admin screen,
+ * including pages not rebuilt yet and every pop-up / confirmation. Last in the file so it wins over the old layer.
+ *   primary ...... solid plum (no gradient), white text, full pill, 16/700
+ *   secondary .... white, 1px #d9d2dc border, ink text, full pill, 15/700
+ *   choice chips . white pill; chosen = solid plum (sheet .pa-pill)
+ *   fields ....... white, 1px #e6e0ea border, radius 12, 16px (sheet .pa-fld)
+ *   pop-ups ...... white sheet, top radius 24, Karla title 18/700, sheet buttons
+ * ====================================================================== */
+@media (max-width: 767px) {
+  html.admin-app :is(.ap-btn-p, .pd-cta, .ad-grad, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type, .ap-pick[aria-pressed="true"], .pf-pill[data-on]) {
+    background: var(--admin-primary) !important;
+    background-image: none !important;
+    border-color: var(--admin-primary) !important;
+    color: #fff !important;
+  }
+  html.admin-app :is(.ap-btn-p, .pd-cta, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type) {
+    border-radius: 999px !important;
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 10px 22px -12px var(--admin-deep) !important;
+  }
+  html.admin-app :is(.pd-cta, .pf-bar > .ap-btn-p, .pf-bar > button:last-child, .pf-bar > button:only-of-type) { height: 48px !important; }
+  html.admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd-act, .pf-bar > :not(.ap-btn-p, button:last-child, button:only-of-type)) {
+    background: #fff !important;
+    background-image: none !important;
+    border: 1px solid #d9d2dc !important;
+    color: #1f1a20 !important;
+    border-radius: 999px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+  html.admin-app .ap-btn-q { color: var(--admin-primary) !important; background: transparent !important; }
+  html.admin-app :is(.ap-pick:not([aria-pressed="true"]), .pf-pill:not([data-on])) {
+    background: #fff !important;
+    background-image: none !important;
+    border: 1px solid #d9d2dc !important;
+    color: #4a434c !important;
+  }
+  html.admin-app :is(.ap-pick, .pf-pill) { border-radius: 999px !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: none !important; }
+  html.admin-app :is(input.ap-input, textarea.ap-input, button.ap-input, select.ap-input) {
+    background: #fff !important;
+    border: 1px solid #e6e0ea !important;
+    border-radius: 12px !important;
+    font-size: 16px !important;
+    color: #1f1a20 !important;
+    box-shadow: none !important;
+  }
+  html.admin-app :is(input.ap-input, textarea.ap-input, button.ap-input, select.ap-input):focus-visible { border-color: var(--admin-primary) !important; outline: 2px solid color-mix(in srgb, var(--admin-primary) 25%, transparent) !important; }
+  /* Pop-ups and confirmations: the sheet's bottom sheet look. */
+  html.admin-app [role="dialog"]:not(.pa-sheet) {
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+  }
+  html.admin-app [role="dialog"]:not(.pa-sheet) :is(h2, h3):first-of-type {
+    font-family: var(--font-phone-sans), system-ui, sans-serif !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+  }
+  html.admin-app [role="dialog"] div:has(> button.ap-btn-p):has(> button.ap-btn-s) > button.ap-btn-s {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--admin-primary) !important;
+  }
+  /* A form's only action is its main action (e.g. "Save changes" on a published job): solid plum. */
+  html.admin-app .pf-bar > button.ap-btn:only-of-type,
+  html.admin-app .pf-bar > button.ap-btn.ap-btn-p {
+    background: var(--admin-primary) !important;
+    border: 0 !important;
+    color: #fff !important;
+    box-shadow: 0 10px 22px -12px var(--admin-deep) !important;
+  }
+  /* ONE button size (lead 2026-12-20: "a moderate size for all buttons, they shouldn't vary"): every text button is
+     48px tall, 15px bold, full pill. Filter chips (36px) and round icon buttons (40px) are not action buttons. */
+  html.admin-app :is(.ap-btn, .pd-cta, .pd-act, .ad-grad, .pf-bar > *, .pa-pbtn, .pa-gbtn) {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    border-radius: 999px !important;
+    line-height: 1.1 !important;
+  }
+  /* Anything still asking for the old serif / heading fonts. */
+  html.admin-app :is(.ap-serif, .ps-serif, .dk-title, .ad-inv-title, .ad-inv-h2) { font-family: var(--font-phone-sans), system-ui, sans-serif !important; }
+}
+html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd-act, .ap-pick:not([aria-pressed="true"]), .pf-pill:not([data-on]), input.ap-input, textarea.ap-input, button.ap-input, select.ap-input) {
+  @media (max-width: 767px) {
+    background: var(--ap-surface) !important;
+    border-color: var(--ap-line) !important;
+    color: var(--ap-ink) !important;
+  }
+}
+
+/* Stage 3 forms on phones (design sheet PA_JobNew / PA_TemplateEdit / PA_OfferNew): numbered step rows on the page,
+   no cards. The open step shows a solid plum number and its fields; closed steps show an outline number, a one-line
+   summary and a right chevron. Applies to every Admin form built with components/admin/PhoneForm.tsx. */
+@media (max-width: 767px) {
+  html.admin-app main [data-pform-body] form { gap: 0 !important; }
+  html.admin-app main [data-pf-sec] {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-top: 1px solid #ece8ef !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  html.admin-app main [data-pform-body] form > [data-pf-sec]:first-child,
+  html.admin-app main [data-pform-body] form > [data-pf-sec][style*="order: 1"] { border-top: 0 !important; }
+  html.admin-app main .pf-sechead { min-height: 64px !important; padding: 12px 0 !important; gap: 12px !important; }
+  html.admin-app main .pf-sechead > span.min-w-0 > span:first-child { font-size: 15px !important; font-weight: 700 !important; color: #1f1a20 !important; }
+  html.admin-app main .pf-sechead > span.min-w-0 > span + span { font-size: 13px !important; color: #625a64 !important; }
+  html.admin-app main .pf-num {
+    width: 28px !important; height: 28px !important; min-width: 28px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: 1.5px solid #d9d2dc !important;
+    color: #4a434c !important;
+    font-size: 13px !important; font-weight: 700 !important;
+    display: inline-flex !important; align-items: center; justify-content: center;
+  }
+  html.admin-app main .pf-num[data-n]::before { content: none !important; }
+  html.admin-app main .pf-sechead[aria-expanded="true"] .pf-num { background: var(--admin-primary) !important; border-color: var(--admin-primary) !important; color: #fff !important; }
+  html.admin-app main .pf-sechead > svg:last-child { transform: rotate(-90deg) !important; color: #625a64 !important; }
+  html.admin-app main .pf-sechead[aria-expanded="true"] > svg:last-child { display: none !important; }
+  html.admin-app main [data-pf-sec] > div[id] { padding: 0 0 20px !important; }
+  html.admin-app main [data-pf-sec] .pf-part + .pf-part { margin-top: 22px; }
+  html.admin-app main [data-pform] [data-ap-field] > label { font-size: 13px !important; font-weight: 700 !important; color: #1f1a20 !important; margin-bottom: 6px !important; }
+  html.admin-app main [data-pform] [data-ap-field] > p:not([id$="-err"]) { font-size: 12.5px !important; color: #625a64 !important; }
+  html.admin-app main [data-pform] .pf-more { color: var(--admin-primary) !important; font-size: 14px !important; font-weight: 700 !important; }
+  html[data-admin-theme="dark"].admin-app main [data-pf-sec] { border-top-color: var(--ap-line) !important; }
+  html[data-admin-theme="dark"].admin-app main .pf-sechead > span.min-w-0 > span:first-child,
+  html[data-admin-theme="dark"].admin-app main [data-pform] [data-ap-field] > label { color: var(--ap-ink) !important; }
+}
+@media (max-width: 767px) {
+  html.admin-app main .pf-sechead[aria-expanded="true"] > span.min-w-0 > span + span { display: none !important; }
+}
+
+/* Lead 2026-12-20: no container around bottom buttons and no gradients anywhere. Every bottom action bar on phones is
+   just the button(s), floating: no white bar, no shadow fade, no blur. Same page colour as the top bar. */
+@media (max-width: 767px) {
+  html.admin-app .pf-bar,
+  html.admin-app .pa-foot.pa-foot-bare {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    gap: 8px !important;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html:not([data-admin-theme="dark"]).admin-app body:has([data-pform]) .applicant-shell { --ap-bg: #f8f7fa !important; background: #f8f7fa !important; }
+  /* No gradient on any button or link (old plum gradients, glossy fills). */
+  html.admin-app :is(main, [role="dialog"], [role="menu"]) :is(button, a, [role="button"]) { background-image: none !important; }
+}
+
+/* ===== Stage 3 phone: job form pieces (lead 2026-12-20: "bad design" on stepper + summary suggestions) ===== */
+@media (max-width: 767px) {
+  /* Number stepper: one connected 48px control (− | value | +), not three loose boxes. */
+  html.admin-app main [data-stepper] { gap: 0; height: 48px; max-width: 200px; border: 1px solid #e6e0ea; border-radius: 999px; background: #fff; overflow: hidden; }
+  html.admin-app main [data-stepper] > button { width: 52px; height: 46px; border: 0; border-radius: 0; background: transparent; color: var(--admin-primary); }
+  html.admin-app main [data-stepper] > input { height: 46px; min-height: 0; border: 0 !important; border-left: 1px solid #f1eef3 !important; border-right: 1px solid #f1eef3 !important; border-radius: 0 !important; box-shadow: none !important; font-weight: 700; font-size: 16px; background: transparent; }
+  /* Experience-summary suggestions: a tidy pick list, left-aligned, never multi-line pills. Picked = tint + tick. */
+  html.admin-app main [data-tchips] { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  html.admin-app main [data-tchips] > .ap-pick { width: 100%; height: auto !important; min-height: 48px; justify-content: flex-start; text-align: left; padding: 12px 14px; border-radius: 14px !important; font-size: 14px; font-weight: 500; line-height: 1.35; white-space: normal; background: #fff !important; color: #1f1a20 !important; border: 1px solid #e6e0ea !important; }
+  html.admin-app main [data-tchips] > .ap-pick[aria-pressed="true"] { background: var(--admin-tint, #fcf1f5) !important; border-color: var(--admin-primary) !important; color: var(--admin-primary) !important; font-weight: 600; }
+  html.admin-app main [data-tchips] > .ap-pick svg { flex: none; }
+  html[data-admin-theme="dark"].admin-app main [data-stepper] { background: var(--ap-surface, #1c1217); border-color: var(--ap-line); }
+  html[data-admin-theme="dark"].admin-app main [data-stepper] > input { border-color: var(--ap-line-2) !important; color: var(--ap-ink); }
+  html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick { background: var(--ap-surface, #1c1217) !important; color: var(--ap-ink) !important; border-color: var(--ap-line) !important; }
+  html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick[aria-pressed="true"] { background: rgba(214, 120, 165, .14) !important; color: #f0bcd4 !important; border-color: #c45a8c !important; }
+}

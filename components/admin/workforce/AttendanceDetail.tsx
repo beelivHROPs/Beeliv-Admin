@@ -12,6 +12,8 @@
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { NoticeBanner, type Notice } from "@/components/admin/interviews/ui";
+import { COVER_ROUND, PhoneDetailHead } from "@/components/admin/PhoneDetail";
+import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { TimePicker } from "@/components/admin/TimePicker";
 import { ChevronLeft, Clock3, Pencil } from "@/components/applicant/icons";
@@ -24,6 +26,9 @@ import { ATTENDANCE_HREF, AttendanceStatusChip, CARD, DT, Field, FieldError, Fla
 import { DetailSkeleton, EmptyCard } from "./states";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { RestrictedPanel } from "@/components/admin/interviews/ui";
+
+/** Phone shows the sheet's five shift facts; client and status are already in the head card. */
+const PHONE_HIDDEN_ROWS = new Set(["Client", "Status", "Reference"]);
 
 export function AttendanceDetail({ id }: { id: string }) {
   const live = useAttendanceRecord(id);
@@ -48,7 +53,9 @@ export function AttendanceDetail({ id }: { id: string }) {
       <Back />
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
-      <header className={`${CARD} mb-4 flex flex-wrap items-center gap-4`}>
+      {/* Phone: the sheet's head card (FixAdminAttendance): photo, name, role · client, one status pill. */}
+      <PhoneDetailHead menu={d.canRequestCorrection ? <ActionsMenu quiet alignEnd label="Record actions" triggerClassName={COVER_ROUND} items={[{ label: d.directCorrection ? "Correct times" : "Request a correction", onSelect: () => setSheet(true) }]} /> : undefined} visual={{ kind: "person", name: d.staff.name, photoUrl: d.staff.photoUrl, personId: d.staff.id }} title={d.staff.name} line={`${d.role} · ${d.client}`} status={<AttendanceStatusChip status={d.status} />} />
+      <header className={`${CARD} mb-4 flex flex-wrap items-center gap-4 max-[767px]:hidden`}>
         <Disc icon={Clock3} className="size-12" />
         <div className="min-w-0 flex-1">
           <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{d.staff.name}</h1>
@@ -77,8 +84,9 @@ export function AttendanceDetail({ id }: { id: string }) {
           ) : null}
 
           {/* Prototype PA_AttRecord: the shift facts lead (label left, value right), history below. */}
+          <p className="m-0 -mb-2 px-0.5 text-[12px] font-bold tracking-[.08em] text-(--ap-muted) uppercase min-[768px]:hidden" aria-hidden="true">Shift</p>
           <section className={CARD} aria-labelledby="shift-h">
-            <h2 id="shift-h" className={`${H2} mb-1`}>
+            <h2 id="shift-h" className={`${H2} mb-1 max-[767px]:sr-only`}>
               Shift
             </h2>
             <dl className="divide-y divide-(--ap-line-2) text-[14.5px]">
@@ -95,7 +103,7 @@ export function AttendanceDetail({ id }: { id: string }) {
                   ...(d.reference ? ([["Reference", d.reference]] as [string, ReactNode][]) : []),
                 ] as [string, ReactNode][]
               ).map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-4 py-3">
+                <div key={label} className={`flex items-center justify-between gap-4 py-3 ${PHONE_HIDDEN_ROWS.has(label) ? "max-[767px]:hidden" : ""}`}>
                   <dt className="text-(--ap-muted)">{label}</dt>
                   <dd className="m-0 text-right font-semibold text-(--ap-ink)">{value}</dd>
                 </div>
@@ -109,15 +117,17 @@ export function AttendanceDetail({ id }: { id: string }) {
             ) : null}
           </section>
 
+          <p className="m-0 -mb-2 px-0.5 text-[12px] font-bold tracking-[.08em] text-(--ap-muted) uppercase min-[768px]:hidden" aria-hidden="true">History</p>
           <section className={CARD} aria-labelledby="history-h">
-            <h2 id="history-h" className={`${H2} mb-3`}>
+            <h2 id="history-h" className={`${H2} mb-3 max-[767px]:sr-only`}>
               History
             </h2>
             <HistoryList history={d.history} empty="No changes to this record." />
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        {d.canRequestCorrection && !d.directCorrection ? <p className="m-0 text-[13px] text-(--ap-muted) min-[768px]:hidden">Corrections need Beeliv&rsquo;s confirmation first.</p> : null}
+        <aside className="flex min-w-0 flex-col gap-4 max-[767px]:hidden">
           <section className={CARD} aria-label="Staff member">
             <StaffCell staff={d.staff} sub={`${d.role} · ${d.client}`} />
           </section>
@@ -240,7 +250,7 @@ function CorrectionSheet({ d, onClose, onDone, onFailed }: { d: Detail; onClose:
 
 function Back() {
   return (
-    <Link href={ATTENDANCE_HREF} className="mb-3 inline-flex h-10 items-center gap-1.5 text-[14px] font-semibold text-(--ap-muted) hover:text-(--ap-ink)">
+    <Link href={ATTENDANCE_HREF} className="mb-3 inline-flex h-10 max-[767px]:hidden items-center gap-1.5 text-[14px] font-semibold text-(--ap-muted) hover:text-(--ap-ink)">
       <ChevronLeft className="size-4" aria-hidden="true" /> Attendance
     </Link>
   );

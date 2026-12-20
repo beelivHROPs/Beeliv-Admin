@@ -17,6 +17,8 @@ import { HiringTabs } from "@/components/admin/HiringTabs";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
+import { PhoneMoreContext, type MoreData } from "@/components/admin/phone/PhoneMorePage";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,13 +26,13 @@ import { Fragment, Suspense, useEffect, useId, useMemo, useRef, useState, useSyn
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { setAdminDark, useAdminDark } from "@/lib/admin/theme";
-import { Bell, Briefcase, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Moon, Plus, Settings, Sun, UserRound, X } from "@/components/applicant/icons";
+import { Bell, Briefcase, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, LogOut, Moon, Plus, Settings, Sun, UserRound, X } from "@/components/applicant/icons";
 import { applyDisplaySettings } from "@/lib/applicant/settings";
 import { ConfirmHost } from "@/components/applicant/ConfirmDialog";
 import { newsreader } from "@/components/applicant/fonts";
 import { MotionRoot, SPRING, SwipeSheet, useIsClient } from "@/components/applicant/motion";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
-import { BottomNavBar, BottomNavButton, BottomNavLink } from "@/components/applicant/BottomNav";
+import { PHONE_ROUND_BUTTON, PhoneIcons, PhoneNav, PhoneTopbar, PhoneUnreadContext } from "@/components/admin/phone/Frame";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PROTOTYPE_MODES, setPrototypeMode, usePrototypeMode } from "@/lib/admin/dev-controls";
 import { useAdminSession, useNavCounts, useNotifications } from "@/lib/admin/hooks";
@@ -63,9 +65,7 @@ import { InterviewSoonSound } from "./InterviewSoonSound";
 import { LiveEventSounds } from "./LiveEventSounds";
 import { ApprovalWaitingSound } from "./ops/ApprovalWaitingSound";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
-import { topbarCircle, TopbarLink } from "@/components/shared/mobile/TopbarButton";
-import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
-import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
+import { GlobalSearch } from "@/components/shared/search/GlobalSearch";
 import { useAdminSearchProvider } from "./search/adminSearchProvider";
 
 export const ADMIN_THEME = `applicant-shell admin-theme ${ADMIN_ROLE_CLASS} ${newsreader.variable}`;
@@ -84,6 +84,47 @@ function moreGroups(items: AdminNavItem[]): { heading: string; items: AdminNavIt
     groups[groups.length - 1].items.push(item);
   }
   return groups;
+}
+
+/** Sheet PA_More groups: Content + Insights read as one "Content & insights" group; the untitled first group is Clients. */
+function mergeMoreGroups(groups: { heading: string; items: AdminNavItem[] }[]) {
+  const out: { heading: string; items: AdminNavItem[] }[] = [];
+  for (const g of groups) {
+    const heading = g.heading === "Content" || g.heading === "Insights" ? "Content & insights" : g.heading === "More" ? "Clients" : g.heading;
+    const hit = out.find((o) => o.heading === heading);
+    if (hit) hit.items.push(...g.items);
+    else out.push({ heading, items: [...g.items] });
+  }
+  return out;
+}
+
+/** Sheet PA_More rows the role menu keeps elsewhere on desktop (sidebar): Clients group, Calendar, Announcements, Settings.
+ *  Added only when the role may open them; never twice. */
+function withSheetExtras(groups: { heading: string; rows: { href: string; label: string; icon?: AdminNavItem["icon"]; count?: number }[] }[], can: (href: string) => boolean) {
+  const has = (href: string) => groups.some((g) => g.rows.some((r) => r.href === href));
+  const add = (heading: string, rows: { href: string; label: string }[], at?: number) => {
+    const fresh = rows.filter((r) => can(r.href) && !has(r.href));
+    if (!fresh.length) return;
+    const g = groups.find((x) => x.heading === heading);
+    if (g) g.rows.push(...fresh);
+    else groups.splice(at ?? groups.length, 0, { heading, rows: fresh });
+  };
+  add("Clients", [{ href: "/admin/clients", label: "Clients & outlets" }, { href: "/admin/clients/requests", label: "Client requests" }, { href: "/admin/clients/payroll", label: "Payroll" }], 0);
+  add("Content & insights", [{ href: "/admin/announcements", label: "Announcements" }, { href: "/admin/calendar", label: "Calendar" }]);
+  add("Setup", [{ href: "/admin/settings", label: "Settings" }]);
+  return groups;
+}
+
+/** Dark mode switch as a More-page row (sheet style). */
+function PaDarkRow() {
+  const dark = useAdminDark();
+  return (
+    <div className="pa-more-row">
+      <span className="pa-more-tile" style={{ background: "#efecf1", color: "#4a434c" }}><Moon className="size-[18px]" aria-hidden="true" /></span>
+      <span className="flex-1">Dark mode</span>
+      <button type="button" role="switch" aria-checked={dark} aria-label="Dark mode" onClick={() => setAdminDark(!dark)} className="ap-switch shrink-0" />
+    </div>
+  );
 }
 
 /** One row inside a grouped container: 48px tall, hairline between rows. */
@@ -217,6 +258,25 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   // Phone More sheet: the Recruitment dropdown pages other than Jobs (Jobs is on the bottom bar).
   const recruitmentChildren = (navGroups.flatMap((g) => g.items).find((i) => i.href === "/admin/jobs")?.children ?? []).filter((c) => c.href !== "/admin/jobs");
 
+  // Phone More page (sheet PA_More): the same role-filtered menu as the old More sheet, in the sheet's groups.
+  const signOutNow = useSignOut();
+  const count = (k?: keyof ShellNavCounts) => (k && counts[k] > 0 ? counts[k] : undefined);
+  const moreData: MoreData = {
+    name: session ? `${session.user.firstName} ${session.user.lastName}`.trim() : "Admin",
+    role: session?.hrLevel ?? "Admin",
+    avatar: <AdminAvatar name={session ? `${session.user.firstName} ${session.user.lastName}` : "Admin"} photoUrl={session?.user.avatarUrl} size={52} />,
+    groups: [
+      // Sheet: People = People, Staff directory, Documents; recruitment pages (Applicants, Talent pool) sit under Recruitment.
+      { heading: "People", rows: [{ href: "/admin/people", label: "People" }, ...peopleChildren.filter((c) => c.href !== "/admin/people" && !c.href.startsWith("/admin/recruitment")).map((c) => ({ href: c.href, label: c.label }))] },
+      { heading: "Recruitment", rows: [...peopleChildren.filter((c) => c.href.startsWith("/admin/recruitment/applicants")), ...recruitmentChildren].filter((c, i, all) => all.findIndex((x) => x.href === c.href) === i).map((c) => ({ href: c.href, label: c.label, count: count(c.countKey) })) },
+      ...(opsItems.length ? [{ heading: "Operations", rows: opsItems.filter((i) => i.href !== "/admin/ops").map((i) => ({ href: i.href, label: i.label, icon: i.icon, count: count(i.countKey) })) }] : []),
+      ...withSheetExtras(mergeMoreGroups(moreGroups(adminItems)).map((g) => ({ heading: g.heading, rows: g.items.map((i) => ({ href: i.href, label: i.label, icon: i.icon, count: count(i.countKey) })) })), (href) => canOpenRoute(navRole, href)),
+    ],
+    onSignOut: () => void signOutNow(),
+    extraSetup: <PaDarkRow />,
+    footer: SHOW_PROTOTYPE_CONTROLS ? <div className="pt-1"><ModeSwitcher compact /></div> : undefined,
+  };
+
   return (
     <MotionRoot>
       <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} />
@@ -236,7 +296,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <MobileTopbar unread={unread} pathname={pathname} session={session} />
           </div>
 
-          <main id="applicant-view" tabIndex={-1} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
+          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
+            <PhoneUnreadContext.Provider value={unread}>
+            <PhoneMoreContext.Provider value={moreData}>
             <PilotNotice />
             <Suspense fallback={null}>
               <HiringTabs canOpen={(href) => canOpenRoute(navRole, href)} />
@@ -244,6 +306,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <RouteGuard pathname={pathname} role={access}>
               {children}
             </RouteGuard>
+          </PhoneMoreContext.Provider>
+          </PhoneUnreadContext.Provider>
           </main>
         </div>
 
@@ -254,8 +318,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {chat ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
-        <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} />
+        {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
+        <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} can={(href) => canOpenRoute(navRole, href)} />
         <ConfirmHost />
       </div>
     </MotionRoot>
@@ -757,9 +821,37 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/people", "People"],
   ["/admin/notifications", "Notifications"],
   ["/admin/settings", "Settings"],
-  ["/admin/search", "Search"],
+  ["/admin/search", ""], // the sheet leaves the Search top bar untitled
+  ["/admin/inbox", "Inbox"],
 ];
+/**
+ * Stage 3 (lead 2026-12-20): the floating bottom bar shows ONLY on the pages that carry it in the design sheet
+ * (the 28 PA_* list screens). Records, forms and pages with a big bottom button never show it.
+ */
+const PHONE_BAR_PAGES: ReadonlySet<string> = new Set([
+  "/admin/more",
+  "/admin", "/admin/ops", "/admin/inbox", "/admin/jobs", "/admin/more",
+  "/admin/people", "/admin/staff/directory", "/admin/staff/documents", "/admin/staff/assignments",
+  "/admin/recruitment/applicants", "/admin/recruitment/interviews", "/admin/recruitment/tests", "/admin/recruitment/client-review",
+  "/admin/recruitment/offers", "/admin/recruitment/documentation",
+  "/admin/clients", "/admin/clients/requests", "/admin/clients/payroll",
+  "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings",
+  "/admin/sops-training", "/admin/announcements", "/admin/calendar",
+  "/admin/ops/approvals", "/admin/ops/hr-coverage", "/admin/ops/assignments", "/admin/ops/clients",
+]);
 function pageTitle(pathname: string) {
+  // Job pages follow the design sheet: PA_Job has no top-bar title (the job title is the page heading).
+  const job = pathname.match(/^\/admin\/recruitment\/vacancies(?:\/([^/]+))?(?:\/(edit))?\/?$/);
+  if (job) {
+    if (!job[1]) return "Jobs";
+    if (job[1] === "new") return "New job";
+    if (job[1] === "settings") return "Job settings";
+    return job[2] ? "Edit job" : "";
+  }
+  if (pathname === "/admin/more") return "More";
+  if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
+  const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
+  if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";
   const hit = PAGE_TITLES.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
   return hit?.[1] ?? activeNavItem(pathname)?.label ?? "Admin";
 }
@@ -767,42 +859,20 @@ function pageTitle(pathname: string) {
 /** Phone top bar: logo + the page's name (the page's own title is hidden on phones) + Admin menu + bell. */
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
-  const provider = useAdminSearchProvider(useSignOut());
-  const tab = (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname);
-  const home = pathname === "/admin";
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const bell = (
-    <TopbarLink href={ADMIN_NOTIFICATIONS_HREF} label={unread ? `Notifications, ${unread} unread` : "Notifications"} badge={unread}>
-      <Bell className={`size-[22px] ${unread > 0 ? "ap-ring" : ""}`} aria-hidden="true" />
-    </TopbarLink>
-  );
-  const avatar = (
-    <TopbarAvatarLink href="/admin/settings" label={`Your account, ${full}`}>
-      <AdminAvatar name={full} photoUrl={session?.user.avatarUrl} size={38} />
-    </TopbarAvatarLink>
-  );
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : pathname === "/admin/more" || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
-    <TopbarFrame home={home} title={home ? undefined : pageTitle(pathname)} style={{ viewTransitionName: "ap-mtopbar" }}>
-        {home ? (
-          <>
-            {avatar}
-            <TopbarGreeting name={session?.user.firstName ?? ""} />
-          </>
-        ) : (
-          <>
-            {tab ? (
-              avatar
-            ) : (
-              <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin"))} aria-label="Back" className={topbarCircle}>
-                <ChevronLeft className="size-[22px]" strokeWidth={2} aria-hidden="true" />
-              </button>
-            )}
-            <TopbarSpacer />
-          </>
-        )}
-        <GlobalSearchButton provider={provider} themeClass={THEME} className={topbarCircle} />
-        {bell}
-    </TopbarFrame>
+    <PhoneTopbar
+      kind={kind}
+      title={pageTitle(pathname)}
+      firstName={session?.user.firstName ?? ""}
+      avatar={<AdminAvatar name={full} photoUrl={session?.user.avatarUrl} size={48} />}
+      accountHref="/admin/settings"
+      notificationsHref={ADMIN_NOTIFICATIONS_HREF}
+      unread={unread}
+      search={<Link href="/admin/search" aria-label="Search" className={PHONE_ROUND_BUTTON}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></Link>}
+      onBack={() => (window.history.length > 1 ? router.back() : router.push("/admin"))}
+    />
   );
 }
 
@@ -813,32 +883,24 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
 const QUICK_ROW = "flex h-13 w-full items-center gap-3 rounded-[9px] px-2 text-left text-[16px] font-semibold text-(--ap-ink-2) hover:bg-(--ap-line-2)";
 
 /** Bottom bar: Home, Inbox, [Quick add], Jobs, More. People and the Administration menu live in the More sheet. */
-function MobileBottomNav({ pathname, ops, counts, onAdd, onMore, moreActive }: { pathname: string; ops: boolean; counts: ShellNavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
+function MobileBottomNav({ pathname, ops, onAdd, onMore, moreActive }: { pathname: string; ops: boolean; counts: ShellNavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
   const [hrHome, inbox, jobs] = PRIMARY_ITEMS;
-  // Operations' Home is the Ops Home.
   const home = ops ? OPS_COMMAND_ITEMS[0] : hrHome;
-  const link = (item: AdminNavItem) => (
-    <BottomNavLink key={item.href} href={item.href} icon={item.icon} label={item.short ?? item.label} active={isNavActive(pathname, item.href)} count={item.countKey ? counts[item.countKey] : 0} pillId="admin-bnav-pill" />
-  );
   return (
-    <BottomNavBar label="Admin navigation">
-      {link(home)}
-      {link(inbox)}
-      <button type="button" onClick={onAdd} aria-haspopup="dialog" className="ap-bnav-item static flex min-w-0 flex-col items-center justify-end gap-[2px] text-[clamp(9.5px,3vw,11px)] leading-none font-medium text-(--bnav-fg)">
-        <span className="ap-bnav-center absolute top-0 left-1/2 flex size-[48px] -translate-x-1/2 items-center justify-center rounded-full text-(--bnav-center-fg)">
-          <Plus className="size-[22px]" aria-hidden="true" />
-        </span>
-        <span className="relative max-w-full truncate px-px">Add</span>
-        <span className="h-[2px] w-4" aria-hidden="true" />
-      </button>
-      {link(jobs)}
-      <BottomNavButton onClick={onMore} icon={Menu} label="More" active={moreActive} pillId="admin-bnav-pill" />
-    </BottomNavBar>
+    <PhoneNav
+      onAdd={onAdd}
+      items={[
+        { key: "home", label: "Home", icon: PhoneIcons.home, href: home.href, active: isNavActive(pathname, home.href) },
+        { key: "inbox", label: "Inbox", icon: PhoneIcons.inbox, href: inbox.href, active: isNavActive(pathname, inbox.href) },
+        { key: "jobs", label: "Jobs", icon: PhoneIcons.jobs, href: jobs.href, active: isNavActive(pathname, jobs.href) },
+        { key: "more", label: "More", icon: PhoneIcons.more, href: "/admin/more", active: moreActive || pathname === "/admin/more" },
+      ]}
+    />
   );
 }
 
 /** Phone sheets: Administration menu and Quick add. */
-function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren }: { sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
+function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren, can }: { can: (href: string) => boolean; sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
   const signOut = useSignOut();
   const [invite, setInvite] = useState<InvitationKind | null>(null);
   return (
@@ -936,26 +998,18 @@ function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, p
         </div>
       </MoreSheet>
 
-      <MoreSheet open={sheet === "add"} onClose={onClose} title="Add">
-        <div className="flex flex-col">
-          <Can cap="invitations.manage">
-            <button type="button" className={QUICK_ROW} onClick={() => { onClose(); setInvite("client"); }}>
-              <Plus className="size-[19px]" aria-hidden="true" /> Invite client
-            </button>
-            <button type="button" className={QUICK_ROW} onClick={() => { onClose(); setInvite("staff"); }}>
-              <Plus className="size-[19px]" aria-hidden="true" /> Invite staff
-            </button>
-          </Can>
-          <Can cap="vacancy.create">
-            <Link href="/admin/recruitment/vacancies/new" onClick={onClose} className={QUICK_ROW}>
-              <Plus className="size-[19px]" aria-hidden="true" /> New vacancy
-            </Link>
-          </Can>
-          <Link href="/admin/recruitment/interviews" onClick={onClose} className={QUICK_ROW}>
-            <CalendarCheck className="size-[19px]" aria-hidden="true" /> Schedule interview
-          </Link>
-        </div>
-      </MoreSheet>
+      {/* Sheet PA_Add: plain rows (title + one grey line + chevron). Each row only when the role may do it. */}
+      <PaSheet title="Add" open={sheet === "add"} onClose={onClose}>
+        <Can cap="vacancy.create"><PaSheetRow href="/admin/recruitment/vacancies/new" onClick={onClose} title="New job" sub="Post a vacancy" /></Can>
+        {can("/admin/recruitment/interviews") ? <PaSheetRow href="/admin/recruitment/interviews" onClick={onClose} title="Interview" sub="Schedule with an applicant" /> : null}
+        {can("/admin/recruitment/offers/new") ? <PaSheetRow href="/admin/recruitment/offers/new" onClick={onClose} title="Offer" sub="For a selected applicant" /> : null}
+        {can("/admin/announcements/new") ? <PaSheetRow href="/admin/announcements/new" onClick={onClose} title="Announcement" sub="To staff or clients" /> : null}
+        {can("/admin/sops-training/new") ? <PaSheetRow href="/admin/sops-training/new" onClick={onClose} title="SOP or training" sub="PDF or video link" /> : null}
+        <Can cap="invitations.manage">
+          <PaSheetRow title="Invite staff" sub="Existing staff join by invitation" onClick={() => { onClose(); setInvite("staff"); }} />
+          <PaSheetRow title="Invite client" sub="A business joins by invitation" onClick={() => { onClose(); setInvite("client"); }} />
+        </Can>
+      </PaSheet>
       {invite ? <InviteSheet kind={invite} onClose={() => setInvite(null)} /> : null}
     </>
   );

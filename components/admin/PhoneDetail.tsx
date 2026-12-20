@@ -5,28 +5,32 @@
  * third phone). Every piece renders below 768px only (or folds only there), so desktop is untouched.
  * Colours and shapes live in app/admin/admin.css (.pd-*), so light mode matches the spec exactly and dark mode uses tokens.
  *
- *   <PhoneDetailHead>   pink-to-lavender cover, round back button, big plum initials/icon, white panel overlapping the cover:
- *                       name + ONE status pill, one muted line, TWO outline actions.
+ *   <PhoneDetailHead>   design sheet record head (PA_Interview): one card with the photo (or silhouette) / icon tile,
+ *                       name, ONE status pill and one muted line, then up to TWO outline actions. The phone top bar
+ *                       carries the single back button and the "..." menu.
  *   <PhoneFacts>        a short counted section: label on the left, value on the right.
  *   <PhoneMore>         wraps the rest of the page behind ONE tappable row (closed on phones, always open on desktop).
  *   <PhoneStickyAction> the single most important next action, a floating plum pill at the bottom.
  *
- * It also drops the phone top bar and tab bar for the page (the cover carries its own back button), through the existing
- * [data-admin-nonav] marker (rule in app/admin/admin.css).
  */
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft } from "@/components/applicant/icons";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown } from "@/components/applicant/icons";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 
-export type DetailVisual = { kind: "initials"; text: string } | { kind: "icon"; icon: ReactNode };
+/** The record's picture: a person (photo, or the silhouette when none) or an icon tile for things (jobs, clients, payroll). */
+export type DetailVisual =
+  | { kind: "person"; name: string; photoUrl?: string | null; personId?: string | null; staffReference?: string | null; placementId?: string | null }
+  | { kind: "icon"; icon: ReactNode };
 
 export function initialsOf(name: string): string {
   const parts = name.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : parts[0]?.[1] ?? "")).toUpperCase();
 }
 
-/** Round white 42px control used on the cover (back, menu). */
-export const COVER_ROUND = "flex size-[42px] items-center justify-center rounded-full bg-white text-[#1d1726] shadow-[0_4px_12px_rgba(60,30,80,0.12)] active:scale-95 [html[data-admin-theme=dark]_&]:bg-(--ap-surface) [html[data-admin-theme=dark]_&]:text-(--ap-ink)";
+/** Round white 40px control for the top bar "..." menu (same as the sheet's round button, components/admin/phone/Frame.tsx). */
+export const COVER_ROUND = "flex size-10 flex-none items-center justify-center rounded-full bg-white text-[#1f1a20] shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)] active:scale-95 [html[data-admin-theme=dark]_&]:bg-(--ap-surface) [html[data-admin-theme=dark]_&]:text-(--ap-ink)";
 
 /** Class for the one sticky primary button / link. */
 export const PD_CTA = "pd-cta";
@@ -43,9 +47,10 @@ export function PhonePill({ tone, children }: { tone: "ok" | "wt" | "bad"; child
 /** Maps the Admin chip tones (ok / warn / info / mute / bad) onto the three spec pill colours. */
 export const pillTone = (t: string): "ok" | "wt" | "bad" => (t === "ok" ? "ok" : t === "bad" ? "bad" : "wt");
 
+/** Where the record's "..." menu goes: the right-hand slot of the phone top bar (components/admin/phone/Frame.tsx). */
+export const TOPBAR_MENU_SLOT = "pa-topbar-menu";
+
 export function PhoneDetailHead({
-  backHref,
-  backLabel,
   visual,
   title,
   status,
@@ -53,8 +58,9 @@ export function PhoneDetailHead({
   actions,
   menu,
 }: {
-  backHref: string;
-  backLabel: string;
+  /** Kept for callers; the phone top bar now carries the one back button. */
+  backHref?: string;
+  backLabel?: string;
   visual: DetailVisual;
   title: string;
   /** ONE status pill (<PhonePill>). */
@@ -63,40 +69,34 @@ export function PhoneDetailHead({
   line?: ReactNode;
   /** The page's two most important actions (outline buttons). Use <PhoneAction>. */
   actions?: ReactNode;
-  /** Optional round control at the cover's top right (e.g. a More menu). */
+  /** Optional "..." control, shown at the right of the phone top bar (design sheet PA_Interview). */
   menu?: ReactNode;
 }) {
+  const slot = useSyncExternalStore(noop, () => document.getElementById(TOPBAR_MENU_SLOT), () => null);
   return (
-    <div className="-mx-[18px] -mt-3 min-[768px]:hidden max-[380px]:-mx-3.5">
-      <span data-admin-nonav="" hidden />
-      <div className="pd-cover relative h-[240px]">
-        <Link href={backHref} aria-label={`Back to ${backLabel}`} className={`${COVER_ROUND} absolute top-[22px] left-4`}>
-          <ChevronLeft className="size-[18px]" aria-hidden="true" />
-        </Link>
-        {menu ? <div className="absolute top-[22px] right-4 z-30">{menu}</div> : null}
-        <div className="absolute inset-x-0 bottom-0 flex justify-center">
-          {visual.kind === "initials" ? (
-            <span aria-hidden="true" className="pd-pic flex h-[186px] w-[150px] items-center justify-center rounded-t-[90px] text-[46px] leading-none font-extrabold text-white">
-              {visual.text}
-            </span>
-          ) : (
-            <span aria-hidden="true" className="pd-pic mb-[52px] flex size-[104px] items-center justify-center self-end rounded-[32px] text-white shadow-[0_10px_24px_rgba(60,30,80,0.2)] [&_svg]:size-12">
-              {visual.icon}
-            </span>
-          )}
-        </div>
+    <div className="pd-head mb-3 min-[768px]:hidden">
+      {menu && slot ? createPortal(menu, slot) : null}
+      <div className="flex items-center gap-3 rounded-[20px] bg-(--ap-surface) p-3.5 shadow-[0_1px_2px_rgba(28,18,40,.05)]">
+        {visual.kind === "person" ? (
+          <AdminAvatar name={visual.name} photoUrl={visual.photoUrl} personId={visual.personId} staffReference={visual.staffReference} placementId={visual.placementId} size={52} viewable />
+        ) : (
+          <span aria-hidden="true" className="flex size-[52px] flex-none items-center justify-center rounded-2xl bg-(--admin-tint) text-(--admin-deep) [&_svg]:size-6">
+            {visual.icon}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <h1 className="text-[17px] leading-tight font-bold break-words text-(--ap-ink)" style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}>{title}</h1>
+          {line ? <p className="mt-0.5 text-[13px] leading-snug break-words text-(--ap-muted)">{line}</p> : null}
+          {/* Under the name, so a long status never squeezes the name on a narrow phone. */}
+          {status ? <div className="mt-2 flex">{status}</div> : null}
+        </span>
       </div>
-      <div className="pd-panel relative z-10 -mt-[22px] px-[18px] pt-[18px] max-[380px]:px-3.5">
-        <div className="flex items-center gap-3">
-          <h1 className="min-w-0 flex-1 text-[21px] leading-tight font-extrabold break-words text-(--ap-ink)">{title}</h1>
-          {status ? <div className="shrink-0">{status}</div> : null}
-        </div>
-        {line ? <p className="mt-1 text-[13px] leading-snug break-words text-(--ap-muted)">{line}</p> : null}
-        {actions ? <div className="mt-3.5 grid grid-cols-2 gap-2.5 [&>*:only-child]:col-span-2">{actions}</div> : null}
-      </div>
+      {actions ? <div className="mt-3 grid grid-cols-2 gap-2.5 [&>*:only-child]:col-span-2">{actions}</div> : null}
     </div>
   );
 }
+
+const noop = () => () => {};
 
 /** One outline action for the panel: a link (tel:, mailto:, route) or a button. */
 export function PhoneAction({ icon, label, href, onClick, disabled }: { icon?: ReactNode; label: string; href?: string; onClick?: () => void; disabled?: boolean }) {
@@ -175,4 +175,10 @@ export function PhoneMore({ title = "More details", children }: { title?: string
 /** The ONE primary action: a floating plum pill at the bottom on phones. Put a <button className={PD_CTA}> or <Link className={PD_CTA}> inside. */
 export function PhoneStickyAction({ children }: { children: ReactNode }) {
   return <div className="fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] z-40 flex min-[768px]:hidden">{children}</div>;
+}
+
+/** Puts a page's "..." control in the right-hand slot of the phone top bar (design sheet record pages). */
+export function TopbarMenu({ children }: { children: ReactNode }) {
+  const slot = useSyncExternalStore(noop, () => document.getElementById(TOPBAR_MENU_SLOT), () => null);
+  return slot ? createPortal(children, slot) : null;
 }

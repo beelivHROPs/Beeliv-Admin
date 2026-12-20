@@ -15,6 +15,11 @@
   --ap-tint-soft: #f9f3e6;
   --ap-tint-2: #e4d9c1;
   --calm-olive: #5d6b3b;
+  /* Attendance chart (meta.ts ATTENDANCE_COLORS); never defined before, so bars drew black. Prototype colours. */
+  --adc-present: #1d6b3f;
+  --adc-late: #c9a24a;
+  --adc-absent: #b4233c;
+  --adc-leave: #4f3aa8;
 }
 html[data-admin-theme="dark"] .applicant-shell:has(.calm-home) {
   --ap-bg: #15100e;
@@ -27,12 +32,16 @@ html[data-admin-theme="dark"] .calm-home {
   --ap-tint-soft: #231a19;
   --ap-tint-2: #46372f;
   --calm-olive: #a7b57c;
+  --adc-present: #4fb27a;
+  --adc-late: #e0bd6a;
+  --adc-absent: #e5637a;
+  --adc-leave: #9b8aef;
 }
 
 /* PHONE Home only (<768px): the approved mid-ground look. Pure white cards on the soft lavender page; desktop keeps the cream above. */
 @media (max-width: 767px) {
   .applicant-shell:has(.calm-home) {
-    --ap-bg: #f5f1f9;
+    --ap-bg: #f8f7fa;
   }
   .calm-home {
     --ap-surface: #fff;
@@ -62,3 +71,4 @@ html[data-admin-theme="dark"] .calm-home {
     border-radius: 12px;
   }
 }
+

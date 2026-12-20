@@ -10,10 +10,13 @@
 import { PageHeading } from "@/components/applicant/primitives";
 import { ScopeEmpty } from "@/components/admin/ScopeNote";
 import { VacanciesList } from "@/components/admin/vacancies/VacanciesList";
+import { PhoneJobs } from "@/components/admin/vacancies/PhoneJobs";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { useAdminScope } from "@/lib/admin/scope";
 
 export function JobsHub() {
   const scope = useAdminScope();
+  const phone = useIsPhone();
   // An HR officer with no assigned client: the page title plus the approved empty-scope state.
   if (scope.none) {
     return (
@@ -23,5 +26,7 @@ export function JobsHub() {
       </div>
     );
   }
-  return <VacanciesList />;
+  if (phone === null) return null;
+  // Phones get the design sheet's Jobs page (PA_Jobs); desktop keeps the board.
+  return phone ? <PhoneJobs /> : <VacanciesList />;
 }

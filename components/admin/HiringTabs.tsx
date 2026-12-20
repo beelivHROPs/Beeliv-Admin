@@ -32,7 +32,7 @@ export function HiringTabs({ canOpen }: { canOpen: (href: string) => boolean }) 
   if (!current) return null;
   const shown = STAGES.filter((s) => s === current || canOpen(s.href.split("?")[0]));
   return (
-    <nav aria-label="Hiring stages" className="ad-hiring mb-5 max-[767px]:-mx-3 max-[767px]:mb-3 max-[767px]:px-3">
+    <nav aria-label="Hiring stages" className="ad-hiring mb-5 max-[767px]:hidden">
       <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[18px] border border-(--ap-line) bg-(--ap-surface) p-[5px] [scrollbar-width:none]">
         {shown.map((s) => {
           const on = s === current;

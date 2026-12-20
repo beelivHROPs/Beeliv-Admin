@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useLiveAgreements, useLiveStaffActivity, useLiveTraining } from "@/lib/admin/staff/live-training";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
+import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
 import { Award, CalendarCheck, ChevronDown, FileCheck2, FileText, Mail, MapPin, Phone, Sun, Users } from "@/components/applicant/icons";
 import { CardLink, DetailBack, DetailGrid, DetailHeader, DetailTabs, DK_GHOST, DK_PRIMARY, KvCard, MetaItem, PrimaryInner, RailCard, RailRow, Timeline } from "@/components/admin/detail/DetailKit";
@@ -304,7 +304,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
       <PhoneDetailHead
         backHref={STAFF_DIRECTORY_HREF}
         backLabel="Staff Directory"
-        visual={{ kind: "initials", text: initialsOf(s.name) }}
+        visual={{ kind: "person", name: s.name, personId: s.id, staffReference: s.reference }}
         title={s.name}
         status={<StatePhonePill state={state} status={s.status} />}
         line={

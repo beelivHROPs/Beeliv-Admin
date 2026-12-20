@@ -16,6 +16,9 @@ import { Layers, Plus, Repeat, Trash2 } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { StatusChip } from "@/components/client/StatusChip";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import "@/components/admin/phone/pa.css";
 import { archiveJourneyTemplate, duplicateJourneyTemplate, useJourneyTemplates } from "@/lib/admin/journey-templates/hooks";
 import type { JourneyTemplate } from "@/lib/admin/journey-templates/types";
 import { roleCan, useAccessRole } from "@/lib/admin/role-access";
@@ -35,6 +38,7 @@ export function TemplatesList() {
     saved ? { tone: "ok", text: saved === "created" ? "Template created. Jobs that use it later get their own copy." : "Template saved. Jobs that already used it keep their own copy." } : null,
   );
   const [busy, setBusy] = useState<string | null>(null);
+  const phone = useIsPhone() === true;
 
   const head = (
     <>
@@ -93,6 +97,8 @@ export function TemplatesList() {
     }
     setBusy(null);
   }
+
+  if (phone) return <PhoneTemplates active={active} archived={archived} loading={live.status === "loading"} notice={notice} onDismiss={() => setNotice(null)} busy={busy} onRun={run} />;
 
   return (
     <div>
@@ -189,5 +195,57 @@ function Row({ t, first, busy, onRun }: { t: JourneyTemplate; first: boolean; bu
         )}
       </div>
     </li>
+  );
+}
+
+/** Stage 3 phone list (sheet PA_Templates): icon rows open the template; "..." holds Duplicate / Delete / Restore. */
+function PhoneTemplates({ active, archived, loading, notice, onDismiss, busy, onRun }: { active: JourneyTemplate[]; archived: JourneyTemplate[]; loading: boolean; notice: { tone: "ok" | "bad"; text: string } | null; onDismiss: () => void; busy: string | null; onRun: (t: JourneyTemplate, what: "duplicate" | "archive" | "restore") => void }) {
+  const [menu, setMenu] = useState<JourneyTemplate | null>(null);
+  const row = (t: JourneyTemplate) => (
+    <div key={t.id} className="pa-row" style={{ paddingRight: 6, opacity: t.archived ? 0.7 : 1 }}>
+      <Link href={t.archived ? "#" : `${TEMPLATES_HREF}/${t.id}`} aria-disabled={t.archived || undefined} onClick={t.archived ? (e) => { e.preventDefault(); setMenu(t); } : undefined} className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex size-10 flex-none items-center justify-center rounded-xl" style={{ background: "var(--admin-tint)", color: "var(--admin-primary)" }}><Layers className="size-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1"><span className="pa-nm">{t.name}</span><span className="pa-sub">{journeySummary(t.journey)}{t.sample ? " · Sample" : ""}</span></span>
+      </Link>
+      <button type="button" disabled={busy === t.id} aria-label={`More for ${t.name}`} onClick={() => setMenu(t)} className="flex size-10 flex-none items-center justify-center text-[#625a64]">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></svg>
+      </button>
+    </div>
+  );
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <p className="m-0 text-[13px] leading-snug text-[#625a64]">A starting point for a new job. A job gets its own copy, so editing a template never changes jobs that exist.</p>
+      {notice ? (
+        <div role={notice.tone === "ok" ? "status" : "alert"} className="pa-card flex items-center gap-3 p-3.5">
+          <p className="m-0 min-w-0 flex-1 text-[14px] font-semibold">{notice.text}</p>
+          <button type="button" className="pa-link-btn" onClick={onDismiss}>OK</button>
+        </div>
+      ) : null}
+      {loading ? (
+        <div className="ap-shimmer h-[200px] rounded-[20px]" role="status" aria-busy="true" aria-label="Loading job templates" />
+      ) : (
+        <>
+          <div className="pa-card overflow-hidden">{active.length ? active.map(row) : <p className="pa-empty">No job templates yet. Create one for a kind of job you hire for often.</p>}</div>
+          <Link href={`${TEMPLATES_HREF}/new`} className="pa-gbtn" style={{ alignSelf: "flex-start" }}><Plus className="size-4" aria-hidden="true" /> New template</Link>
+          {archived.length ? (
+            <>
+              <p className="pa-cap m-0 mt-2">Deleted</p>
+              <div className="pa-card overflow-hidden">{archived.map(row)}</div>
+            </>
+          ) : null}
+        </>
+      )}
+      <PaSheet title={menu?.name ?? ""} open={menu !== null} onClose={() => setMenu(null)}>
+        {menu && !menu.archived ? (
+          <>
+            <PaSheetRow href={`${TEMPLATES_HREF}/${menu.id}`} title="Edit" sub="Name, journey and job text" />
+            <PaSheetRow title="Duplicate" sub="Make a copy to change" onClick={() => { const t = menu; setMenu(null); onRun(t, "duplicate"); }} />
+            <PaSheetRow title="Delete" sub="Jobs that used it keep their copy" onClick={() => { const t = menu; setMenu(null); onRun(t, "archive"); }} />
+          </>
+        ) : menu ? (
+          <PaSheetRow title="Restore" sub="It can be picked for new jobs again" onClick={() => { const t = menu; setMenu(null); onRun(t, "restore"); }} />
+        ) : null}
+      </PaSheet>
+    </div>
   );
 }

@@ -179,7 +179,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
       {template ? <p className="max-w-[70ch] text-[14px] text-(--ap-muted)">Jobs that already used this template keep their own copy. Changes here apply to jobs created from it from now on.</p> : null}
       {template?.sample ? <p className="max-w-[70ch] text-[13px] text-(--ap-muted)">This is a sample template, shown so you can see how templates work. Edit it to match how Beeliv works, or duplicate it from the list.</p> : null}
 
-      <Section title="Details" summary={s.name.trim() || "Name and note"}>
+      <Section num={1} title="Details" summary={s.name.trim() || "Name and note"}>
         <div className="grid grid-cols-1 gap-4">
           <div data-ap-field className="max-w-[460px]">
             <label htmlFor="jt-name" className="mb-1.5 block text-[14px] font-semibold text-(--ap-ink-2)">
@@ -198,7 +198,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
         </div>
       </Section>
 
-      <Section title="Journey">
+      <Section num={2} title="Journey" summary={`${s.journey.length} steps`}>
         <JourneyEditor
           journey={s.journey}
           onJourney={(j) => set("journey", j)}
@@ -217,7 +217,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
         />
       </Section>
 
-      <Section title="Job description text">
+      <Section num={3} title="Job description text" summary={s.about.trim() ? "Written" : "Optional"}>
         <label htmlFor="jt-about" className="mb-1.5 block text-[14px] font-semibold text-(--ap-ink-2)">
           About the role
         </label>

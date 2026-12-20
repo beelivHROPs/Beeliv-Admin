@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Calendar, ChevronRight, UserRound } from "@/components/applicant/icons";
+import { ChevronRight } from "@/components/applicant/icons";
 import { listInvitations } from "@/lib/auth/service";
 import type { InvitationListItem } from "@/lib/auth/invitation-management-wire";
 import { useLiveAdminProfile } from "@/lib/admin/ops/identity";
@@ -15,18 +15,29 @@ import { AttendancePanel, DepartmentPanel, TasksPanel } from "./Interactive";
 // LIVE sources only (never the sample services, which fall back to fixtures): lead 2026-11-25 "remove the mock data".
 import { liveApplicantsAdapter } from "@/lib/admin/applicants/live";
 import { liveVacancyAdapter } from "@/lib/admin/vacancies/live";
+import { liveInterviewsAdapter } from "@/lib/admin/interviews/live";
 import { listAttendance } from "@/lib/admin/workforce/service";
 import type { HrOverview } from "@/lib/admin/types";
-import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetric, type HomeMetricKey, type HomeSummary } from "./live-home-model";
+import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
+import { listCases } from "@/lib/admin/inbox/cases";
+import { listApplicants } from "@/lib/admin/applicants/service";
+import { listInterviews } from "@/lib/admin/interviews/service";
+import { HrPhoneHome, OpsPhoneHome, type PhoneCards } from "@/components/admin/phone/PhoneHomes";
 
 type State = { status: "loading" | "ready" | "failed" | "wait"; summary: HomeSummary | null; invitations: InvitationListItem[] | null };
 const INITIAL: State = { status: "loading", summary: null, invitations: null };
-const PHONE_CARD = "overflow-hidden rounded-[24px] bg-(--ap-surface) shadow-[0_8px_24px_rgba(60,30,80,.07)]";
 const NEED_KEYS: HomeMetricKey[] = ["documentsAwaitingHr", "staffUnplaced", "pendingInvitations"];
 const ROLE_LABEL = { hr_manager: "HR Manager", hr_officer: "HR Officer", head_of_operations: "Head of Operations", client: "Client", talent: "Staff" };
 
-async function readHome(): Promise<State> {
+/** Localhost sample only (the server decides; never on live): a believable summary so the phone Home can be reviewed. */
+const SAMPLE_SUMMARY: HomeSummary = {
+  generatedAt: new Date(0).toISOString(),
+  staffPlaced: { status: "available", count: 42 }, staffUnplaced: { status: "available", count: 3 }, activeClients: { status: "available", count: 2 },
+  activeOutlets: { status: "available", count: 5 }, documentsAwaitingHr: { status: "available", count: 4 }, pendingInvitations: { status: "available", count: 2 },
+} as HomeSummary;
+async function readHome(sample = false): Promise<State> {
+  if (sample) return { status: "ready", summary: SAMPLE_SUMMARY, invitations: [] };
   try {
     const response = await fetch("/api/admin/summary", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
     if (response.status === 429) return { ...INITIAL, status: "wait" };
@@ -48,13 +59,13 @@ async function readHome(): Promise<State> {
  * Live data for the approved Home cards (lead 2026-11-25: "use the local chart and designs", no "Not connected yet").
  * Each part loads on its own; a part that cannot load stays empty (approved empty state), never sample data.
  */
-type LiveCards = { pipeline: HrOverview["pipeline"]; departments: HrOverview["applicantsByDepartment"]; vacancies: HrOverview["vacancies"]; attendance: HrOverview["attendance"]; talent: HrOverview["talentPool"] };
-const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] } };
-async function readCards(): Promise<LiveCards> {
+type LiveCards = PhoneCards;
+const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null, openMessages: null, newApplicants: null };
+async function readCards(sample = false): Promise<LiveCards> {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const now = new Date();
   const [apps, vacs, att] = await Promise.all([
-    liveApplicantsAdapter.listApplicants({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 500 }).catch(() => null),
+    (sample ? listApplicants : liveApplicantsAdapter.listApplicants)({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 500 }).catch(() => null),
     (process.env.NEXT_PUBLIC_VACANCIES_BACKEND_ENABLED === "true" ? liveVacancyAdapter.listVacancies({ search: "", tab: "all", status: "", department: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 200 } as never) : Promise.resolve(null)).catch(() => null),
     listAttendance({ search: "", tab: "all", from: iso(new Date(now.getTime() - 6 * 86_400_000)), to: iso(now), clientId: "", outletId: "", pageSize: 2000 }).catch(() => null),
   ]);
@@ -74,7 +85,14 @@ async function readCards(): Promise<LiveCards> {
       present: mine.filter((r) => r.status === "present").length, late: mine.filter((r) => r.status === "late").length,
       absent: mine.filter((r) => r.status === "absent").length, onLeave: mine.filter((r) => r.status === "on-leave").length } as never);
   }
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  const ivs = await (sample ? listInterviews : liveInterviewsAdapter.listInterviews)({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
+  const cases = await listCases("all", "").catch(() => null);
+  const openMessages = cases ? Math.max(0, (cases.counts.all ?? 0) - (cases.counts.resolved ?? 0)) : null;
+  const newApplicants = apps ? rows.filter((a) => a.stage === 0 && a.status === "active").length : null;
+  const interviewsToday = ivs ? ivs.rows.filter((r) => r.status === "scheduled" && r.at).map((r) => ({ id: r.id, name: r.candidateName, role: r.vacancy, at: r.at as string, attention: r.needsAttention })) : null;
   return {
+    interviewsToday, openMessages, newApplicants,
     pipeline: [...stageCounts].sort((a, b) => a[0] - b[0]).map(([stage, count]) => ({ stage, count })),
     departments: [...depts].map(([label, count]) => ({ id: label, label, count })),
     vacancies: vrows.filter((v) => !["closed", "filled", "cancelled"].includes(v.status)).slice(0, 6).map((v) => ({ id: v.id, title: v.title, department: v.department, outlet: [v.client.name, v.outlet?.name].filter(Boolean).join(", "), applicants: v.counts?.applications ?? 0, status: v.status as never })),
@@ -83,7 +101,8 @@ async function readCards(): Promise<LiveCards> {
   };
 }
 
-export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
+/** phoneOnly: render just the Stage 3 phone Home (used on /admin/ops, whose desktop is the Ops board). */
+export function LiveDesignedHome({ variant, phoneOnly = false, sample = false }: { variant: "hr" | "ops"; phoneOnly?: boolean; sample?: boolean }) {
   // The Head of Operations' home is the Operations Home (/admin/ops): opening /admin forwards there (lead 2026-12-06).
   const accessRole = useAccessRole();
   const router = useRouter();
@@ -93,50 +112,34 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
   }, [toOps, router]);
   const profile = useLiveAdminProfile();
   const [cards, setCards] = useState<LiveCards>(EMPTY_CARDS);
-  useEffect(() => { let off = false; void readCards().then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, []);
+  useEffect(() => { let off = false; void readCards(sample).then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, [sample]);
   const [state, setState] = useState<State>(INITIAL);
   const generation = useRef(0);
   const load = useCallback(() => {
     const current = ++generation.current;
     setState(INITIAL);
-    void readHome().then(next => { if (generation.current === current) setState(next); });
-  }, []);
+    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
+  }, [sample]);
   const invalidate = useCallback(() => { ++generation.current; }, []);
   useEffect(() => {
     const current = ++generation.current;
-    void readHome().then(next => { if (generation.current === current) setState(next); });
+    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
     return invalidate;
-  }, [invalidate]);
+  }, [invalidate, sample]);
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
-  const metric = (key: HomeMetricKey) => state.summary?.[key];
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
   if (toOps) return null;
+  const phone = variant === "hr" ? <HrPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} /> : <OpsPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} />;
+  if (phoneOnly) return <div className="min-[768px]:hidden" aria-busy={state.status === "loading"}>{phone}</div>;
   return <div>
     <h1 className="sr-only">Home</h1>
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex items-center justify-between gap-3 max-[767px]:hidden">
       <span className="text-[13px] text-(--ap-muted)">{state.summary ? "Your current records" : "Home"}</span>
       <button type="button" disabled={state.status === "loading"} onClick={load} className="ap-btn ap-btn-s min-h-11 disabled:opacity-50">{state.status === "loading" ? "Refreshing..." : "Refresh"}</button>
     </div>
-    {status ? <p role="status" className="mb-4 rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
+    {status ? <p role="status" className="mb-4 max-[767px]:hidden rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
     <div aria-busy={state.status === "loading"}>
-      <div className="calm-home flex flex-col gap-3.5 pb-10 min-[768px]:hidden">
-        <div className="flex items-center justify-between gap-3 px-1"><p className="text-[14px] text-(--ap-muted)">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</p><Link href="/admin/calendar" aria-label="Open calendar" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-(--ap-surface) text-(--ap-ink) shadow-[0_4px_12px_rgba(60,30,80,.08)]"><Calendar className="size-[21px]" aria-hidden="true" /></Link></div>
-        <div className={`${PHONE_CARD} p-4`}>
-          <div className="flex items-center gap-2.5"><span className="inline-flex size-[34px] items-center justify-center rounded-[12px] bg-(--ap-tint) text-(--ap-violet)" aria-hidden="true"><UserRound className="size-[19px]" /></span><span className="text-[14px] font-semibold text-(--ap-muted)">Staff placed</span></div>
-          <Link href="/admin/staff/directory" className="block min-h-11"><b className="mt-3 block text-[38px] leading-none font-extrabold text-(--ap-ink) tabular-nums">{homeMetricText(metric("staffPlaced"))}</b><span className="mt-2 block text-[13px] text-(--ap-muted)">{homeMetricNote(metric("staffPlaced"))}</span></Link>
-        </div>
-        <section aria-label="Today" className="grid min-w-0 grid-cols-2 gap-3">
-          <PhoneMetric keyName="documentsAwaitingHr" value={metric("documentsAwaitingHr")} colour="rose" />
-          <PhoneMetric keyName="pendingInvitations" value={metric("pendingInvitations")} colour="lilac" />
-        </section>
-        <section aria-label="Quick numbers" className="grid min-w-0 grid-cols-2 gap-3">
-          <PhoneMetric keyName="activeClients" value={metric("activeClients")} />
-          <PhoneMetric keyName="activeOutlets" value={metric("activeOutlets")} />
-        </section>
-        <PhoneMetric keyName="staffUnplaced" value={metric("staffUnplaced")} />
-        <Needs summary={state.summary} />
-        <RecentInvitations items={state.invitations} loading={state.status === "loading"} />
-      </div>
+      {phone}
       {variant === "hr" ? <div className="calm-home calm-desktop hidden flex-col gap-6 pb-24 min-[768px]:flex">
         <div className="grid grid-cols-1 gap-6 min-[1241px]:grid-cols-12"><Greeting firstName={firstName} className="min-[1241px]:col-span-7" /><Needs summary={state.summary} className="min-[1241px]:col-span-5" /></div>
         <StatStrip summary={state.summary} />
@@ -190,11 +193,6 @@ function Needs({ summary, className = "" }: { summary: HomeSummary | null; class
     return <li key={key} className={rowLine(i)}><Link href={t.href} className="flex min-h-14 items-center gap-3 min-[768px]:min-h-11"><b className="w-8 shrink-0 text-right text-[20px] font-semibold text-(--ap-ink) tabular-nums">{homeMetricText(summary?.[key])}</b><span className="min-w-0 flex-1 text-[14px] text-(--ap-ink)">{t.label}<span className="block text-[12px] text-(--ap-muted)">{homeMetricNote(summary?.[key])}</span></span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>;
   })}</ul></Flat>;
 }
-function PhoneMetric({ keyName, value, colour }: { keyName: HomeMetricKey; value?: HomeMetric; colour?: "rose" | "lilac" }) {
-  const t = HOME_METRICS.find(m => m.key === keyName)!;
-  const style = colour ? { background: colour === "rose" ? "var(--admin-rose-card)" : "linear-gradient(135deg, #cdbff7, #9886ea)", color: colour === "rose" ? "var(--admin-rose-ink)" : "#251552", boxShadow: colour === "rose" ? "0 12px 24px var(--admin-rose-glow)" : "0 12px 24px rgba(152,134,234,.3)" } : undefined;
-  return <Link href={t.href} className="block min-w-0"><div className={`${PHONE_CARD} flex h-full min-h-[116px] flex-col p-4 ${colour ? "" : "text-(--ap-ink)"}`} style={style}><p className="flex items-center justify-between gap-1 text-[13.5px] font-bold"><span>{t.label}</span><ChevronRight className="size-4 shrink-0" aria-hidden="true" /></p><b className="mt-auto pt-3 text-[36px] leading-none font-extrabold tabular-nums">{homeMetricText(value)}</b><span className="mt-1.5 text-[12px] font-semibold">{homeMetricNote(value)}</span></div></Link>;
-}
 function RecentInvitations({ items, loading, className = "" }: { items: InvitationListItem[] | null; loading: boolean; className?: string }) {
   return <Flat title="Recent invitations" href="/admin/team-access" className={className}>{!items ? <FlatEmpty title={loading ? "Loading invitations" : "Invitations are unavailable"} description={loading ? "Please wait." : "Open Team & Access to check your invitations."} /> : items.length === 0 ? <FlatEmpty title="No invitations yet" description="Invitations you can access will appear here." /> : <ul className="m-0 list-none p-0">{items.map((item, i) => <li key={item.id} className={rowLine(i)}><Link href="/admin/team-access" className="flex min-h-14 items-center gap-3 py-2"><span className="min-w-0 flex-1"><b className="block break-words text-[14px] font-semibold text-(--ap-ink)">{item.displayName}</b><span className="text-[12px] text-(--ap-muted)">{ROLE_LABEL[item.role]}</span></span><span className="text-[12px] text-(--ap-muted)">{item.status.replaceAll("_", " ")}</span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>)}</ul>}</Flat>;
 }
@@ -213,3 +211,4 @@ function Unavailable({ title, className = "" }: { title: string; className?: str
   const [t, d] = copy[title] ?? ["Nothing here yet", "This fills in as records are added."];
   return <Flat title={title} className={className}><FlatEmpty title={t} description={d} /></Flat>;
 }
+

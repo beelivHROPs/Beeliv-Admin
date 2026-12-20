@@ -32,7 +32,7 @@ import { NoteSheet, type NoteSheetConfig } from "./NoteSheet";
 import { LiveClientReview } from "./LiveClientReview";
 import { ActivityPanel, ApplicationPanel, DocumentsPanel, InterviewsPanel, NotesPanel, OverviewPanel, ScreeningPanel } from "./Panels";
 import { InitialsAvatar, StageChip, StagePill } from "./parts";
-import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
+import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ActionsMenu } from "./ActionsMenu";
 import { ProgressRail } from "./Rail";
 import { useUrlParams } from "./url";
@@ -291,7 +291,7 @@ function Header({ a, busy, error, onAction, onSchedule }: { a: ApplicantDetail; 
     <PhoneDetailHead
       backHref="/admin/recruitment/applicants"
       backLabel="Applicants"
-      visual={{ kind: "initials", text: initialsOf(a.name) }}
+      visual={{ kind: "person", name: a.name, placementId: a.id }}
       title={a.name}
       status={<StagePill row={a} />}
       line={`${a.location} · Applied ${formatDateShort(a.appliedAt)}`}

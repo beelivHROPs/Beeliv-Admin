@@ -6,10 +6,18 @@ import { BackHeader, BackLink } from "@/components/admin/ops/assign/kit";
 import { AdminState } from "@/components/admin/staff/parts";
 import { useHrCoverage } from "@/lib/admin/ops/hr-coverage";
 import { ClientCoverageSheet } from "./ClientCoverageSheet";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneCoverageClient } from "./PhoneCoverage";
 
 const LIST = "/admin/ops/hr-coverage";
 
 export function CoveragePage({ clientId }: { clientId: string }) {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneCoverageClient clientId={clientId} /> : <DesktopCoveragePage clientId={clientId} />;
+}
+
+function DesktopCoveragePage({ clientId }: { clientId: string }) {
   const router = useRouter();
   const live = useHrCoverage(true);
   const client = live.data?.clients.find((c) => c.clientId === clientId) ?? null;

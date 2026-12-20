@@ -80,12 +80,13 @@ function row(raw: unknown): CaseRow {
 }
 
 /* ---------------------------------------------------- prototype ---------------------------------------------------- */
+// Like live: website visitors (sender kind "public") have no account, so they get no in-app reply, only notes.
 const fromMock = (c: InboxCaseSummary): CaseRow => {
   const late = !c.lastFromUs && c.status !== "resolved" && Date.now() - Date.parse(c.lastActivityAt) > 4 * 3_600_000;
   return {
     id: c.id, source: c.category, reference: c.reference, subject: c.subject, senderName: c.sender.name, clientName: c.sender.organisation ?? "", outletName: "",
     status: c.status === "waiting-on-sender" ? "waiting" : c.status, assignedTo: c.assignedTo, createdAt: c.lastActivityAt, lastMessageAt: c.lastActivityAt, firstReplyAt: "",
-    late, waitingSince: late ? c.lastActivityAt : "", canReply: true, revision: 1, preview: c.preview, previewMine: c.lastFromUs, unread: c.unread ? Math.max(1, c.unreadCount) : 0,
+    late, waitingSince: late ? c.lastActivityAt : "", canReply: c.sender.kind !== "public", revision: 1, preview: c.preview, previewMine: c.lastFromUs, unread: c.unread ? Math.max(1, c.unreadCount) : 0,
   };
 };
 const keep = (r: CaseRow, v: CaseView, me: string) =>
