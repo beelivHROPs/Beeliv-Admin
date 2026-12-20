@@ -38,7 +38,8 @@ import { emptyState, stateFromDetail, todayYmd, toInput, validateForm, type Form
 import { SuggestionChips, TemplateChips } from "./SuggestionChips";
 import { experienceTemplates, groupedSuggestionsFor, type SuggestionField } from "@/lib/admin/vacancies/suggestions";
 import { JobPhotoSection } from "./JobPhotoSection";
-import { Choice, FoldSection as Section, MoreOptions, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
+import { Choice, FoldSection as Section, MoreOptions, PhoneFormBody, PhoneFormHead, PhoneStep } from "@/components/admin/PhoneForm";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { Restricted, VacancyStatusChip } from "./parts";
 
 const LIST_HINT = "One item per line.";
@@ -64,7 +65,7 @@ export function VacancyForm({ vacancyId }: { vacancyId?: string }) {
   const existing = useVacancy(vacancyId ?? "");
   const editing = !!vacancyId;
   const back = vacancyId ? `/admin/recruitment/vacancies/${vacancyId}` : "/admin/recruitment/vacancies";
-  const title = editing ? "Edit vacancy" : "New vacancy";
+  const title = editing ? "Edit job" : "New job";
 
   const failed = config.status === "error" || (editing && existing.status === "error");
   if (failed) {
@@ -118,6 +119,8 @@ function BackLink({ href }: { href: string }) {
 
 function FormBody({ config, existing, back, title }: { config: VacancyConfig; existing: VacancyDetail | null; back: string; title: string }) {
   const router = useRouter();
+  // Phones: the design sheet's 5 steps (PA_JobNew). Desktop keeps its sections.
+  const phone = useIsPhone() === true;
   // A new vacancy opened from a client or outlet page: ?client=<id>&outlet=<id>&outletName=<name> pre-selects them.
   const sp = useSearchParams();
   const [s, setS] = useState<FormState>(() => {
@@ -267,6 +270,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
         }}
         className="flex flex-col gap-4"
       >
+        <PhoneStep phone={phone} n={1} title="Basics" summary={[s.title.trim(), s.employmentType].filter(Boolean).join(" · ") || "Title, client, outlet and closing date"}>
         {canPickStart ? (
           <Section title="Start from" startClosed summary={positionId || templateId ? "Position or template chosen" : "Position or template (optional)"}>
             <div className={GRID2}>
@@ -327,9 +331,13 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
             </MoreOptions>
           </div>
         </Section>
+        </PhoneStep>
 
+        <PhoneStep phone={phone} n={5} title="Publish" summary="Job photo">
         {liveBackend ? <p className="ap-card rounded-2xl p-4">Job photo uploads are not available yet. Published vacancies use the neutral job illustration.</p> : <JobPhotoSection s={s} config={config} existing={existing} onPhoto={(p) => set("photo", p)} onAlt={(v) => set("photoAlt", v)} altError={err("photoAlt")} />}
+        </PhoneStep>
 
+        <PhoneStep phone={phone} n={3} title="About the role" summary="Summary, responsibilities, requirements">
         <Section title="About the role" summary={s.about.trim() ? `${s.about.trim().length} characters` : "Describe the job"}>
           <Field id="vf-about" label="About the role">
             <textarea id="vf-about" className="ap-input" rows={5} value={s.about} maxLength={2000} onChange={(e) => set("about", e.target.value)} />
@@ -367,6 +375,9 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
           </div>
         </Section>
 
+        </PhoneStep>
+
+        <PhoneStep phone={phone} n={2} title="Pay and hours" summary={s.salaryMin || s.salaryMax ? `NGN ${s.salaryMin || "?"} to ${s.salaryMax || "?"}, ${s.frequency}` : "Pay, benefits and hours"}>
         <Section title="Salary and benefits" summary={s.salaryMin || s.salaryMax ? `NGN ${s.salaryMin || "?"} to ${s.salaryMax || "?"}, ${s.frequency}` : "Pay range and benefits"}>
           <div className={GRID2}>
             <Field id="vf-smin" label="Salary from (NGN)">
@@ -423,6 +434,9 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
           </div>
         </Section>
 
+        </PhoneStep>
+
+        <PhoneStep phone={phone} n={4} title="Documents" summary="Steps, documents, questions and test">
         <Section title="Journey">
           {!canEditJourney ? (
             <>
@@ -459,19 +473,20 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
           </>
           )}
         </Section>
+        </PhoneStep>
 
         {failure ? (
-          <p role="alert" className="text-[15px] font-semibold text-(--ap-rose)">
+          <p role="alert" className="text-[15px] font-semibold text-(--ap-rose) max-[767px]:order-[9]">
             {failure}
           </p>
         ) : null}
         {Object.keys(errors).length > 0 ? (
-          <p role="alert" className="text-[14px] font-semibold text-(--ap-rose)">
+          <p role="alert" className="text-[14px] font-semibold text-(--ap-rose) max-[767px]:order-[9]">
             Some required fields need attention. They are marked above.
           </p>
         ) : null}
 
-        <div className="pf-bar flex flex-col-reverse gap-2.5 min-[700px]:flex-row min-[700px]:flex-wrap min-[700px]:justify-end">
+        <div className="pf-bar flex flex-col-reverse gap-2.5 max-[767px]:order-[10] min-[700px]:flex-row min-[700px]:flex-wrap min-[700px]:justify-end">
           <Link href={back} data-pf-cancel="" className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
             Cancel
           </Link>

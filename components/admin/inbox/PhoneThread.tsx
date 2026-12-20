@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import { PhoneBell } from "@/components/admin/phone/Frame";
 import "@/components/admin/phone/pa.css";
 import { toast } from "@/components/ui/toast";
 import { assignCase, caseSource, inboxIsLive, noteCase, replyCase, statusCase, type CaseFull, type CaseMessage, type CaseSource, type CaseStatus } from "@/lib/admin/inbox/cases";
@@ -48,7 +49,8 @@ function Top({ titleText, onMore }: { titleText: string; onMore?: () => void }) 
     <div className="pa-top">
       <Link href="/admin/inbox" className="pa-rb" aria-label="Back to Inbox">{svg(<path d="M15 6l-6 6 6 6" />, 20)}</Link>
       <div className="pa-tt">{titleText}</div>
-      {onMore ? <button type="button" className="pa-rb" aria-label="More actions" onClick={onMore}>{svg(<><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></>)}</button> : <span className="w-10 flex-none" aria-hidden="true" />}
+      {onMore ? <button type="button" className="pa-rb" aria-label="More actions" onClick={onMore}>{svg(<><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></>)}</button> : null}
+      <PhoneBell />
     </div>
   );
 }

@@ -2109,3 +2109,65 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
     color: var(--ap-ink) !important;
   }
 }
+
+/* Stage 3 forms on phones (design sheet PA_JobNew / PA_TemplateEdit / PA_OfferNew): numbered step rows on the page,
+   no cards. The open step shows a solid plum number and its fields; closed steps show an outline number, a one-line
+   summary and a right chevron. Applies to every Admin form built with components/admin/PhoneForm.tsx. */
+@media (max-width: 767px) {
+  html.admin-app main [data-pform-body] form { gap: 0 !important; }
+  html.admin-app main [data-pf-sec] {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-top: 1px solid #ece8ef !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  html.admin-app main [data-pform-body] form > [data-pf-sec]:first-child,
+  html.admin-app main [data-pform-body] form > [data-pf-sec][style*="order: 1"] { border-top: 0 !important; }
+  html.admin-app main .pf-sechead { min-height: 64px !important; padding: 12px 0 !important; gap: 12px !important; }
+  html.admin-app main .pf-sechead > span.min-w-0 > span:first-child { font-size: 15px !important; font-weight: 700 !important; color: #1f1a20 !important; }
+  html.admin-app main .pf-sechead > span.min-w-0 > span + span { font-size: 13px !important; color: #625a64 !important; }
+  html.admin-app main .pf-num {
+    width: 28px !important; height: 28px !important; min-width: 28px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: 1.5px solid #d9d2dc !important;
+    color: #4a434c !important;
+    font-size: 13px !important; font-weight: 700 !important;
+    display: inline-flex !important; align-items: center; justify-content: center;
+  }
+  html.admin-app main .pf-num[data-n]::before { content: none !important; }
+  html.admin-app main .pf-sechead[aria-expanded="true"] .pf-num { background: var(--admin-primary) !important; border-color: var(--admin-primary) !important; color: #fff !important; }
+  html.admin-app main .pf-sechead > svg:last-child { transform: rotate(-90deg) !important; color: #625a64 !important; }
+  html.admin-app main .pf-sechead[aria-expanded="true"] > svg:last-child { display: none !important; }
+  html.admin-app main [data-pf-sec] > div[id] { padding: 0 0 20px !important; }
+  html.admin-app main [data-pf-sec] .pf-part + .pf-part { margin-top: 22px; }
+  html.admin-app main [data-pform] [data-ap-field] > label { font-size: 13px !important; font-weight: 700 !important; color: #1f1a20 !important; margin-bottom: 6px !important; }
+  html.admin-app main [data-pform] [data-ap-field] > p:not([id$="-err"]) { font-size: 12.5px !important; color: #625a64 !important; }
+  html.admin-app main [data-pform] .pf-more { color: var(--admin-primary) !important; font-size: 14px !important; font-weight: 700 !important; }
+  html[data-admin-theme="dark"].admin-app main [data-pf-sec] { border-top-color: var(--ap-line) !important; }
+  html[data-admin-theme="dark"].admin-app main .pf-sechead > span.min-w-0 > span:first-child,
+  html[data-admin-theme="dark"].admin-app main [data-pform] [data-ap-field] > label { color: var(--ap-ink) !important; }
+}
+@media (max-width: 767px) {
+  html.admin-app main .pf-sechead[aria-expanded="true"] > span.min-w-0 > span + span { display: none !important; }
+}
+
+/* Lead 2026-12-20: no container around bottom buttons and no gradients anywhere. Every bottom action bar on phones is
+   just the button(s), floating: no white bar, no shadow fade, no blur. Same page colour as the top bar. */
+@media (max-width: 767px) {
+  html.admin-app .pf-bar,
+  html.admin-app .pa-foot.pa-foot-bare {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    gap: 8px !important;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html:not([data-admin-theme="dark"]).admin-app body:has([data-pform]) .applicant-shell { --ap-bg: #f8f7fa !important; background: #f8f7fa !important; }
+  /* No gradient on any button or link (old plum gradients, glossy fills). */
+  html.admin-app :is(main, [role="dialog"], [role="menu"]) :is(button, a, [role="button"]) { background-image: none !important; }
+}

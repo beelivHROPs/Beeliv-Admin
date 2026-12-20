@@ -176,3 +176,9 @@ export function PhoneMore({ title = "More details", children }: { title?: string
 export function PhoneStickyAction({ children }: { children: ReactNode }) {
   return <div className="fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] z-40 flex min-[768px]:hidden">{children}</div>;
 }
+
+/** Puts a page's "..." control in the right-hand slot of the phone top bar (design sheet record pages). */
+export function TopbarMenu({ children }: { children: ReactNode }) {
+  const slot = useSyncExternalStore(noop, () => document.getElementById(TOPBAR_MENU_SLOT), () => null);
+  return slot ? createPortal(children, slot) : null;
+}
