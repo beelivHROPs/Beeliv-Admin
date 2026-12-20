@@ -22,22 +22,24 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useActivity } from "@/lib/admin/ops/activity-hooks";
 import type { ActivityAction, ActivityEntityType, ActivityEvent, ActivityQuery, ActivityRange } from "@/lib/admin/ops/activity-types";
 import { Facts, OpsOnly, Restricted } from "./parts";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneActivity } from "./PhoneActivity";
 
-const ACTION_LABEL: Record<ActivityAction, string> = { approved: "Approved", "sent-back": "Sent back", rejected: "Rejected", invited: "Invited", assigned: "Assigned", published: "Published", verified: "Verified", revealed: "Revealed", viewed: "Viewed", created: "Created", updated: "Updated", sent: "Sent", closed: "Closed" };
+export const ACTION_LABEL: Record<ActivityAction, string> = { approved: "Approved", "sent-back": "Sent back", rejected: "Rejected", invited: "Invited", assigned: "Assigned", published: "Published", verified: "Verified", revealed: "Revealed", viewed: "Viewed", created: "Created", updated: "Updated", sent: "Sent", closed: "Closed" };
 /** Verb used inside the sentence "Adaeze approved ...". */
-const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed", created: "created", updated: "updated", sent: "sent", closed: "closed" };
-const TYPE_LABEL: Record<ActivityEntityType, string> = { approval: "Approvals", invitation: "Invitations", client: "Clients", vacancy: "Jobs", document: "Documents", agreement: "Agreements", application: "Applications", offer: "Offers", request: "Staff requests", leave: "Leave", sop: "SOPs", payroll: "Payroll", schedule: "Schedules", hr: "HR coverage" };
-const TYPE_ONE: Record<ActivityEntityType, string> = { approval: "Approval", invitation: "Invitation", client: "Client", vacancy: "Job", document: "Document", agreement: "Agreement", application: "Application", offer: "Offer", request: "Staff request", leave: "Leave", sop: "SOP", payroll: "Payroll", schedule: "Schedule", hr: "HR coverage" };
-const RANGE_LABEL: Record<Exclude<ActivityRange, "">, string> = { today: "Today", "7d": "Last 7 days", "30d": "Last 30 days" };
+export const VERB: Record<ActivityAction, string> = { approved: "approved", "sent-back": "sent back", rejected: "rejected", invited: "invited", assigned: "assigned", published: "published", verified: "verified", revealed: "revealed", viewed: "viewed", created: "created", updated: "updated", sent: "sent", closed: "closed" };
+export const TYPE_LABEL: Record<ActivityEntityType, string> = { approval: "Approvals", invitation: "Invitations", client: "Clients", vacancy: "Jobs", document: "Documents", agreement: "Agreements", application: "Applications", offer: "Offers", request: "Staff requests", leave: "Leave", sop: "SOPs", payroll: "Payroll", schedule: "Schedules", hr: "HR coverage" };
+export const TYPE_ONE: Record<ActivityEntityType, string> = { approval: "Approval", invitation: "Invitation", client: "Client", vacancy: "Job", document: "Document", agreement: "Agreement", application: "Application", offer: "Offer", request: "Staff request", leave: "Leave", sop: "SOP", payroll: "Payroll", schedule: "Schedule", hr: "HR coverage" };
+export const RANGE_LABEL: Record<Exclude<ActivityRange, "">, string> = { today: "Today", "7d": "Last 7 days", "30d": "Last 30 days" };
 
-const isAction = (v: string): v is ActivityAction => v in ACTION_LABEL;
-const isType = (v: string): v is ActivityEntityType => v in TYPE_LABEL;
-const isRange = (v: string): v is Exclude<ActivityRange, ""> => v in RANGE_LABEL;
+export const isAction = (v: string): v is ActivityAction => v in ACTION_LABEL;
+export const isType = (v: string): v is ActivityEntityType => v in TYPE_LABEL;
+export const isRange = (v: string): v is Exclude<ActivityRange, ""> => v in RANGE_LABEL;
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
-const fullWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
+export const fullWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-function dayHeading(iso: string): string {
+export function dayHeading(iso: string): string {
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((startOf(new Date()) - startOf(new Date(iso))) / 86_400_000);
   if (diff === 0) return "Today";
@@ -48,9 +50,15 @@ function dayHeading(iso: string): string {
 export function ActivityView() {
   return (
     <OpsOnly what="Activity" fallback={<Skeleton />}>
-      <Inner />
+      <Pick />
     </OpsOnly>
   );
+}
+
+function Pick() {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneActivity /> : <Inner />;
 }
 
 function Inner() {
