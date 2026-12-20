@@ -15,14 +15,15 @@ import { AttendancePanel, DepartmentPanel, TasksPanel } from "./Interactive";
 // LIVE sources only (never the sample services, which fall back to fixtures): lead 2026-11-25 "remove the mock data".
 import { liveApplicantsAdapter } from "@/lib/admin/applicants/live";
 import { liveVacancyAdapter } from "@/lib/admin/vacancies/live";
+import { liveInterviewsAdapter } from "@/lib/admin/interviews/live";
 import { listAttendance } from "@/lib/admin/workforce/service";
 import type { HrOverview } from "@/lib/admin/types";
 import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
+import { HrPhoneHome, OpsPhoneHome, type PhoneCards } from "@/components/admin/phone/PhoneHomes";
 
 type State = { status: "loading" | "ready" | "failed" | "wait"; summary: HomeSummary | null; invitations: InvitationListItem[] | null };
 const INITIAL: State = { status: "loading", summary: null, invitations: null };
-const PHONE_CARD = "overflow-hidden rounded-[24px] bg-(--ap-surface) shadow-[0_8px_24px_rgba(60,30,80,.07)]";
 const NEED_KEYS: HomeMetricKey[] = ["documentsAwaitingHr", "staffUnplaced", "pendingInvitations"];
 const ROLE_LABEL = { hr_manager: "HR Manager", hr_officer: "HR Officer", head_of_operations: "Head of Operations", client: "Client", talent: "Staff" };
 
@@ -48,8 +49,8 @@ async function readHome(): Promise<State> {
  * Live data for the approved Home cards (lead 2026-11-25: "use the local chart and designs", no "Not connected yet").
  * Each part loads on its own; a part that cannot load stays empty (approved empty state), never sample data.
  */
-type LiveCards = { pipeline: HrOverview["pipeline"]; departments: HrOverview["applicantsByDepartment"]; vacancies: HrOverview["vacancies"]; attendance: HrOverview["attendance"]; talent: HrOverview["talentPool"] };
-const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] } };
+type LiveCards = PhoneCards;
+const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null };
 async function readCards(): Promise<LiveCards> {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const now = new Date();
@@ -74,7 +75,11 @@ async function readCards(): Promise<LiveCards> {
       present: mine.filter((r) => r.status === "present").length, late: mine.filter((r) => r.status === "late").length,
       absent: mine.filter((r) => r.status === "absent").length, onLeave: mine.filter((r) => r.status === "on-leave").length } as never);
   }
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  const ivs = await liveInterviewsAdapter.listInterviews({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
+  const interviewsToday = ivs ? ivs.rows.filter((r) => r.status === "scheduled" && r.at).map((r) => ({ id: r.id, name: r.candidateName, role: r.vacancy, at: r.at as string, attention: r.needsAttention })) : null;
   return {
+    interviewsToday,
     pipeline: [...stageCounts].sort((a, b) => a[0] - b[0]).map(([stage, count]) => ({ stage, count })),
     departments: [...depts].map(([label, count]) => ({ id: label, label, count })),
     vacancies: vrows.filter((v) => !["closed", "filled", "cancelled"].includes(v.status)).slice(0, 6).map((v) => ({ id: v.id, title: v.title, department: v.department, outlet: [v.client.name, v.outlet?.name].filter(Boolean).join(", "), applicants: v.counts?.applications ?? 0, status: v.status as never })),
@@ -112,13 +117,13 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
   if (toOps) return null;
   return <div>
     <h1 className="sr-only">Home</h1>
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex items-center justify-between gap-3 max-[767px]:hidden">
       <span className="text-[13px] text-(--ap-muted)">{state.summary ? "Your current records" : "Home"}</span>
       <button type="button" disabled={state.status === "loading"} onClick={load} className="ap-btn ap-btn-s min-h-11 disabled:opacity-50">{state.status === "loading" ? "Refreshing..." : "Refresh"}</button>
     </div>
-    {status ? <p role="status" className="mb-4 rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
+    {status ? <p role="status" className="mb-4 max-[767px]:hidden rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
     <div aria-busy={state.status === "loading"}>
-      <PhoneHomeLive variant={variant} summary={state.summary} invitations={state.invitations} loading={state.status === "loading"} cards={cards} />
+      {variant === "hr" ? <HrPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} /> : <OpsPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} />}
       {variant === "hr" ? <div className="calm-home calm-desktop hidden flex-col gap-6 pb-24 min-[768px]:flex">
         <div className="grid grid-cols-1 gap-6 min-[1241px]:grid-cols-12"><Greeting firstName={firstName} className="min-[1241px]:col-span-7" /><Needs summary={state.summary} className="min-[1241px]:col-span-5" /></div>
         <StatStrip summary={state.summary} />
@@ -191,49 +196,3 @@ function Unavailable({ title, className = "" }: { title: string; className?: str
   return <Flat title={title} className={className}><FlatEmpty title={t} description={d} /></Flat>;
 }
 
-/* Stage 3 phone Home (lead 2026-12-20): the approved prototype Home (design sheet PA_Home), fed only by the same live data as
-   desktop. Order: scope chip, one "needs you" hero, other needs as rows, two pastel number tiles, then every desktop card
-   (lead: phone carries everything desktop has). Colours come from the theme tokens, so Ops stays deep teal. */
-const TILE = "flex min-h-[104px] flex-col justify-end rounded-[22px] p-3.5 text-(--ap-ink) active:opacity-90";
-function PhoneHomeLive({ variant, summary, invitations, loading, cards }: { variant: "hr" | "ops"; summary: HomeSummary | null; invitations: InvitationListItem[] | null; loading: boolean; cards: LiveCards }) {
-  const needs = NEED_KEYS.flatMap((key) => {
-    const v = summary?.[key];
-    return v?.status === "available" && v.count > 0 ? [{ ...HOME_METRICS.find((m) => m.key === key)!, count: v.count }] : [];
-  });
-  const [first, ...rest] = needs;
-  const clients = summary?.activeClients;
-  const tile = (key: HomeMetricKey, bg: string) => {
-    const t = HOME_METRICS.find((m) => m.key === key)!;
-    return <Link href={t.href} className={TILE} style={{ background: bg }}><b className="text-[30px] leading-none font-bold tabular-nums">{homeMetricText(summary?.[key])}</b><span className="mt-1.5 flex items-center justify-between gap-1 text-[13.5px] font-semibold text-(--ap-ink-2)">{t.label}<ChevronRight className="size-4 shrink-0" aria-hidden="true" /></span></Link>;
-  };
-  return (
-    <div className="calm-home flex flex-col gap-4 pb-10 min-[768px]:hidden">
-      <span className="-mt-1 self-start rounded-full bg-(--admin-tint) px-3 py-1 text-[13px] font-semibold text-(--ap-ink-2)">{clients?.status === "available" ? `Your ${clients.count} ${clients.count === 1 ? "client" : "clients"}` : "Your clients"}</span>
-      <section aria-label="Needs you" className="rounded-[22px] bg-(--admin-primary) p-[18px] text-white">
-        <p className="text-[12px] font-bold tracking-[.06em] uppercase opacity-85">{loading ? "Checking" : needs.length ? `${needs.length} ${needs.length === 1 ? "thing needs" : "things need"} you` : "All clear"}</p>
-        <p className="mt-1.5 text-[20px] leading-tight font-bold">{first ? `${first.count} ${first.label.toLowerCase()}` : loading ? "Loading your day" : "Nothing needs you right now"}</p>
-        <p className="mt-1 text-[14px] opacity-85">{first ? homeMetricNote(summary?.[first.key]) : "New work will show here first."}</p>
-        {first ? <Link href={first.href} className="mt-3.5 inline-flex min-h-11 items-center rounded-full bg-white px-5 text-[14px] font-bold text-(--admin-primary)">Open</Link> : null}
-      </section>
-      {rest.map((n) => (
-        <Link key={n.key} href={n.href} className={`${PHONE_CARD} flex min-h-14 items-center gap-3 px-3.5 py-2`}>
-          <span className="min-w-0 flex-1"><b className="block text-[14.5px] font-semibold text-(--ap-ink)">{n.count} {n.label.toLowerCase()}</b><span className="block text-[13px] text-(--ap-muted)">{homeMetricNote(summary?.[n.key])}</span></span>
-          <span className="inline-flex h-8 items-center rounded-full bg-(--admin-tint) px-3 text-[13px] font-bold text-(--admin-primary)">Open</span>
-        </Link>
-      ))}
-      <div className="grid grid-cols-2 gap-3">{tile("staffPlaced", "var(--admin-rose-card, var(--admin-tint))")}{tile("staffUnplaced", "var(--admin-soft)")}</div>
-      <div className="grid grid-cols-2 gap-3">{tile("activeClients", "var(--admin-wash)")}{tile("activeOutlets", "var(--admin-soft-2)")}</div>
-      <div className="ph-cards flex flex-col gap-4">
-      {variant === "hr" ? <Flat title="Interviews today" href="/admin/recruitment/interviews"><FlatEmpty title="No interviews today" description="Interviews you schedule will show here." /></Flat> : null}
-      <AttendancePanel periods={cards.attendance} />
-      <PipelineFlat pipeline={cards.pipeline} />
-      {variant === "hr" ? <DepartmentPanel items={cards.departments} /> : null}
-      {variant === "hr" ? <VacanciesFlat items={cards.vacancies} /> : null}
-      {variant === "hr" ? <TasksPanel tasks={[]} /> : null}
-      <RecentInvitations items={invitations} loading={loading} />
-      {variant === "hr" ? <TalentFlat summary={cards.talent} /> : <Unavailable title="HR workload" />}
-      {variant === "hr" ? <ActivityFlat items={[]} /> : null}
-      </div>
-    </div>
-  );
-}
