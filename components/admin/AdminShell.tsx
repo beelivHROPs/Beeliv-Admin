@@ -851,6 +851,7 @@ function pageTitle(pathname: string) {
   if (pathname === "/admin/more") return "More";
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   if (/^\/admin\/ops\/approvals\/[^/]+\/?$/.test(pathname)) return "Approval";
+  if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
   if (/^\/admin\/ops\/hr-coverage\/[^/]+\/?$/.test(pathname)) return "Client HR";
   const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
   if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";

@@ -224,3 +224,5 @@ html[data-admin-theme="dark"] .pa .pa-sheet { background: var(--ap-surface) !imp
 .pa .pa-sbtn { height: 36px; border-radius: 18px; background: var(--admin-primary); color: #fff; font-size: 14px; font-weight: 700; padding: 0 14px; display: inline-flex; align-items: center; flex: none; }
 .pa .pa-pbtn:disabled { opacity: .5; }
 .pa .pa-kv span { min-width: 38%; }
+.pa .pa-link { color: var(--admin-primary); }
+html[data-admin-theme="dark"] .pa .pa-link { color: var(--ap-violet); }
