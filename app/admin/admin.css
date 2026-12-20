@@ -2171,3 +2171,20 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
   /* No gradient on any button or link (old plum gradients, glossy fills). */
   html.admin-app :is(main, [role="dialog"], [role="menu"]) :is(button, a, [role="button"]) { background-image: none !important; }
 }
+
+/* ===== Stage 3 phone: job form pieces (lead 2026-12-20: "bad design" on stepper + summary suggestions) ===== */
+@media (max-width: 767px) {
+  /* Number stepper: one connected 48px control (− | value | +), not three loose boxes. */
+  html.admin-app main [data-stepper] { gap: 0; height: 48px; max-width: 200px; border: 1px solid #e6e0ea; border-radius: 999px; background: #fff; overflow: hidden; }
+  html.admin-app main [data-stepper] > button { width: 52px; height: 46px; border: 0; border-radius: 0; background: transparent; color: var(--admin-primary); }
+  html.admin-app main [data-stepper] > input { height: 46px; min-height: 0; border: 0 !important; border-left: 1px solid #f1eef3 !important; border-right: 1px solid #f1eef3 !important; border-radius: 0 !important; box-shadow: none !important; font-weight: 700; font-size: 16px; background: transparent; }
+  /* Experience-summary suggestions: a tidy pick list, left-aligned, never multi-line pills. Picked = tint + tick. */
+  html.admin-app main [data-tchips] { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  html.admin-app main [data-tchips] > .ap-pick { width: 100%; height: auto !important; min-height: 48px; justify-content: flex-start; text-align: left; padding: 12px 14px; border-radius: 14px !important; font-size: 14px; font-weight: 500; line-height: 1.35; white-space: normal; background: #fff !important; color: #1f1a20 !important; border: 1px solid #e6e0ea !important; }
+  html.admin-app main [data-tchips] > .ap-pick[aria-pressed="true"] { background: var(--admin-tint, #fcf1f5) !important; border-color: var(--admin-primary) !important; color: var(--admin-primary) !important; font-weight: 600; }
+  html.admin-app main [data-tchips] > .ap-pick svg { flex: none; }
+  html[data-admin-theme="dark"].admin-app main [data-stepper] { background: var(--ap-surface, #1c1217); border-color: var(--ap-line); }
+  html[data-admin-theme="dark"].admin-app main [data-stepper] > input { border-color: var(--ap-line-2) !important; color: var(--ap-ink); }
+  html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick { background: var(--ap-surface, #1c1217) !important; color: var(--ap-ink) !important; border-color: var(--ap-line) !important; }
+  html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick[aria-pressed="true"] { background: rgba(214, 120, 165, .14) !important; color: #f0bcd4 !important; border-color: #c45a8c !important; }
+}

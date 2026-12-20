@@ -18,6 +18,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, LockKeyhole as LockIcon, Plus, Trash2 } from "@/components/applicant/icons";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
+import { PaSheet } from "@/components/admin/phone/Sheet";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { FieldError } from "@/components/applicant/form-feedback";
 import type { ScreeningQuestion } from "@/lib/admin/vacancies/types";
 import {
@@ -117,6 +119,8 @@ export function JourneyEditor({
   lockNote?: string;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // Phone: a step's settings open in a bottom drawer instead of growing inside the list.
+  const phone = useIsPhone() === true;
   const [adding, setAdding] = useState(false);
   const [announce, setAnnounce] = useState("");
   const refocus = useRef<{ id: string; dir: "up" | "down" } | null>(null);
@@ -224,7 +228,13 @@ export function JourneyEditor({
                 </div>
               </div>
 
-              {expanded ? (
+              {expanded && phone ? (
+                <PaSheet title={stepTitle(s)} open onClose={() => setOpen((p) => ({ ...p, [s.id]: false }))} foot={<button type="button" className="pa-pbtn" onClick={() => setOpen((p) => ({ ...p, [s.id]: false }))}>Done</button>}>
+                  <div id={bodyId} className="pt-1 pb-2">
+                    <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} error={err} patchInterview={patchInterview} />
+                  </div>
+                </PaSheet>
+              ) : expanded ? (
                 <div id={bodyId} className="mb-4 ml-9 max-w-[760px] border-l border-(--ap-line-2) pl-4">
                   <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} error={err} patchInterview={patchInterview} />
                 </div>
@@ -339,15 +349,18 @@ function QuestionsEditor({ extras, onExtras, error }: { extras: JourneyExtras; o
     <div className="flex flex-col gap-3">
       {qs.length === 0 ? <p className="text-[14px] text-(--ap-muted)">No screening questions. Answers are stored with each application.</p> : null}
       {qs.map((q, i) => (
-        <div key={q.id} className="grid grid-cols-1 gap-2 min-[700px]:grid-cols-[minmax(0,1fr)_150px_110px_40px] min-[700px]:items-center">
+        <div key={q.id} className="grid grid-cols-1 gap-3 rounded-2xl border border-[#e6e0ea] p-3.5 [html[data-admin-theme=dark]_&]:border-[#3a2a33] min-[700px]:grid-cols-[minmax(0,1fr)_150px_110px_40px] min-[700px]:items-center min-[700px]:gap-2 min-[700px]:rounded-none min-[700px]:border-0 min-[700px]:p-0">
+          <span className="text-[13px] font-bold text-(--ap-ink-2) min-[700px]:hidden">Question {i + 1}</span>
           <input aria-label={`Question ${i + 1}`} className="ap-input" placeholder="Question" value={q.text} maxLength={200} onChange={(e) => set(qs.map((x) => (x.id === q.id ? { ...x, text: e.target.value } : x)))} />
           <SelectMenu label={`Question ${i + 1} answer type`} value={q.answerType} options={[{ value: "yes-no", label: "Yes / No" }, { value: "text", label: "Short answer" }]} onChange={(v) => set(qs.map((x) => (x.id === q.id ? { ...x, answerType: v as "yes-no" | "text" } : x)))} />
-          <label className="flex items-center gap-2 text-[14px]">
-            <input type="checkbox" className="size-5 accent-(--ap-violet)" checked={q.required} onChange={(e) => set(qs.map((x) => (x.id === q.id ? { ...x, required: e.target.checked } : x)))} /> Required
-          </label>
-          <button type="button" aria-label={`Remove question ${i + 1}`} onClick={() => set(qs.filter((x) => x.id !== q.id))} className={ICON_BTN}>
-            <Trash2 className="size-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center justify-between min-[700px]:contents">
+            <label className="flex items-center gap-2 text-[14px]">
+              <input type="checkbox" className="size-5 accent-(--ap-violet)" checked={q.required} onChange={(e) => set(qs.map((x) => (x.id === q.id ? { ...x, required: e.target.checked } : x)))} /> Required
+            </label>
+            <button type="button" aria-label={`Remove question ${i + 1}`} onClick={() => set(qs.filter((x) => x.id !== q.id))} className={ICON_BTN}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       ))}
       <FieldError>{error}</FieldError>

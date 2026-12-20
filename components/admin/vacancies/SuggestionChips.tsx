@@ -76,7 +76,7 @@ export function SuggestionChips({ noun, groups, value, onChange }: { noun: strin
 /** Experience-summary templates. Same chip look; the matching one shows selected. A click fills the field (the click is the consent to replace). */
 export function TemplateChips({ items, current, onPick }: { items: string[]; current: string; onPick: (t: string) => void }) {
   return (
-    <div role="group" aria-label="Experience summary suggestions" className="mt-3 flex flex-wrap gap-2">
+    <div role="group" aria-label="Experience summary suggestions" data-tchips="" className="mt-3 flex flex-wrap gap-2">
       {items.map((t) => (
         <Chip key={t} label={t} name="Experience summary" pressed={current.trim().toLowerCase() === t.toLowerCase()} onClick={() => onPick(t)} />
       ))}

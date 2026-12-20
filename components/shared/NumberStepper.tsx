@@ -33,7 +33,7 @@ export function NumberStepper({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
+      <div data-stepper="" className="flex items-center gap-2">
         <button type="button" aria-label="Decrease" className={btn} disabled={n <= min} onClick={() => set(n - 1)}>
           <span aria-hidden="true" className="text-[22px] leading-none">−</span>
         </button>

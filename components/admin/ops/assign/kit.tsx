@@ -44,15 +44,11 @@ export function Banner({ tone, children, action, onDismiss }: { tone: "ok" | "wa
 }
 
 /** Phone inner-screen header: back arrow + title. Desktop shows nothing (it uses a text link + PageHeading). */
-export function BackHeader({ href, label, title }: { href: string; label: string; title: string }) {
-  return (
-    <div className="mb-2 flex items-center gap-1 min-[768px]:hidden">
-      <Link href={href} aria-label={`Back to ${label}`} className="ap-hit -ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-(--ap-ink) active:bg-(--ap-line-2)">
-        <ChevronLeft className="size-6" aria-hidden="true" />
-      </Link>
-      <h1 className="min-w-0 flex-1 text-[20px] leading-tight font-semibold text-(--ap-ink)">{title}</h1>
-    </div>
-  );
+export function BackHeader(props: { href: string; label: string; title: string }) {
+  // Stage 3: the shell's phone top bar is the one back button + title on every page; this older phone header
+  // would draw a second one. Kept (returns nothing) so the 18 callers need no change.
+  void props;
+  return null;
 }
 
 /** Desktop text back link (hidden on phones, which have BackHeader). */

@@ -783,6 +783,8 @@ function pageTitle(pathname: string) {
     if (job[1] === "settings") return "Job settings";
     return job[2] ? "Edit job" : "";
   }
+  const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
+  if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";
   const hit = PAGE_TITLES.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
   return hit?.[1] ?? activeNavItem(pathname)?.label ?? "Admin";
 }

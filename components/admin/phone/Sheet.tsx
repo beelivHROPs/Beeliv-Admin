@@ -9,7 +9,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./pa.css";
 
-export function PaSheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
+export function PaSheet({ title, open, onClose, children, foot }: { title: string; open: boolean; onClose: () => void; children: ReactNode; /** Pinned under the scrolling body (e.g. a Done button). */ foot?: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -39,6 +39,7 @@ export function PaSheet({ title, open, onClose, children }: { title: string; ope
           </button>
         </div>
         <div className="pa-sheet-body">{children}</div>
+        {foot ? <div className="flex-none pt-3">{foot}</div> : null}
       </div>
     </div>,
     document.body,
