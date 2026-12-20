@@ -220,3 +220,6 @@ html[data-admin-theme="dark"] .ad-pinv-step:not(.on) b { color: var(--ap-ink-2);
 html[data-admin-theme="dark"] .pa-sheet-wrap { background: transparent !important; }
 html[data-admin-theme="dark"] .pa .pa-sheet { background: var(--ap-surface) !important; }
 .pa.pa-body { max-width: 100%; overflow-x: clip; }
+/* Small pill action inside a row (sheet .sbtn): 36px, the chip height. */
+.pa .pa-sbtn { height: 36px; border-radius: 18px; background: var(--admin-primary); color: #fff; font-size: 14px; font-weight: 700; padding: 0 14px; display: inline-flex; align-items: center; flex: none; }
+.pa .pa-pbtn:disabled { opacity: .5; }

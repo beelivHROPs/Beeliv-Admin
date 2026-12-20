@@ -16,6 +16,8 @@ import { rowOpenClick, rowOpenKey } from "@/components/admin/RowClick";
 import { AdminState, useUrlParams } from "@/components/admin/staff/parts";
 import { useHrCoverage, type CoverageClient } from "@/lib/admin/ops/hr-coverage";
 import { ClientCoverageSheet, requestsChip } from "./ClientCoverageSheet";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneCoverage } from "./PhoneCoverage";
 
 type Quick = "all" | "no-hr" | "late";
 const QUICK: Quick[] = ["all", "no-hr", "late"];
@@ -24,6 +26,12 @@ const isQuick = (v: string): v is Quick => (QUICK as string[]).includes(v);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function HrCoverageView() {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneCoverage /> : <DesktopCoverage />;
+}
+
+function DesktopCoverage() {
   const url = useUrlParams();
   const live = useHrCoverage(true);
   const rawQuick = url.get("quick");
