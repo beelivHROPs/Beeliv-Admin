@@ -133,7 +133,7 @@ export function InterviewDetailView({ id }: { id: string }) {
         ) : null}
         <div className="pa-card flex items-center gap-3 p-3.5">
           <AdminAvatar name={d.candidateName} placementId={d.applicantId} size={52} />
-          <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! whitespace-normal!">{d.candidateName}</span><span className="pa-sub block whitespace-normal!">{d.vacancy} · {d.client}</span></span>
+          <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! leading-tight">{d.candidateName}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{d.vacancy} · {d.client}</span></span>
           <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
         </div>
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} />

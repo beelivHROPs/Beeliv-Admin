@@ -107,7 +107,7 @@ export function PhoneApproval({ a, busy, notice, onApprove, onAsk }: { a: Approv
     <div className="pa pa-body" style={{ gap: 12, paddingBottom: deciding ? 150 : undefined }}>
       <div className="pa-card flex items-center gap-3 p-3.5">
         <AdminAvatar name={a.applicant.name} photoUrl={a.applicant.photoUrl} placementId={a.applicant.id} size={52} />
-        <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! whitespace-normal!">{a.applicant.name}</span><span className="pa-sub block whitespace-normal!">{KIND_LABEL[a.kind]} · {a.role} · {a.client}</span></span>
+        <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! leading-tight">{a.applicant.name}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{KIND_LABEL[a.kind]} · {a.role} · {a.client}</span></span>
         <Chip s={a.status} />
       </div>
       {notice}
@@ -142,7 +142,7 @@ export function PhoneApproval({ a, busy, notice, onApprove, onAsk }: { a: Approv
       {a.history.length ? (
         <>
           <p className="pa-cap" style={{ marginBottom: -6 }}>History</p>
-          <div className="pa-card">{a.history.map((h) => <div key={h.id} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block whitespace-normal!">{h.action}</span><span className="pa-sub block whitespace-normal!">{h.actor} · {timeAgo(h.at)}{h.reason ? ` · ${h.reason}` : ""}</span></span></div>)}</div>
+          <div className="pa-card">{a.history.map((h) => <div key={h.id} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block whitespace-normal!">{h.action}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{h.actor} · {timeAgo(h.at)}{h.reason ? ` · ${h.reason}` : ""}</span></span></div>)}</div>
         </>
       ) : null}
       {deciding ? (
