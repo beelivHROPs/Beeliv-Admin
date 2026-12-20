@@ -13,7 +13,6 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
-import { SheetFrame } from "@/components/admin/offers/Sheet";
 import { useIsClient, useIsPhone } from "@/components/applicant/motion";
 import { Check, ChevronLeft, LockKeyhole } from "@/components/applicant/icons";
 import { Store } from "@/components/client/icons";
@@ -108,11 +107,12 @@ export function InviteFrame({
   const phone = useIsPhone();
   if (phone) {
     return (
-      <SheetFrame title={title} description={description} onClose={onClose} busy={busy} width={width} footer={footer}>
+      <PhoneInvite title={title} description={description} steps={steps} step={step} onClose={onClose} busy={busy} footer={footer} onSubmit={onSubmit}>
         {children}
-      </SheetFrame>
+      </PhoneInvite>
     );
   }
+  void width;
   return (
     <InvitePage kind={kind} title={cardTitle ?? title} description={description} steps={steps} step={step} summary={summary} onClose={onClose} busy={busy} footer={footer} onSubmit={onSubmit}>
       {children}
@@ -217,5 +217,67 @@ function InvitePage({ kind, title, description, steps, step = 0, summary, onClos
       </div>
     </div>,
     host,
+  );
+}
+
+/**
+ * Phone invite, from the design sheet (project/PA_Invite.dc.html): full screen, white top bar (round back + title),
+ * numbered steps (plum circle = this step, outline = the others), the form, then the action buttons floating at the
+ * bottom (no container) and "The link expires in 7 days." Same steps and fields as desktop; phone layout only.
+ */
+function PhoneInvite({ title, description, steps, step = 0, onClose, busy, footer, onSubmit, children }: {
+  title: string; description?: ReactNode; steps?: string[]; step?: number; onClose: () => void; busy: boolean; footer: ReactNode; onSubmit?: () => void; children: ReactNode;
+}) {
+  const isClient = useIsClient();
+  const titleId = useId();
+  const dialogRef = useDialogFocus<HTMLDivElement>(busy ? undefined : onClose);
+  useEffect(() => {
+    const html = document.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = was; };
+  }, []);
+  if (!isClient) return null;
+  const Body = onSubmit ? "form" : "div";
+  const names = steps?.length ? steps : [title];
+  return createPortal(
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="ad-pinv admin-theme pa fixed inset-0 z-[120] flex flex-col outline-none">
+      <div className="ad-pinv-top">
+        <button type="button" onClick={onClose} disabled={busy} aria-label="Back" className="pa-rb"><ChevronLeft className="size-5" aria-hidden="true" /></button>
+        <h1 id={titleId} className="m-0 min-w-0 flex-1 truncate text-[18px] font-bold">{title.replace(/:.*$/, "")}</h1>
+      </div>
+      <Body
+        className="flex min-h-0 flex-1 flex-col"
+        {...(onSubmit ? { noValidate: true, onSubmit: (e: React.FormEvent) => { e.preventDefault(); onSubmit(); } } : {})}
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
+          <ol className="m-0 list-none p-0" aria-label="Steps">
+            {names.map((n, i) => (
+              <li key={n} className={`ad-pinv-step ${i === step ? "on" : ""}`} aria-current={i === step ? "step" : undefined}>
+                <div className="flex items-center gap-2.5">
+                  <span className="ad-pinv-num">{i < step ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}</span>
+                  <b className="text-[16px]">{n}</b>
+                  {i < step ? <span className="ml-auto text-[13px] text-(--ap-muted)">Done</span> : null}
+                </div>
+                {i === step ? (
+                  <div className="ad-pinv-body mt-3.5 flex flex-col gap-3.5">
+                    {description ? <p className="m-0 text-[13.5px] leading-snug text-(--ap-muted)">{description}</p> : null}
+                    {children}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+          <div className="h-36" aria-hidden="true" />
+        </div>
+        {footer ? (
+          <div className="ad-pinv-foot">
+            <div className="flex flex-col-reverse gap-2.5 [&>*]:w-full">{footer}</div>
+            <p className="m-0 mt-2 text-center text-[12.5px] text-(--ap-muted)">The link expires in 7 days.</p>
+          </div>
+        ) : null}
+      </Body>
+    </div>,
+    document.body,
   );
 }

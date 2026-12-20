@@ -95,7 +95,7 @@ export function PhoneJobs() {
           <input type="search" value={text} maxLength={100} onChange={(e) => onSearch(e.target.value)} placeholder="Search jobs" autoComplete="off" />
           {text ? <button type="button" aria-label="Clear search" onClick={() => onSearch("")} className="flex size-8 items-center justify-center"><Ic d={<path d="M6 6l12 12M18 6L6 18" />} /></button> : null}
         </label>
-        <button type="button" className="pa-gbtn" style={{ height: 48, borderRadius: 24, padding: "0 14px", ...(narrowed ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : {}) }} onClick={() => setFilters(true)} aria-label={narrowed ? `Filters, ${narrowed} on` : "Filters"}>
+        <button type="button" className="pa-gbtn flex-none" style={{ height: 48, borderRadius: 24, padding: "0 14px", ...(narrowed ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : {}) }} onClick={() => setFilters(true)} aria-label={narrowed ? `Filters, ${narrowed} on` : "Filters"}>
           <Ic d={<path d="M4 6h16M7 12h10M10 18h4" />} />
           {narrowed ? `Filters · ${narrowed}` : "Filters"}
         </button>

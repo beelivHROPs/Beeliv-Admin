@@ -63,7 +63,7 @@ html[data-admin-theme="dark"] :is(.pa-sub, .pa-empty, .pa-tile > span, .pa-scope
 /* ---- shared controls (sheet base CSS + premium layer) ---- */
 .pa .pa-rb { width: 40px; height: 40px; border-radius: 20px; border: 0; background: #fff; display: flex; align-items: center; justify-content: center; color: #1f1a20; flex: none; cursor: pointer; padding: 0; box-shadow: 0 1px 2px rgba(28,18,40,.06), 0 6px 14px -6px rgba(28,18,40,.18); }
 .pa .pa-rb-36 { width: 36px; height: 36px; }
-.pa-search { flex: 1; display: flex; align-items: center; gap: 8px; height: 48px; border: 1px solid #e6e0ea; border-radius: 24px; background: #fff; padding: 0 14px; color: #625a64; }
+.pa-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 48px; border: 1px solid #e6e0ea; border-radius: 24px; background: #fff; padding: 0 14px; color: #625a64; }
 .pa-search input { border: 0; outline: 0; flex: 1; min-width: 0; font-family: inherit; font-size: 16px; background: transparent; color: #1f1a20; }
 .pa-search input::-webkit-search-cancel-button { display: none; }
 .pa .pa-gbtn { height: 48px; border-radius: 24px; border: 1px solid #d9d2dc; background: #fff; color: #1f1a20; font-family: inherit; font-size: 15px; font-weight: 700; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -201,3 +201,22 @@ html[data-admin-theme="dark"] .pa .pa-more-out { color: #f08a9c; }
 html[data-admin-theme="dark"] .pa.pa-dk-page { background: var(--ap-bg) !important; color: var(--ap-ink); }
 html[data-admin-theme="dark"] .pa .pa-dk-late { color: #f08a9c !important; }
 html[data-admin-theme="dark"] .pa.pa-dk-page .pa-tt { color: var(--ap-ink) !important; }
+
+/* Phone invite (sheet PA_Invite) */
+.ad-pinv { background: #fff; color: #1f1a20; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
+.ad-pinv-top { display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; border-bottom: 1px solid #f1eef3; flex: none; }
+.ad-pinv-step { padding: 16px; border-bottom: 1px solid #f1eef3; }
+.ad-pinv-num { width: 26px; height: 26px; border-radius: 13px; border: 1.5px solid #d9d2dc; color: #625a64; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.ad-pinv-step.on .ad-pinv-num { background: var(--admin-primary, #8b2252); border-color: var(--admin-primary, #8b2252); color: #fff; }
+.ad-pinv-step:not(.on) b { color: #4a434c; font-weight: 600; }
+.ad-pinv-body label, .ad-pinv-body [class*="FIELD_LABEL"] { font-size: 13px; font-weight: 700; }
+.ad-pinv-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: transparent; }
+.ad-pinv-foot :is(button, a) { min-height: 48px; border-radius: 999px !important; font-size: 15px !important; font-weight: 700 !important; }
+html[data-admin-theme="dark"] .ad-pinv { background: var(--ap-bg); color: var(--ap-ink); }
+html[data-admin-theme="dark"] :is(.ad-pinv-top, .ad-pinv-step) { border-color: var(--ap-line-2); }
+html[data-admin-theme="dark"] .ad-pinv-num { border-color: var(--ap-line); color: var(--ap-ink-2); }
+html[data-admin-theme="dark"] .ad-pinv-step:not(.on) b { color: var(--ap-ink-2); }
+/* Drawers are drawn outside the shell: they take the dark tokens (admin.css) but the backdrop stays see-through. */
+html[data-admin-theme="dark"] .pa-sheet-wrap { background: transparent !important; }
+html[data-admin-theme="dark"] .pa .pa-sheet { background: var(--ap-surface) !important; }
+.pa.pa-body { max-width: 100%; overflow-x: clip; }

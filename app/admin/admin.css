@@ -245,7 +245,7 @@ html[data-admin-theme="dark"] [data-slot="dialog-content"] [data-slot="dialog-cl
 html[data-admin-theme="dark"] body {
   background: #130c10;
 }
-html[data-admin-theme="dark"] .applicant-shell {
+html[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --admin-fill: #8b2252;
   --admin-fill-hover: #a4306a;
   --admin-d-champagne: #c1ac75;

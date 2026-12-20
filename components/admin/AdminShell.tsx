@@ -18,6 +18,7 @@ import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { PhoneMoreContext, type MoreData } from "@/components/admin/phone/PhoneMorePage";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -318,7 +319,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         )}
 
         {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
-        <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} />
+        <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} can={(href) => canOpenRoute(navRole, href)} />
         <ConfirmHost />
       </div>
     </MotionRoot>
@@ -899,7 +900,7 @@ function MobileBottomNav({ pathname, ops, onAdd, onMore, moreActive }: { pathnam
 }
 
 /** Phone sheets: Administration menu and Quick add. */
-function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren }: { sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
+function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, peopleChildren, recruitmentChildren, can }: { can: (href: string) => boolean; sheet: "admin" | "add" | null; onClose: () => void; counts: ShellNavCounts; session: AdminSession | null; adminItems: AdminNavItem[]; opsItems: AdminNavItem[]; peopleChildren: AdminNavChild[]; recruitmentChildren: AdminNavChild[] }) {
   const signOut = useSignOut();
   const [invite, setInvite] = useState<InvitationKind | null>(null);
   return (
@@ -997,26 +998,18 @@ function MobileSheets({ sheet, onClose, counts, session, adminItems, opsItems, p
         </div>
       </MoreSheet>
 
-      <MoreSheet open={sheet === "add"} onClose={onClose} title="Add">
-        <div className="flex flex-col">
-          <Can cap="invitations.manage">
-            <button type="button" className={QUICK_ROW} onClick={() => { onClose(); setInvite("client"); }}>
-              <Plus className="size-[19px]" aria-hidden="true" /> Invite client
-            </button>
-            <button type="button" className={QUICK_ROW} onClick={() => { onClose(); setInvite("staff"); }}>
-              <Plus className="size-[19px]" aria-hidden="true" /> Invite staff
-            </button>
-          </Can>
-          <Can cap="vacancy.create">
-            <Link href="/admin/recruitment/vacancies/new" onClick={onClose} className={QUICK_ROW}>
-              <Plus className="size-[19px]" aria-hidden="true" /> New vacancy
-            </Link>
-          </Can>
-          <Link href="/admin/recruitment/interviews" onClick={onClose} className={QUICK_ROW}>
-            <CalendarCheck className="size-[19px]" aria-hidden="true" /> Schedule interview
-          </Link>
-        </div>
-      </MoreSheet>
+      {/* Sheet PA_Add: plain rows (title + one grey line + chevron). Each row only when the role may do it. */}
+      <PaSheet title="Add" open={sheet === "add"} onClose={onClose}>
+        <Can cap="vacancy.create"><PaSheetRow href="/admin/recruitment/vacancies/new" onClick={onClose} title="New job" sub="Post a vacancy" /></Can>
+        {can("/admin/recruitment/interviews") ? <PaSheetRow href="/admin/recruitment/interviews" onClick={onClose} title="Interview" sub="Schedule with an applicant" /> : null}
+        {can("/admin/recruitment/offers/new") ? <PaSheetRow href="/admin/recruitment/offers/new" onClick={onClose} title="Offer" sub="For a selected applicant" /> : null}
+        {can("/admin/announcements/new") ? <PaSheetRow href="/admin/announcements/new" onClick={onClose} title="Announcement" sub="To staff or clients" /> : null}
+        {can("/admin/sops-training/new") ? <PaSheetRow href="/admin/sops-training/new" onClick={onClose} title="SOP or training" sub="PDF or video link" /> : null}
+        <Can cap="invitations.manage">
+          <PaSheetRow title="Invite staff" sub="Existing staff join by invitation" onClick={() => { onClose(); setInvite("staff"); }} />
+          <PaSheetRow title="Invite client" sub="A business joins by invitation" onClick={() => { onClose(); setInvite("client"); }} />
+        </Can>
+      </PaSheet>
       {invite ? <InviteSheet kind={invite} onClose={() => setInvite(null)} /> : null}
     </>
   );
