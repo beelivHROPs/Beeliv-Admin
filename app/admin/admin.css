@@ -2188,3 +2188,22 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
   html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick { background: var(--ap-surface, #1c1217) !important; color: var(--ap-ink) !important; border-color: var(--ap-line) !important; }
   html[data-admin-theme="dark"].admin-app main [data-tchips] > .ap-pick[aria-pressed="true"] { background: rgba(214, 120, 165, .14) !important; color: #f0bcd4 !important; border-color: #c45a8c !important; }
 }
+
+/* ---------- Stage 3 phone: confirmation pop-up in the sheet design (lead 2026-12-20) ----------
+   The shared ConfirmSheet (components/applicant/dialogs) keeps its Applicant look elsewhere; inside the Admin app on
+   phones it takes the PA_* type and buttons: Karla type, 48px pills, role colour, no gradient. */
+@media (max-width: 767px) {
+  html.admin-app .ap-confirm { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
+  html.admin-app .ap-confirm h2 { font-size: 21px !important; font-weight: 700; }
+  html.admin-app .ap-confirm :is(.ap-btn, .ap-input) { font-family: inherit; }
+  html.admin-app .ap-confirm .ap-btn { box-shadow: none !important; height: 48px; min-height: 48px; border-radius: 24px; font-size: 15px; font-weight: 700; box-shadow: none; background-image: none; }
+  html.admin-app .ap-confirm .ap-btn-p { background: var(--admin-primary); border: 1px solid var(--admin-primary); color: #fff; }
+  html.admin-app .ap-confirm .ap-btn-o { background: #fff; border: 1px solid #d9d2dc; color: #1f1a20; }
+  html.admin-app .ap-confirm .ap-btn-danger { background: #b4233c; border: 1px solid #b4233c; color: #fff; }
+  html.admin-app[data-admin-theme="dark"] .ap-confirm .ap-btn-p { background: var(--admin-fill, var(--admin-primary)); border-color: var(--admin-fill, var(--admin-primary)); }
+  html.admin-app[data-admin-theme="dark"] .ap-confirm .ap-btn-o { background: var(--ap-surface); border-color: var(--ap-line); color: var(--ap-ink); }
+}
+/* Phone: dialogs that portal to <body> (note, reason and confirm sheets) take the sheet body font, not the old Inter. */
+@media (max-width: 767px) {
+  html.admin-app [role="dialog"], html.admin-app [role="alertdialog"] { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
+}

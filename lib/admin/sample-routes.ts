@@ -39,6 +39,7 @@ const REAL_PREFIXES = [
   "/admin/recruitment/tests", // tests and forms, results and marking (docs/contracts/forms.sql, lib/admin/tests/live.ts)
   "/admin/lists/job-templates", // job templates in the database (job-templates.sql, lib/admin/journey-templates/live.ts)
   "/admin/search", // live search reads only real-data sources (LIVE_SOURCES in components/admin/search/adminSearchProvider.ts)
+  "/admin/add", // phone Add page: only links to the create forms the role may open, no records
   "/admin/more", // phone More page: only the role's menu links (components/admin/phone/PhoneMorePage.tsx), no records
 ] as const;
 

@@ -98,7 +98,7 @@ export function ConfirmShell({
 
   return (
     <motion.div
-      className={`applicant-shell ${newsreader.variable} fixed inset-0 flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
+      className={`applicant-shell ap-confirm ${newsreader.variable} fixed inset-0 flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
       style={{ zIndex: z, background: "rgba(17,17,27,.5)" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
