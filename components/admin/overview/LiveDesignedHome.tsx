@@ -21,6 +21,8 @@ import type { HrOverview } from "@/lib/admin/types";
 import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
 import { listCases } from "@/lib/admin/inbox/cases";
+import { listApplicants } from "@/lib/admin/applicants/service";
+import { listInterviews } from "@/lib/admin/interviews/service";
 import { HrPhoneHome, OpsPhoneHome, type PhoneCards } from "@/components/admin/phone/PhoneHomes";
 
 type State = { status: "loading" | "ready" | "failed" | "wait"; summary: HomeSummary | null; invitations: InvitationListItem[] | null };
@@ -28,7 +30,14 @@ const INITIAL: State = { status: "loading", summary: null, invitations: null };
 const NEED_KEYS: HomeMetricKey[] = ["documentsAwaitingHr", "staffUnplaced", "pendingInvitations"];
 const ROLE_LABEL = { hr_manager: "HR Manager", hr_officer: "HR Officer", head_of_operations: "Head of Operations", client: "Client", talent: "Staff" };
 
-async function readHome(): Promise<State> {
+/** Localhost sample only (the server decides; never on live): a believable summary so the phone Home can be reviewed. */
+const SAMPLE_SUMMARY: HomeSummary = {
+  generatedAt: new Date(0).toISOString(),
+  staffPlaced: { status: "available", count: 42 }, staffUnplaced: { status: "available", count: 3 }, activeClients: { status: "available", count: 2 },
+  activeOutlets: { status: "available", count: 5 }, documentsAwaitingHr: { status: "available", count: 4 }, pendingInvitations: { status: "available", count: 2 },
+} as HomeSummary;
+async function readHome(sample = false): Promise<State> {
+  if (sample) return { status: "ready", summary: SAMPLE_SUMMARY, invitations: [] };
   try {
     const response = await fetch("/api/admin/summary", { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000) });
     if (response.status === 429) return { ...INITIAL, status: "wait" };
@@ -52,11 +61,11 @@ async function readHome(): Promise<State> {
  */
 type LiveCards = PhoneCards;
 const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null, openMessages: null, newApplicants: null };
-async function readCards(): Promise<LiveCards> {
+async function readCards(sample = false): Promise<LiveCards> {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const now = new Date();
   const [apps, vacs, att] = await Promise.all([
-    liveApplicantsAdapter.listApplicants({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 500 }).catch(() => null),
+    (sample ? listApplicants : liveApplicantsAdapter.listApplicants)({ search: "", tab: "all", stage: "", vacancyId: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 500 }).catch(() => null),
     (process.env.NEXT_PUBLIC_VACANCIES_BACKEND_ENABLED === "true" ? liveVacancyAdapter.listVacancies({ search: "", tab: "all", status: "", department: "", clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 200 } as never) : Promise.resolve(null)).catch(() => null),
     listAttendance({ search: "", tab: "all", from: iso(new Date(now.getTime() - 6 * 86_400_000)), to: iso(now), clientId: "", outletId: "", pageSize: 2000 }).catch(() => null),
   ]);
@@ -77,7 +86,7 @@ async function readCards(): Promise<LiveCards> {
       absent: mine.filter((r) => r.status === "absent").length, onLeave: mine.filter((r) => r.status === "on-leave").length } as never);
   }
   const start = new Date(now); start.setHours(0, 0, 0, 0);
-  const ivs = await liveInterviewsAdapter.listInterviews({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
+  const ivs = await (sample ? listInterviews : liveInterviewsAdapter.listInterviews)({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
   const cases = await listCases("all", "").catch(() => null);
   const openMessages = cases ? Math.max(0, (cases.counts.all ?? 0) - (cases.counts.resolved ?? 0)) : null;
   const newApplicants = apps ? rows.filter((a) => a.stage === 0 && a.status === "active").length : null;
@@ -93,7 +102,7 @@ async function readCards(): Promise<LiveCards> {
 }
 
 /** phoneOnly: render just the Stage 3 phone Home (used on /admin/ops, whose desktop is the Ops board). */
-export function LiveDesignedHome({ variant, phoneOnly = false }: { variant: "hr" | "ops"; phoneOnly?: boolean }) {
+export function LiveDesignedHome({ variant, phoneOnly = false, sample = false }: { variant: "hr" | "ops"; phoneOnly?: boolean; sample?: boolean }) {
   // The Head of Operations' home is the Operations Home (/admin/ops): opening /admin forwards there (lead 2026-12-06).
   const accessRole = useAccessRole();
   const router = useRouter();
@@ -103,20 +112,20 @@ export function LiveDesignedHome({ variant, phoneOnly = false }: { variant: "hr"
   }, [toOps, router]);
   const profile = useLiveAdminProfile();
   const [cards, setCards] = useState<LiveCards>(EMPTY_CARDS);
-  useEffect(() => { let off = false; void readCards().then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, []);
+  useEffect(() => { let off = false; void readCards(sample).then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, [sample]);
   const [state, setState] = useState<State>(INITIAL);
   const generation = useRef(0);
   const load = useCallback(() => {
     const current = ++generation.current;
     setState(INITIAL);
-    void readHome().then(next => { if (generation.current === current) setState(next); });
-  }, []);
+    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
+  }, [sample]);
   const invalidate = useCallback(() => { ++generation.current; }, []);
   useEffect(() => {
     const current = ++generation.current;
-    void readHome().then(next => { if (generation.current === current) setState(next); });
+    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
     return invalidate;
-  }, [invalidate]);
+  }, [invalidate, sample]);
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
   if (toOps) return null;

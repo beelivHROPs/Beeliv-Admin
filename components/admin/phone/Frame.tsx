@@ -76,26 +76,31 @@ export function PhoneTopbar({ kind, title, firstName, avatar, accountHref, notif
 }
 export const PHONE_ROUND_BUTTON = RB;
 
+/**
+ * Bottom bar: the design sheet's FLOATING bar (".nav.fnav", lead 2026-12-20 "it's the floating nav"): 70px pill,
+ * 12px from the sides and 16px (+ safe area) from the bottom, frosted white, soft shadow; active item = 54x32 tint
+ * pill behind the icon and an 800-weight label; raised 56px Add button with a white ring.
+ */
 export function PhoneNav({ items, onAdd }: { items: { key: string; label: string; icon: ReactNode; href?: string; onClick?: () => void; active: boolean }[]; onAdd: () => void }) {
   const cell = (i: (typeof items)[number]) => {
     const inner = (
       <>
-        {i.active ? <span className="absolute -top-[6px] left-1/2 h-[30px] w-11 -translate-x-1/2 rounded-[15px]" style={{ background: "var(--admin-tint)" }} aria-hidden="true" /> : null}
+        {i.active ? <span className="absolute -top-[5px] left-1/2 h-8 w-[54px] -translate-x-1/2 rounded-2xl" style={{ background: "var(--admin-tint)" }} aria-hidden="true" /> : null}
         <span className="relative">{i.icon}</span>
-        <span className="relative">{i.label}</span>
+        <span className="relative" style={i.active ? { fontWeight: 800 } : undefined}>{i.label}</span>
       </>
     );
-    const cls = "relative flex flex-col items-center gap-[3px] text-[11px] font-semibold";
+    const cls = "relative flex flex-col items-center gap-1 text-[11.5px] font-semibold";
     const style = { color: i.active ? "var(--admin-primary)" : "#625a64" };
     return i.href ? <Link key={i.key} href={i.href} className={cls} style={style} aria-current={i.active ? "page" : undefined}>{inner}</Link> : <button key={i.key} type="button" onClick={i.onClick} className={cls} style={style} aria-pressed={i.active}>{inner}</button>;
   };
   const [a, b, c, d] = items;
   return (
-    <nav aria-label="Admin navigation" className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(84px+env(safe-area-inset-bottom,0px))] grid-cols-5 items-end border-t border-[rgba(28,18,40,.06)] bg-white/[.86] px-1 pb-[calc(22px+env(safe-area-inset-bottom,0px))] backdrop-blur-[14px] min-[768px]:hidden" style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}>
+    <nav aria-label="Admin navigation" className="fixed inset-x-3 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-40 grid h-[70px] grid-cols-5 items-center rounded-[35px] bg-white/[.94] px-1.5 shadow-[0_1px_2px_rgba(28,18,40,.06),0_18px_34px_-16px_rgba(28,18,40,.35)] backdrop-blur-[14px] min-[768px]:hidden" style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}>
       {cell(a)}
       {cell(b)}
-      <button type="button" onClick={onAdd} aria-haspopup="dialog" aria-label="Add" className="relative flex flex-col items-center gap-[3px] text-[11px] font-semibold text-[#625a64]">
-        <span className="absolute -top-[30px] left-1/2 flex size-[52px] -translate-x-1/2 items-center justify-center rounded-full text-white shadow-[0_8px_20px_rgba(30,10,20,.25)]" style={{ background: "var(--admin-primary)" }}>{PhoneIcons.plus}</span>
+      <button type="button" onClick={onAdd} aria-haspopup="dialog" aria-label="Add" className="relative flex flex-col items-center gap-1 text-[11.5px] font-semibold text-[#625a64]">
+        <span className="absolute -top-[34px] left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full text-white" style={{ background: "var(--admin-primary)", boxShadow: "0 0 0 5px rgba(255,255,255,.9), 0 12px 24px -8px var(--admin-deep)" }}>{PhoneIcons.plus}</span>
         <span className="h-[22px]" aria-hidden="true" />
         Add
       </button>

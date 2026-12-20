@@ -63,7 +63,7 @@ import { InterviewSoonSound } from "./InterviewSoonSound";
 import { LiveEventSounds } from "./LiveEventSounds";
 import { ApprovalWaitingSound } from "./ops/ApprovalWaitingSound";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
-import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
+import { GlobalSearch } from "@/components/shared/search/GlobalSearch";
 import { useAdminSearchProvider } from "./search/adminSearchProvider";
 
 export const ADMIN_THEME = `applicant-shell admin-theme ${ADMIN_ROLE_CLASS} ${newsreader.variable}`;
@@ -755,7 +755,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/people", "People"],
   ["/admin/notifications", "Notifications"],
   ["/admin/settings", "Settings"],
-  ["/admin/search", "Search"],
+  ["/admin/search", ""], // the sheet leaves the Search top bar untitled
   ["/admin/inbox", "Inbox"],
 ];
 function pageTitle(pathname: string) {
@@ -766,7 +766,6 @@ function pageTitle(pathname: string) {
 /** Phone top bar: logo + the page's name (the page's own title is hidden on phones) + Admin menu + bell. */
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
-  const provider = useAdminSearchProvider(useSignOut());
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
   const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
@@ -778,7 +777,7 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
       accountHref="/admin/settings"
       notificationsHref={ADMIN_NOTIFICATIONS_HREF}
       unread={unread}
-      search={<GlobalSearchButton provider={provider} themeClass={THEME} className={PHONE_ROUND_BUTTON} />}
+      search={<Link href="/admin/search" aria-label="Search" className={PHONE_ROUND_BUTTON}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></Link>}
       onBack={() => (window.history.length > 1 ? router.back() : router.push("/admin"))}
     />
   );
