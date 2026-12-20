@@ -10,8 +10,8 @@
  *   bottom button .. "Shortlist N selected"
  *   "..." .......... Put on hold / Reject (each asks for a note, as on desktop) / Move to talent pool, for the selection
  */
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { TopbarMenu } from "@/components/admin/PhoneDetail";
 import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
@@ -38,6 +38,20 @@ export function PhoneShortlist({ initialVacancy = "" }: { initialVacancy?: strin
   const [note, setNote] = useState("");
   const page = live.data;
 
+  const router = useRouter();
+  const selecting = selected.size > 0;
+  // Tap opens the applicant; press-and-hold (450ms) starts selecting; while selecting, a tap adds/removes.
+  const hold = useRef<{ t: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ t: null, fired: false, x: 0, y: 0 });
+  const cancelHold = () => { if (hold.current.t) clearTimeout(hold.current.t); hold.current.t = null; };
+  const tap = (id: string) => (selecting ? toggle(id) : router.push(applicantHref(id)));
+  const press = (id: string) => ({
+    onPointerDown: (e: React.PointerEvent) => { cancelHold(); hold.current = { fired: false, x: e.clientX, y: e.clientY, t: setTimeout(() => { hold.current.fired = true; navigator.vibrate?.(15); toggle(id); }, 450) }; },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.abs(e.clientX - hold.current.x) > 8 || Math.abs(e.clientY - hold.current.y) > 8) cancelHold(); },
+    onPointerUp: cancelHold,
+    onPointerCancel: cancelHold,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: () => { if (hold.current.fired) { hold.current.fired = false; return; } tap(id); },
+  });
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   async function run(action: BulkAction, withNote?: string) {
     if (selected.size === 0 || busy) return;
@@ -70,7 +84,7 @@ export function PhoneShortlist({ initialVacancy = "" }: { initialVacancy?: strin
           {page.facets.vacancies.map((v) => <button key={v.id} type="button" className="pa-pill" aria-pressed={vacancyId === v.id} onClick={() => { setVacancyId(v.id); setSelected(new Set()); }}>{v.name}</button>)}
         </div>
       ) : null}
-      <p className="m-0 text-[13px] leading-snug text-[#625a64]">Screen new applicants: open one, read the answers, then shortlist or decline. Tap a person to select them.</p>
+      <p className="m-0 text-[13px] leading-snug text-[#625a64]">Screen new applicants: open one, read the answers, then shortlist or decline. Press and hold a person to select.</p>
 
       {notice ? (
         <div role={notice.ok ? "status" : "alert"} className="pa-card flex items-center gap-3 p-3.5">
@@ -90,21 +104,29 @@ export function PhoneShortlist({ initialVacancy = "" }: { initialVacancy?: strin
         <div className="pa-card"><p className="pa-empty">{vacancyId ? "Nobody left to screen for this job." : "Nobody is waiting to be screened. New applicants show up here."}</p></div>
       ) : (
         <>
+          {selecting ? (
+            <div className="flex items-center justify-between gap-2 px-1">
+              <b className="text-[14px]">{selected.size} selected</b>
+              <span className="flex items-center gap-1">
+                <button type="button" className="pa-link-btn" onClick={() => setSelected(selected.size === page.rows.length ? new Set() : new Set(page.rows.map((x) => x.id)))}>{selected.size === page.rows.length ? "Unselect all" : "Select all"}</button>
+                <button type="button" className="pa-link-btn" onClick={() => setSelected(new Set())}>Cancel</button>
+              </span>
+            </div>
+          ) : null}
           <div className="pa-card overflow-hidden [&>div:first-child]:border-t-0">
             {page.rows.map((r) => {
               const on = selected.has(r.id);
               const fit = r.fitLabel ? FIT[r.fitLabel] : null;
               return (
-                <div key={r.id} className="pa-row" style={{ minHeight: 64, paddingRight: 6, background: on ? "var(--admin-wash, #faf3f7)" : undefined }}>
-                  <button type="button" aria-pressed={on} onClick={() => toggle(r.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${on ? "Unselect" : "Select"} ${r.name}`}>
-                    <span className="relative flex-none">
-                      <AdminAvatar name={r.name} placementId={r.id} size={40} />
-                      {on ? <span className="absolute -right-0.5 -bottom-0.5 flex size-[18px] items-center justify-center rounded-full text-white ring-2 ring-white" style={{ background: "var(--admin-primary)" }}><Ic s={11} d={<path d="M5 12l5 5 9-10" />} /></span> : null}
-                    </span>
-                    <span className="min-w-0 flex-1"><span className="pa-nm">{r.name}</span><span className="pa-sub">{vacancyId ? "" : `${r.vacancy} · `}{r.experienceYears} {r.experienceYears === 1 ? "yr" : "yrs"} · docs {r.documentsPercent}%</span></span>
-                    {fit ? <span className={`pa-chip ${fit.tone}`}><span className="pa-dot" aria-hidden="true" />{fit.text}</span> : null}
-                  </button>
-                  <Link href={applicantHref(r.id)} aria-label={`Open ${r.name}`} className="flex size-10 flex-none items-center justify-center text-[#625a64]"><Ic d={<path d="M9 6l6 6-6 6" />} /></Link>
+                <div key={r.id} role="button" tabIndex={0} aria-pressed={selecting ? on : undefined}
+                  aria-label={selecting ? `${on ? "Unselect" : "Select"} ${r.name}` : `Open ${r.name}. Press and hold to select`}
+                  {...press(r.id)}
+                  onKeyDown={(e) => { if (e.key === "Enter") tap(r.id); if (e.key === " ") { e.preventDefault(); toggle(r.id); } }}
+                  className="pa-row select-none [-webkit-touch-callout:none]" style={{ minHeight: 64, cursor: "pointer", background: on ? "var(--admin-wash, #faf3f7)" : undefined }}>
+                  {selecting ? <span aria-hidden="true" className="flex size-[22px] flex-none items-center justify-center rounded-full" style={on ? { background: "var(--admin-primary)", color: "#fff" } : { border: "1.5px solid #c9c0cc" }}>{on ? <Ic s={13} d={<path d="M5 12l5 5 9-10" />} /> : null}</span> : null}
+                  <AdminAvatar name={r.name} placementId={r.id} size={40} />
+                  <span className="min-w-0 flex-1"><span className="pa-nm">{r.name}</span><span className="pa-sub">{vacancyId ? "" : `${r.vacancy} · `}{r.experienceYears} {r.experienceYears === 1 ? "yr" : "yrs"} · docs {r.documentsPercent}%</span></span>
+                  {fit ? <span className={`pa-chip ${fit.tone}`}><span className="pa-dot" aria-hidden="true" />{fit.text}</span> : null}
                 </div>
               );
             })}
@@ -113,11 +135,11 @@ export function PhoneShortlist({ initialVacancy = "" }: { initialVacancy?: strin
         </>
       )}
 
-      <div className="pa-foot pa-foot-bare fixed inset-x-0 bottom-0 z-30">
+      {selecting ? <div className="pa-foot pa-foot-bare fixed inset-x-0 bottom-0 z-30">
         <button type="button" className="pa-pbtn" disabled={busy || selected.size === 0} onClick={() => void run("shortlist")}>
-          {selected.size ? `Shortlist ${selected.size} selected` : "Select people to shortlist"}
+          {`Shortlist ${selected.size} selected`}
         </button>
-      </div>
+      </div> : null}
 
       <PaSheet title={selected.size ? `${selected.size} selected` : "Select people first"} open={menu} onClose={() => setMenu(false)}>
         <PaSheetRow title="Put on hold" sub="Asks for a short note" onClick={() => { setMenu(false); if (selected.size) setNoteFor("hold"); }} />

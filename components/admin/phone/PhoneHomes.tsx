@@ -4,20 +4,25 @@
  * Stage 3 phone Homes, translated from the approved design sheet like a Figma hand-off:
  *   HR  = project/PA_Home.dc.html      Ops = project/PA_OpsHome.dc.html
  * Markup mirrors the sheet element by element; styles are the sheet's own (./pa.css). Lead 2026-12-20: SHORT Home,
- * the sheet's first screen only (scope chip, hero, action card, two tiles, one list). Real data only.
+ * the sheet's first screen (scope chip, hero, action card, two tiles, one list), then (lead 2026-12-20 "add more details
+ * to home") the sheet's lower sections: attendance this week, on leave today, applicants by department, plus the
+ * desktop's pipeline / open jobs / placements so nothing on desktop is missing. Real data only; "Upcoming tasks" is
+ * left out until tasks have a live source (desktop shows it empty too).
  *
  * UX decisions where the sheet is silent (static mock-up):
  *  - Hero shows the most urgent real "needs you" item; when nothing waits it says so instead of disappearing.
  *  - Action card / list rows hide or show a one-line empty text, never a fake row.
  *  - A number that could not load shows "–", never 0 (0 would claim "nothing").
  */
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import type { HrOverview } from "@/lib/admin/types";
 import { useApprovals } from "@/lib/admin/ops/hooks";
 import { approvalHref } from "@/components/admin/ops/meta";
-import { HOME_METRICS, homeMetricNote, type HomeMetricKey, type HomeSummary } from "@/components/admin/overview/live-home-model";
+import { APPLICATION_STAGES } from "@/lib/applicant/types";
+import { HOME_METRICS, homeMetricText, homeMetricNote, type HomeMetricKey, type HomeSummary } from "@/components/admin/overview/live-home-model";
 import "./pa.css";
 
 export type PhoneCards = {
@@ -107,6 +112,104 @@ function PersonRow({ href, name, photoUrl, personId, sub, chip }: { href: string
 
 const Empty = ({ children }: { children: ReactNode }) => <p className="pa-empty">{children}</p>;
 
+/* ---------- lower sections (sheet PA_Home: Attendance overview / On leave today / Applicants by department) ---------- */
+
+// Lead 2026-12-20: the approved Recharts phone chart (shared TrendLine), not bars. On-time rate by day, like Attendance.
+const TrendLine = dynamic(() => import("@/components/shared/charts/TrendLine").then((m) => m.TrendLine), { ssr: false, loading: () => <div className="h-[110px]" /> });
+const ATT = [
+  { key: "present", label: "On time", tone: "ok" },
+  { key: "late", label: "Late", tone: "wn" },
+  { key: "absent", label: "Absent", tone: "ro" },
+  { key: "onLeave", label: "On leave", tone: "in" },
+] as const;
+
+function Attendance({ cards }: { cards: PhoneCards }) {
+  const days = cards.attendance[0]?.days ?? [];
+  const rate = (d: (typeof days)[number]) => (d.present + d.late + d.absent ? Math.round((d.present / (d.present + d.late + d.absent)) * 100) : null);
+  const points = days.flatMap((d) => { const r = rate(d); return r === null ? [] : [{ label: d.label, value: r }]; });
+  const avg = points.length ? Math.round(points.reduce((a, p) => a + p.value, 0) / points.length) : null;
+  const today = days.at(-1);
+  return (
+    <section>
+      <div className="pa-sec-head"><h2 className="pa-h2">Attendance overview</h2><Link href="/admin/workforce/attendance" className="pa-sec-link">This week</Link></div>
+      <div className="pa-card" style={{ padding: "14px 16px" }}>
+        {avg === null ? <p className="pa-empty" style={{ padding: "8px 0" }}>No attendance recorded this week yet.</p> : (
+          <>
+            <p className="m-0 text-[12px] font-bold tracking-[.06em] text-[#7a727c] uppercase pa-dk-legend">On-time rate</p>
+            <b className="block text-[30px] leading-tight tabular-nums">{avg}%</b>
+            <TrendLine points={points} unit="%" height={110} className="mt-1" summary={`On-time rate by day: ${points.map((p) => `${p.label} ${p.value}%`).join(", ")}`} />
+          </>
+        )}
+        {today ? (
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Today">
+            {ATT.map((a) => <span key={a.key} className={`pa-chip ${a.tone}`}><span className="pa-dot" aria-hidden="true" />{today[a.key]} {a.label.toLowerCase()}</span>)}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function OnLeaveToday({ cards }: { cards: PhoneCards }) {
+  const today = cards.attendance[0]?.days.at(-1);
+  return (
+    <Link href="/admin/workforce/leave" className="pa-card pa-action">
+      <span className="min-w-0 flex-1"><span className="pa-nm">On leave today</span><span className="pa-sub">{today ? (today.onLeave ? plural(today.onLeave, "person is", "people are") + " away" : "Nobody is on leave") : "No leave recorded today"}</span></span>
+      <span className="pa-open">View</span>
+    </Link>
+  );
+}
+
+function Bars({ title, href, items, empty }: { title: string; href: string; items: { id: string; label: string; count: number }[]; empty: string }) {
+  const max = Math.max(1, ...items.map((i) => i.count));
+  return (
+    <Section title={title} href={href}>
+      {items.length === 0 ? <Empty>{empty}</Empty> : (
+        <div className="flex flex-col gap-3" style={{ padding: "14px 16px" }}>
+          {items.slice(0, 6).map((i) => (
+            <div key={i.id} className="flex items-center gap-3">
+              <span className="w-[104px] flex-none truncate text-[13.5px] font-semibold">{i.label}</span>
+              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#f1eef3] pa-dk-track"><span className="block h-full rounded-full" style={{ width: `${(i.count / max) * 100}%`, background: "var(--admin-primary)" }} /></span>
+              <b className="w-7 flex-none text-right text-[14px] tabular-nums">{i.count}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+const SHORT_STAGE = ["Applied", "Review", "Interview", "Documents", "Verification", "Approval", "Onboarding", "Placement"];
+function Pipeline({ cards }: { cards: PhoneCards }) {
+  const items = cards.pipeline.filter((p) => p.count > 0).map((p) => ({ id: String(p.stage), label: SHORT_STAGE[p.stage] ?? APPLICATION_STAGES[p.stage] ?? "Other", count: p.count }));
+  return <Bars title="Hiring pipeline" href="/admin/recruitment/applicants" items={items} empty="No applicants in progress." />;
+}
+
+function OpenJobs({ cards }: { cards: PhoneCards }) {
+  return (
+    <Section title="Open jobs" href="/admin/jobs">
+      {cards.vacancies.length === 0 ? <Empty>No open jobs right now.</Empty> : cards.vacancies.slice(0, 3).map((v) => (
+        <Link key={v.id} href={`/admin/recruitment/vacancies/${encodeURIComponent(v.id)}`} className="pa-row">
+          <span className="min-w-0 flex-1"><span className="pa-nm">{v.title}</span><span className="pa-sub">{v.outlet || v.department}</span></span>
+          <span className="pa-chip in">{plural(v.applicants, "applicant", "applicants")}</span>
+        </Link>
+      ))}
+    </Section>
+  );
+}
+
+function Placements({ summary }: { summary: HomeSummary | null }) {
+  return (
+    <Section title="Staff placements" href="/admin/staff/assignments">
+      <div className="flex flex-col" style={{ padding: "6px 16px" }}>
+        <div className="flex items-center justify-between py-2.5"><span className="text-[14px] text-[#625a64]">Placed</span><b className="text-[16px] tabular-nums">{homeMetricText(summary?.staffPlaced)}</b></div>
+        <div className="flex items-center justify-between border-t border-[#f1eef3] py-2.5 pa-dk-line"><span className="text-[14px] text-[#625a64]">Not yet placed</span><b className="text-[16px] tabular-nums">{homeMetricText(summary?.staffUnplaced)}</b></div>
+        <div className="flex items-center justify-between border-t border-[#f1eef3] py-2.5 pa-dk-line"><span className="text-[14px] text-[#625a64]">Active outlets</span><b className="text-[16px] tabular-nums">{homeMetricText(summary?.activeOutlets)}</b></div>
+      </div>
+    </Section>
+  );
+}
+
 export function HrPhoneHome({ summary, loading, cards, failed }: Props) {
   const ivs = cards.interviewsToday;
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
@@ -130,6 +233,11 @@ export function HrPhoneHome({ summary, loading, cards, failed }: Props) {
               chip={r.attention ? { tone: "wn", text: "Not confirmed" } : { tone: "ok", text: "Confirmed" }} />
           ))}
       </Section>
+      <Attendance cards={cards} />
+      <OnLeaveToday cards={cards} />
+      <Bars title="Applicants by department" href="/admin/recruitment/applicants" items={cards.departments} empty="No applicants yet." />
+      <Pipeline cards={cards} />
+      <OpenJobs cards={cards} />
     </div>
   );
 }
@@ -159,6 +267,11 @@ export function OpsPhoneHome({ summary, loading, cards, failed }: Props) {
               sub={`${KIND[r.kind]} · ${r.role}`} chip={{ tone: "wn", text: "Waiting" }} />
           ))}
       </Section>
+      <Placements summary={summary} />
+      <Attendance cards={cards} />
+      <OnLeaveToday cards={cards} />
+      <Pipeline cards={cards} />
+      <OpenJobs cards={cards} />
     </div>
   );
 }

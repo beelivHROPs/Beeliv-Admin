@@ -165,3 +165,9 @@ html[data-admin-theme="dark"].admin-app main .pf-sechead > span.min-w-0 > span +
 html[data-admin-theme="dark"].admin-app main [data-pform] .pf-more { color: var(--ap-violet) !important; }
 html[data-admin-theme="dark"] .pa-dk-add { background: var(--admin-fill, #8b2252) !important; box-shadow: 0 0 0 5px var(--ap-bg), 0 12px 24px -8px rgba(0,0,0,.6) !important; }
 html[data-admin-theme="dark"] .pa-dk-nav [aria-current="page"], html[data-admin-theme="dark"] .pa-dk-nav [aria-current="page"] * { color: var(--ap-ink) !important; }
+
+/* Home lower sections, dark mode */
+html[data-admin-theme="dark"] .pa .pa-dk-legend { color: var(--ap-ink-2); }
+html[data-admin-theme="dark"] .pa .pa-dk-track { background: var(--ap-line-2); }
+html[data-admin-theme="dark"] .pa .pa-dk-line { border-color: var(--ap-line-2); }
+html[data-admin-theme="dark"] .pa .pa-dk-line span, html[data-admin-theme="dark"] .pa section .flex-col > div > span.text-\[\#625a64\] { color: var(--ap-muted); }
