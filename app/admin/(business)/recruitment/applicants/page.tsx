@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ApplicantsList } from "@/components/admin/applicants/ApplicantsList";
+import { ApplicantsEntry } from "@/components/admin/applicants/ApplicantsEntry";
 import { ScopeGate } from "@/components/admin/ScopeNote";
 
 export const metadata: Metadata = { title: "Applicants" };
@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <Suspense fallback={<div className="ap-shimmer h-[320px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading applicants" />}>
       <ScopeGate>
-        <ApplicantsList />
+        <ApplicantsEntry />
       </ScopeGate>
     </Suspense>
   );
