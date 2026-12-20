@@ -26,6 +26,8 @@ import { INTERVIEW_SORTS, METHOD_LABEL, type InterviewRow, type InterviewsPage, 
 import { InterviewDialogs, type Intent } from "./InterviewDialogs";
 import { addDays, InterviewWeek, mondayOf, weekRange } from "./InterviewWeek";
 import { InterviewStatusChip, ListSkeleton, NoticeBanner, RecommendationChip, RestrictedPanel, type Notice } from "./ui";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneInterviews } from "./PhoneInterviews";
 
 const ANY = "__any";
 type Filters = Omit<InterviewsQuery, "pageSize">;
@@ -39,6 +41,12 @@ function tabFromParam(v: string | null): InterviewTab {
 }
 
 export function InterviewsList() {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneInterviews /> : <DesktopInterviews />;
+}
+
+function DesktopInterviews() {
   const sp = useSearchParams();
   const [view, setView] = useState<"list" | "week">("list");
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
