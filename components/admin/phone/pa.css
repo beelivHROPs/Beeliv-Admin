@@ -1,0 +1,61 @@
+/*
+ * Stage 3 phone: the approved design sheet's stylesheet (PA_*.dc.html, base + "premium layer" 2026-12-08),
+ * translated 1:1. Same values, class names prefixed "pa-" and scoped under .pa so nothing else is touched.
+ * The sheet renders content-box (min-height + padding); the app is border-box, so heights here are the sheet's
+ * RENDERED sizes (row 56+16=72, tile 104+28=132), measured in Chrome 2026-12-20.
+ * Only change from the sheet: brand hexes are theme tokens, so HR stays wine and Ops stays deep teal
+ *   #8b2252 / #31204f -> --admin-primary     #49152f / #191126 -> --admin-deep
+ *   #f3dce5 -> --admin-tint   #fcf1f5 / #f3f0f7 -> --admin-soft   #fbeef2 / #efeaf6 / #ece7f4 -> --admin-wash
+ */
+.pa {
+  font-family: var(--font-phone-sans), Karla, system-ui, sans-serif;
+  color: #1f1a20;
+}
+.pa a { color: var(--admin-primary); text-decoration: none; }
+.pa-body { display: flex; flex-direction: column; gap: 16px; }
+.pa-body > * { flex-shrink: 0; }
+.pa-h1 { font-family: var(--font-phone-serif), Lora, Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -.01em; margin: 0; }
+.pa-h2 { font-size: 16px; font-weight: 700; margin: 0; }
+.pa-card { background: #fff; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(28,18,40,.05), 0 12px 26px -14px rgba(28,18,40,.20); }
+.pa .pa-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 8px 14px; border-top: 1px solid #f3f0f5; color: #1f1a20; }
+.pa-row:first-child { border-top: 0; }
+.pa-nm { display: block; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-sub { display: block; font-size: 13px; color: #625a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; font-size: 12px; font-weight: 700; white-space: nowrap; flex: none; }
+.pa-dot { width: 7px; height: 7px; border-radius: 4px; }
+.pa-chip.ok { color: #075c2b; background: #bdf2cf; } .pa-chip.ok .pa-dot { background: #16a34a; }
+.pa-chip.wn { color: #5c3d00; background: #ffe07a; } .pa-chip.wn .pa-dot { background: #d97706; }
+.pa-chip.ro { color: #8a0f1e; background: #ffc9cf; } .pa-chip.ro .pa-dot { background: #e11d48; }
+.pa-chip.in { color: var(--admin-primary); background: var(--admin-tint); } .pa-chip.in .pa-dot { background: var(--admin-primary); }
+.pa-chip.mu { color: #3f3a48; background: #e4e0ea; } .pa-chip.mu .pa-dot { background: #8a8494; }
+
+/* Home pieces (PA_Home / PA_OpsHome inline styles, lifted into classes). */
+.pa-scope { align-self: flex-start; display: inline-flex; margin-top: -4px; padding: 4px 12px; border-radius: 14px; background: var(--admin-soft); font-size: 13px; font-weight: 600; color: #4a434c; }
+.pa-hero { border-radius: 22px; padding: 18px; color: #fff; background: var(--admin-primary); }
+.pa-hero-cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.pa-hero-title { font-size: 20px; font-weight: 700; margin-top: 6px; line-height: 1.25; }
+.pa-hero-text { margin: 4px 0 0; font-size: 14px; opacity: .85; }
+.pa .pa-hero-btn { margin-top: 14px; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--admin-primary); font-weight: 700; font-size: 14px; }
+.pa .pa-action { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 8px 14px; color: #1f1a20; }
+.pa-action .pa-nm { font-size: 14.5px; font-weight: 600; }
+.pa-open { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 16px; background: var(--admin-soft); color: var(--admin-primary); font-size: 13px; font-weight: 700; flex: none; }
+.pa-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pa .pa-tile { min-height: 132px; border-radius: 22px; padding: 14px; background: var(--admin-wash); display: flex; flex-direction: column; justify-content: flex-end; color: #1f1a20; }
+.pa .pa-tile.sand { background: #f4efe3; }
+.pa-tile b { font-size: 30px; line-height: 1; }
+.pa-tile > span { margin-top: 6px; display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; color: #4a434c; }
+.pa-sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.pa .pa-sec-link { font-size: 13.5px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.pa-empty { padding: 14px; font-size: 14px; color: #625a64; margin: 0; }
+
+/* Avatar: the sheet's silhouette circle (real photos replace it through AdminAvatar). */
+.pa-av { border-radius: 50%; flex: none; overflow: hidden; background: linear-gradient(160deg, #e6d6de, #b996a8); display: block; }
+
+/* Dark mode keeps the app's dark surfaces (the sheet is light-only). */
+html[data-admin-theme="dark"] .pa { color: var(--ap-ink); }
+html[data-admin-theme="dark"] .pa-card { background: var(--ap-surface); box-shadow: none; }
+html[data-admin-theme="dark"] .pa .pa-row,
+html[data-admin-theme="dark"] .pa .pa-action,
+html[data-admin-theme="dark"] .pa .pa-tile { color: var(--ap-ink); border-color: var(--ap-line-2); }
+html[data-admin-theme="dark"] .pa .pa-tile.sand { background: var(--ap-tint-soft); }
+html[data-admin-theme="dark"] :is(.pa-sub, .pa-empty, .pa-tile > span, .pa-scope) { color: var(--ap-muted); }

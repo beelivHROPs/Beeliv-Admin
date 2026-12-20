@@ -20,6 +20,7 @@ import { listAttendance } from "@/lib/admin/workforce/service";
 import type { HrOverview } from "@/lib/admin/types";
 import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
+import { listCases } from "@/lib/admin/inbox/cases";
 import { HrPhoneHome, OpsPhoneHome, type PhoneCards } from "@/components/admin/phone/PhoneHomes";
 
 type State = { status: "loading" | "ready" | "failed" | "wait"; summary: HomeSummary | null; invitations: InvitationListItem[] | null };
@@ -50,7 +51,7 @@ async function readHome(): Promise<State> {
  * Each part loads on its own; a part that cannot load stays empty (approved empty state), never sample data.
  */
 type LiveCards = PhoneCards;
-const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null };
+const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null, openMessages: null, newApplicants: null };
 async function readCards(): Promise<LiveCards> {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const now = new Date();
@@ -77,9 +78,12 @@ async function readCards(): Promise<LiveCards> {
   }
   const start = new Date(now); start.setHours(0, 0, 0, 0);
   const ivs = await liveInterviewsAdapter.listInterviews({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
+  const cases = await listCases("all", "").catch(() => null);
+  const openMessages = cases ? Math.max(0, (cases.counts.all ?? 0) - (cases.counts.resolved ?? 0)) : null;
+  const newApplicants = apps ? rows.filter((a) => a.stage === 0 && a.status === "active").length : null;
   const interviewsToday = ivs ? ivs.rows.filter((r) => r.status === "scheduled" && r.at).map((r) => ({ id: r.id, name: r.candidateName, role: r.vacancy, at: r.at as string, attention: r.needsAttention })) : null;
   return {
-    interviewsToday,
+    interviewsToday, openMessages, newApplicants,
     pipeline: [...stageCounts].sort((a, b) => a[0] - b[0]).map(([stage, count]) => ({ stage, count })),
     departments: [...depts].map(([label, count]) => ({ id: label, label, count })),
     vacancies: vrows.filter((v) => !["closed", "filled", "cancelled"].includes(v.status)).slice(0, 6).map((v) => ({ id: v.id, title: v.title, department: v.department, outlet: [v.client.name, v.outlet?.name].filter(Boolean).join(", "), applicants: v.counts?.applications ?? 0, status: v.status as never })),
@@ -88,7 +92,8 @@ async function readCards(): Promise<LiveCards> {
   };
 }
 
-export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
+/** phoneOnly: render just the Stage 3 phone Home (used on /admin/ops, whose desktop is the Ops board). */
+export function LiveDesignedHome({ variant, phoneOnly = false }: { variant: "hr" | "ops"; phoneOnly?: boolean }) {
   // The Head of Operations' home is the Operations Home (/admin/ops): opening /admin forwards there (lead 2026-12-06).
   const accessRole = useAccessRole();
   const router = useRouter();
@@ -115,6 +120,8 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
   if (toOps) return null;
+  const phone = variant === "hr" ? <HrPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} /> : <OpsPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} />;
+  if (phoneOnly) return <div className="min-[768px]:hidden" aria-busy={state.status === "loading"}>{phone}</div>;
   return <div>
     <h1 className="sr-only">Home</h1>
     <div className="mb-3 flex items-center justify-between gap-3 max-[767px]:hidden">
@@ -123,7 +130,7 @@ export function LiveDesignedHome({ variant }: { variant: "hr" | "ops" }) {
     </div>
     {status ? <p role="status" className="mb-4 max-[767px]:hidden rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
     <div aria-busy={state.status === "loading"}>
-      {variant === "hr" ? <HrPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} /> : <OpsPhoneHome summary={state.summary} loading={state.status === "loading"} failed={state.status === "failed"} cards={cards} />}
+      {phone}
       {variant === "hr" ? <div className="calm-home calm-desktop hidden flex-col gap-6 pb-24 min-[768px]:flex">
         <div className="grid grid-cols-1 gap-6 min-[1241px]:grid-cols-12"><Greeting firstName={firstName} className="min-[1241px]:col-span-7" /><Needs summary={state.summary} className="min-[1241px]:col-span-5" /></div>
         <StatStrip summary={state.summary} />

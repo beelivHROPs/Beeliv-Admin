@@ -41,7 +41,7 @@ html[data-admin-theme="dark"] .calm-home {
 /* PHONE Home only (<768px): the approved mid-ground look. Pure white cards on the soft lavender page; desktop keeps the cream above. */
 @media (max-width: 767px) {
   .applicant-shell:has(.calm-home) {
-    --ap-bg: #f5f1f9;
+    --ap-bg: #f8f7fa;
   }
   .calm-home {
     --ap-surface: #fff;

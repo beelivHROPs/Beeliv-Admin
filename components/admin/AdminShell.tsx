@@ -24,13 +24,13 @@ import { Fragment, Suspense, useEffect, useId, useMemo, useRef, useState, useSyn
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { setAdminDark, useAdminDark } from "@/lib/admin/theme";
-import { Bell, Briefcase, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Moon, Plus, Settings, Sun, UserRound, X } from "@/components/applicant/icons";
+import { Bell, Briefcase, CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, LogOut, Moon, Plus, Settings, Sun, UserRound, X } from "@/components/applicant/icons";
 import { applyDisplaySettings } from "@/lib/applicant/settings";
 import { ConfirmHost } from "@/components/applicant/ConfirmDialog";
 import { newsreader } from "@/components/applicant/fonts";
 import { MotionRoot, SPRING, SwipeSheet, useIsClient } from "@/components/applicant/motion";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
-import { BottomNavBar, BottomNavButton, BottomNavLink } from "@/components/applicant/BottomNav";
+import { PHONE_ROUND_BUTTON, PhoneIcons, PhoneNav, PhoneTopbar } from "@/components/admin/phone/Frame";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PROTOTYPE_MODES, setPrototypeMode, usePrototypeMode } from "@/lib/admin/dev-controls";
 import { useAdminSession, useNavCounts, useNotifications } from "@/lib/admin/hooks";
@@ -63,8 +63,6 @@ import { InterviewSoonSound } from "./InterviewSoonSound";
 import { LiveEventSounds } from "./LiveEventSounds";
 import { ApprovalWaitingSound } from "./ops/ApprovalWaitingSound";
 import { ReacceptGate } from "@/components/shared/agreements/ReacceptGate";
-import { topbarCircle, TopbarLink } from "@/components/shared/mobile/TopbarButton";
-import { TopbarAvatarLink, TopbarFrame, TopbarGreeting, TopbarSpacer } from "@/components/shared/mobile/TopbarFrame";
 import { GlobalSearch, GlobalSearchButton } from "@/components/shared/search/GlobalSearch";
 import { useAdminSearchProvider } from "./search/adminSearchProvider";
 
@@ -768,41 +766,20 @@ function pageTitle(pathname: string) {
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
   const provider = useAdminSearchProvider(useSignOut());
-  const tab = (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname);
-  const home = pathname === "/admin";
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const bell = (
-    <TopbarLink href={ADMIN_NOTIFICATIONS_HREF} label={unread ? `Notifications, ${unread} unread` : "Notifications"} badge={unread}>
-      <Bell className={`size-[22px] ${unread > 0 ? "ap-ring" : ""}`} aria-hidden="true" />
-    </TopbarLink>
-  );
-  const avatar = (
-    <TopbarAvatarLink href="/admin/settings" label={`Your account, ${full}`}>
-      <AdminAvatar name={full} photoUrl={session?.user.avatarUrl} size={38} />
-    </TopbarAvatarLink>
-  );
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
-    <TopbarFrame home={home} title={home ? undefined : pageTitle(pathname)} style={{ viewTransitionName: "ap-mtopbar" }}>
-        {home ? (
-          <>
-            {avatar}
-            <TopbarGreeting name={session?.user.firstName ?? ""} />
-          </>
-        ) : (
-          <>
-            {tab ? (
-              avatar
-            ) : (
-              <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin"))} aria-label="Back" className={topbarCircle}>
-                <ChevronLeft className="size-[22px]" strokeWidth={2} aria-hidden="true" />
-              </button>
-            )}
-            <TopbarSpacer />
-          </>
-        )}
-        <GlobalSearchButton provider={provider} themeClass={THEME} className={topbarCircle} />
-        {bell}
-    </TopbarFrame>
+    <PhoneTopbar
+      kind={kind}
+      title={pageTitle(pathname)}
+      firstName={session?.user.firstName ?? ""}
+      avatar={<AdminAvatar name={full} photoUrl={session?.user.avatarUrl} size={48} />}
+      accountHref="/admin/settings"
+      notificationsHref={ADMIN_NOTIFICATIONS_HREF}
+      unread={unread}
+      search={<GlobalSearchButton provider={provider} themeClass={THEME} className={PHONE_ROUND_BUTTON} />}
+      onBack={() => (window.history.length > 1 ? router.back() : router.push("/admin"))}
+    />
   );
 }
 
@@ -813,27 +790,19 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
 const QUICK_ROW = "flex h-13 w-full items-center gap-3 rounded-[9px] px-2 text-left text-[16px] font-semibold text-(--ap-ink-2) hover:bg-(--ap-line-2)";
 
 /** Bottom bar: Home, Inbox, [Quick add], Jobs, More. People and the Administration menu live in the More sheet. */
-function MobileBottomNav({ pathname, ops, counts, onAdd, onMore, moreActive }: { pathname: string; ops: boolean; counts: ShellNavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
+function MobileBottomNav({ pathname, ops, onAdd, onMore, moreActive }: { pathname: string; ops: boolean; counts: ShellNavCounts; onAdd: () => void; onMore: () => void; moreActive: boolean }) {
   const [hrHome, inbox, jobs] = PRIMARY_ITEMS;
-  // Operations' Home is the Ops Home.
   const home = ops ? OPS_COMMAND_ITEMS[0] : hrHome;
-  const link = (item: AdminNavItem) => (
-    <BottomNavLink key={item.href} href={item.href} icon={item.icon} label={item.short ?? item.label} active={isNavActive(pathname, item.href)} count={item.countKey ? counts[item.countKey] : 0} pillId="admin-bnav-pill" />
-  );
   return (
-    <BottomNavBar label="Admin navigation">
-      {link(home)}
-      {link(inbox)}
-      <button type="button" onClick={onAdd} aria-haspopup="dialog" className="ap-bnav-item static flex min-w-0 flex-col items-center justify-end gap-[2px] text-[clamp(9.5px,3vw,11px)] leading-none font-medium text-(--bnav-fg)">
-        <span className="ap-bnav-center absolute top-0 left-1/2 flex size-[48px] -translate-x-1/2 items-center justify-center rounded-full text-(--bnav-center-fg)">
-          <Plus className="size-[22px]" aria-hidden="true" />
-        </span>
-        <span className="relative max-w-full truncate px-px">Add</span>
-        <span className="h-[2px] w-4" aria-hidden="true" />
-      </button>
-      {link(jobs)}
-      <BottomNavButton onClick={onMore} icon={Menu} label="More" active={moreActive} pillId="admin-bnav-pill" />
-    </BottomNavBar>
+    <PhoneNav
+      onAdd={onAdd}
+      items={[
+        { key: "home", label: "Home", icon: PhoneIcons.home, href: home.href, active: isNavActive(pathname, home.href) },
+        { key: "inbox", label: "Inbox", icon: PhoneIcons.inbox, href: inbox.href, active: isNavActive(pathname, inbox.href) },
+        { key: "jobs", label: "Jobs", icon: PhoneIcons.jobs, href: jobs.href, active: isNavActive(pathname, jobs.href) },
+        { key: "more", label: "More", icon: PhoneIcons.more, onClick: onMore, active: moreActive },
+      ]}
+    />
   );
 }
 
