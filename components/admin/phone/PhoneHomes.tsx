@@ -114,19 +114,18 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="pa-empty"
 
 /* ---------- lower sections (sheet PA_Home: Attendance overview / On leave today / Applicants by department) ---------- */
 
-// Lead 2026-12-20: the approved Recharts phone chart (shared TrendLine), not bars. On-time rate by day, like Attendance.
-const TrendLine = dynamic(() => import("@/components/shared/charts/TrendLine").then((m) => m.TrendLine), { ssr: false, loading: () => <div className="h-[110px]" /> });
+// Lead 2026-12-20: THE chart is the Recharts area (shared BeelivArea), not bars. On-time rate by day + today's counts.
+const BeelivArea = dynamic(() => import("@/components/shared/charts/SheetCharts").then((m) => m.BeelivArea), { ssr: false, loading: () => <div className="h-[200px]" /> });
 const ATT = [
-  { key: "present", label: "On time", tone: "ok" },
-  { key: "late", label: "Late", tone: "wn" },
-  { key: "absent", label: "Absent", tone: "ro" },
-  { key: "onLeave", label: "On leave", tone: "in" },
+  { key: "present", label: "on time", tone: "ok" },
+  { key: "late", label: "late", tone: "wn" },
+  { key: "absent", label: "absent", tone: "ro" },
+  { key: "onLeave", label: "on leave", tone: "in" },
 ] as const;
 
 function Attendance({ cards }: { cards: PhoneCards }) {
   const days = cards.attendance[0]?.days ?? [];
-  const rate = (d: (typeof days)[number]) => (d.present + d.late + d.absent ? Math.round((d.present / (d.present + d.late + d.absent)) * 100) : null);
-  const points = days.flatMap((d) => { const r = rate(d); return r === null ? [] : [{ label: d.label, value: r }]; });
+  const points = days.flatMap((d) => { const n = d.present + d.late + d.absent; return n ? [{ label: d.label, title: d.title, value: Math.round((d.present / n) * 100) }] : []; });
   const avg = points.length ? Math.round(points.reduce((a, p) => a + p.value, 0) / points.length) : null;
   const today = days.at(-1);
   return (
@@ -135,16 +134,12 @@ function Attendance({ cards }: { cards: PhoneCards }) {
       <div className="pa-card" style={{ padding: "14px 16px" }}>
         {avg === null ? <p className="pa-empty" style={{ padding: "8px 0" }}>No attendance recorded this week yet.</p> : (
           <>
-            <p className="m-0 text-[12px] font-bold tracking-[.06em] text-[#7a727c] uppercase pa-dk-legend">On-time rate</p>
+            <p className="pa-sub m-0" style={{ fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", fontSize: 12 }}>On-time rate · this week</p>
             <b className="block text-[30px] leading-tight tabular-nums">{avg}%</b>
-            <TrendLine points={points} unit="%" height={110} className="mt-1" summary={`On-time rate by day: ${points.map((p) => `${p.label} ${p.value}%`).join(", ")}`} />
+            <BeelivArea points={points} name="On time" unit="%" percent summary={`On-time rate by day: ${points.map((p) => `${p.title} ${p.value}%`).join(", ")}`} />
           </>
         )}
-        {today ? (
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Today">
-            {ATT.map((a) => <span key={a.key} className={`pa-chip ${a.tone}`}><span className="pa-dot" aria-hidden="true" />{today[a.key]} {a.label.toLowerCase()}</span>)}
-          </div>
-        ) : null}
+        {today ? <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Today">{ATT.map((a) => <span key={a.key} className={`pa-chip ${a.tone}`}><span className="pa-dot" aria-hidden="true" />{today[a.key]} {a.label}</span>)}</div> : null}
       </div>
     </section>
   );

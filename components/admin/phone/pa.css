@@ -171,3 +171,13 @@ html[data-admin-theme="dark"] .pa .pa-dk-legend { color: var(--ap-ink-2); }
 html[data-admin-theme="dark"] .pa .pa-dk-track { background: var(--ap-line-2); }
 html[data-admin-theme="dark"] .pa .pa-dk-line { border-color: var(--ap-line-2); }
 html[data-admin-theme="dark"] .pa .pa-dk-line span, html[data-admin-theme="dark"] .pa section .flex-col > div > span.text-\[\#625a64\] { color: var(--ap-muted); }
+html[data-admin-theme="dark"] .sheet-legend { color: var(--ap-ink-2); }
+
+/* Dark Home fixes (lead 2026-12-20 "fix color theme"): no light washes left on dark. */
+html[data-admin-theme="dark"] .pa .pa-scope { background: color-mix(in srgb, var(--admin-primary, #8b2252) 22%, transparent); color: var(--ap-ink-2); }
+html[data-admin-theme="dark"] .pa .pa-tile:not(.sand) { background: color-mix(in srgb, var(--admin-primary, #8b2252) 24%, var(--ap-surface, #1c1217)); }
+html[data-admin-theme="dark"] .pa .pa-tile b { color: var(--ap-ink); }
+html[data-admin-theme="dark"] .pa .pa-open { background: color-mix(in srgb, var(--admin-primary, #8b2252) 30%, transparent); color: var(--ap-ink); }
+html[data-admin-theme="dark"] .pa .pa-sec-link { color: color-mix(in srgb, var(--admin-primary, #8b2252) 45%, #fff); }
+/* Bottom bar: a soft glow in the app colour so it lifts off the dark page. */
+html[data-admin-theme="dark"] .pa-dk-nav { box-shadow: 0 0 0 1px color-mix(in srgb, var(--admin-primary, #8b2252) 35%, transparent), 0 10px 34px -6px color-mix(in srgb, var(--admin-primary, #8b2252) 55%, transparent), 0 0 22px color-mix(in srgb, var(--admin-primary, #8b2252) 28%, transparent) !important; }
