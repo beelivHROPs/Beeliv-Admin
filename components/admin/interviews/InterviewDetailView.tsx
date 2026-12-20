@@ -27,7 +27,7 @@ import { SCORER_LABEL } from "@/lib/journeys/types";
 import { METHOD_LABEL, OUTCOME_LABEL, PREVIEW_RECOMMENDATIONS, RECOMMENDATION_LABEL, type InterviewDetail, type InterviewOutcome, type InterviewRecommendation } from "@/lib/admin/interviews/types";
 import { StatusChip } from "@/components/client/StatusChip";
 import { StarRating } from "@/components/shared/StarRating";
-import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
+import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { InterviewDialogs, type Intent } from "./InterviewDialogs";
 import { InterviewStatusChip, InterviewStatusPill, NoticeBanner, RestrictedPanel, type Notice } from "./ui";
 
@@ -87,7 +87,7 @@ export function InterviewDetailView({ id }: { id: string }) {
       <PhoneDetailHead
         backHref="/admin/recruitment/interviews"
         backLabel="Interviews"
-        visual={{ kind: "initials", text: initialsOf(d.candidateName) }}
+        visual={{ kind: "person", name: d.candidateName, placementId: d.applicantId }}
         title={d.candidateName}
         status={<InterviewStatusPill status={d.status} />}
         line={`${d.stageName} · ${d.vacancy}, ${d.client}`}

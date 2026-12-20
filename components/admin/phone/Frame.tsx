@@ -68,7 +68,7 @@ export function PhoneTopbar({ kind, title, firstName, avatar, accountHref, notif
         <>
           <button type="button" onClick={onBack} aria-label="Back" className={RB}>{PhoneIcons.back}</button>
           <span className="min-w-0 flex-1 truncate text-center text-[17px] font-bold">{title}</span>
-          <span className="size-10 flex-none" aria-hidden="true" />
+          <span id="pa-topbar-menu" className="flex size-10 flex-none items-center justify-center" />
         </>
       )}
     </header>

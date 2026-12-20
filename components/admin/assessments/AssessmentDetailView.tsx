@@ -15,7 +15,7 @@ import { useAssessment } from "@/lib/admin/assessments/hooks";
 import { ASSESSMENT_RECOMMENDATION_LABEL } from "@/lib/admin/assessments/types";
 import { applicantHref } from "@/lib/admin/links";
 import { ASSESSMENT_STATUS, AssessmentNote } from "./AssessmentsList";
-import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhonePill, PhoneStickyAction, initialsOf, pillTone } from "@/components/admin/PhoneDetail";
+import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhonePill, PhoneStickyAction, pillTone } from "@/components/admin/PhoneDetail";
 
 const H2 = "ap-serif mb-3 text-[18px] leading-tight";
 const RESERVED = ["Assessment type (configurable)", "Applicant and application", "Evaluator", "Scheduled and completed times", "Per-criterion scores and maximum", "Total score (a guide only)", "Status", "Human recommendation", "Evaluator notes", "History of every change"];
@@ -68,7 +68,7 @@ export function AssessmentDetailView({ id }: { id: string }) {
       <PhoneDetailHead
         backHref="/admin/recruitment/assessments"
         backLabel="Assessments"
-        visual={{ kind: "initials", text: initialsOf(d.candidateName) }}
+        visual={{ kind: "person", name: d.candidateName, placementId: d.applicantId }}
         title={d.candidateName}
         status={<PhonePill tone={pillTone(st.tone)}>{st.label}</PhonePill>}
         line={`${d.typeName} · ${d.vacancy}`}

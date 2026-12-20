@@ -1050,12 +1050,12 @@ body:has(main [data-admin-detail]) .ap-bnav {
 
 /* Phone detail pages: flat cards, no box inside a box (spec: white card, soft shadow, no border). */
 @media (max-width: 767px) {
-  body:has(.pd-cover) main .ap-card {
+  body:has(.pd-head) main .ap-card {
     border: 0;
     border-radius: 24px;
     box-shadow: 0 8px 24px rgba(60, 30, 80, 0.07);
   }
-  body:has(.pd-cover) main .ap-card .ap-card {
+  body:has(.pd-head) main .ap-card .ap-card {
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -1985,7 +1985,28 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
   .applicant-shell.admin-theme [data-av] {
     background: linear-gradient(160deg, #e6d6de, #b996a8) !important;
   }
-  .applicant-shell.admin-theme #applicant-view :is(h1, h2.ph-serif) {
+  /* Lora only where the sheet uses it (home name, tab title, .ph-serif); every other heading is Karla. */
+  .applicant-shell.admin-theme #applicant-view .ph-serif {
     font-family: var(--font-phone-serif), Georgia, serif;
+  }
+  /* One font on Admin phones: the old Inter / Noto / Newsreader stacks all point at Karla, so pop-ups and
+     panels drawn outside the page (portals into <body>) change too. Desktop is untouched. */
+  body:has(.applicant-shell.admin-theme) {
+    --font-sans: var(--font-phone-sans);
+    --font-heading: var(--font-phone-sans);
+    --font-serif-d: var(--font-phone-sans);
+    --font-newsreader: var(--font-phone-sans);
+    font-family: var(--font-phone-sans), system-ui, sans-serif;
+  }
+}
+
+/* Open Inbox conversation on phones: the chat fills the screen and only the message list scrolls.
+   The page itself never scrolls, so there is no empty space to drag up into below the reply box. */
+@media (max-width: 719px) {
+  html:has(main[data-phone-chat]),
+  body:has(main[data-phone-chat]) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 }

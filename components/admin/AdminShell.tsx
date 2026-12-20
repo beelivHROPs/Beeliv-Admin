@@ -234,7 +234,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <MobileTopbar unread={unread} pathname={pathname} session={session} />
           </div>
 
-          <main id="applicant-view" tabIndex={-1} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
+          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
             <PilotNotice />
             <Suspense fallback={null}>
               <HiringTabs canOpen={(href) => canOpenRoute(navRole, href)} />
@@ -252,7 +252,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {chat ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
+        {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => openSheet("add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
         <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} />
         <ConfirmHost />
       </div>
@@ -758,6 +758,20 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/search", ""], // the sheet leaves the Search top bar untitled
   ["/admin/inbox", "Inbox"],
 ];
+/**
+ * Stage 3 (lead 2026-12-20): the floating bottom bar shows ONLY on the pages that carry it in the design sheet
+ * (the 28 PA_* list screens). Records, forms and pages with a big bottom button never show it.
+ */
+const PHONE_BAR_PAGES: ReadonlySet<string> = new Set([
+  "/admin", "/admin/ops", "/admin/inbox", "/admin/jobs", "/admin/more",
+  "/admin/people", "/admin/staff/directory", "/admin/staff/documents", "/admin/staff/assignments",
+  "/admin/recruitment/applicants", "/admin/recruitment/interviews", "/admin/recruitment/tests", "/admin/recruitment/client-review",
+  "/admin/recruitment/offers", "/admin/recruitment/documentation",
+  "/admin/clients", "/admin/clients/requests", "/admin/clients/payroll",
+  "/admin/workforce/attendance", "/admin/workforce/leave", "/admin/workforce/scheduling", "/admin/workforce/warnings",
+  "/admin/sops-training", "/admin/announcements", "/admin/calendar",
+  "/admin/ops/approvals", "/admin/ops/hr-coverage", "/admin/ops/assignments", "/admin/ops/clients",
+]);
 function pageTitle(pathname: string) {
   const hit = PAGE_TITLES.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
   return hit?.[1] ?? activeNavItem(pathname)?.label ?? "Admin";

@@ -49,7 +49,11 @@ export function generateMetadata(): Metadata {
 // browser not to auto-invert; app/globals.css's `:root` also sets the
 // matching CSS `color-scheme: light` for browsers that read it directly.
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
   colorScheme: "only light",
+  // The phone keyboard shrinks the page instead of covering it, so a full-screen chat keeps its top bar and reply box in view.
+  interactiveWidget: "resizes-content",
 };
 
 /**

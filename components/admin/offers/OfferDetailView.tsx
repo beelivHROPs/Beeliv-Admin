@@ -35,7 +35,7 @@ import { ApplicantPreview } from "./ApplicantPreview";
 import { ACTION_LABEL, applicantRecordHref, formatIsoDate, formatYmd, offerEditHref, OFFERS_HREF } from "./meta";
 import { ConvertSheet, ResendSheet } from "./OfferSheets";
 import { ActivityList, Facts, LifecycleStepper, NeedsConfirmation, OfferStatusChip, OfferStatusPill, Restricted, Section } from "./parts";
-import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction, initialsOf } from "@/components/admin/PhoneDetail";
+import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ReasonSheet } from "./Sheet";
 import { explainCaught } from "@/lib/shared/error-messages";
 
@@ -161,7 +161,7 @@ export function OfferDetailView({ id }: { id: string }) {
       <PhoneDetailHead
         backHref={OFFERS_HREF}
         backLabel="Offers"
-        visual={{ kind: "initials", text: initialsOf(o.applicant.name) }}
+        visual={{ kind: "person", name: o.applicant.name, photoUrl: o.applicant.photoUrl, placementId: o.applicant.id }}
         title={o.applicant.name}
         status={<OfferStatusPill status={o.status} />}
         line={`${o.role} · ${o.client}, ${o.outlet}`}

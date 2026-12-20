@@ -139,8 +139,12 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
         <div className="flex flex-col gap-4">
           <div className="pa-card flex items-center gap-3 p-3.5">
             {r.clientName ? <span className="pa-tile-ic" style={{ width: 52, height: 52 }} aria-hidden="true">{svg(<><path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15" /><path d="M15 10h3a1 1 0 0 1 1 1v9M3 20h18M8.5 8h3M8.5 12h3M8.5 16h3" /></>, 22)}</span> : <AdminAvatar name={r.senderName} size={52} />}
-            <span className="min-w-0 flex-1"><span className="pa-nm" style={{ fontSize: 17 }}>{title(r)}</span><span className="pa-sub" style={{ whiteSpace: "normal" }}>{r.reference} · {assigned} · {ago(r.createdAt)}</span></span>
-            {r.late && r.status !== "resolved" ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />Late</span> : <span className={`pa-chip ${TONE[r.status]}`}><span className="pa-dot" aria-hidden="true" />{STATUS[r.status].label}</span>}
+            {/* Status sits under the name, not beside it: long labels ("Waiting on sender") squeezed the name into a thin column on phones. */}
+            <span className="min-w-0 flex-1">
+              <span className="pa-nm" style={{ fontSize: 17, whiteSpace: "normal" }}>{title(r)}</span>
+              <span className="pa-sub" style={{ whiteSpace: "normal" }}>{r.reference} · {assigned} · {ago(r.createdAt)}</span>
+              <span className="mt-2 flex">{r.late && r.status !== "resolved" ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />Late</span> : <span className={`pa-chip ${TONE[r.status]}`}><span className="pa-dot" aria-hidden="true" />{STATUS[r.status].label}</span>}</span>
+            </span>
           </div>
           {r.late && r.status !== "resolved" ? <p className="m-0 text-[13px] font-semibold text-[#8a0f1e]">Waiting {waited(r.waitingSince)} for a reply.</p> : null}
           <Messages items={c.messages} source={source} org={r.clientName} />
