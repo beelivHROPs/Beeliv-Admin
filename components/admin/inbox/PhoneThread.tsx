@@ -4,7 +4,7 @@
  * Stage 3 phone conversation, translated from the design sheet (project/PA_Thread.dc.html): back / type / "…" top bar,
  * header card, bubbles on #faf9f7, reply bar with round send button, "Mark as resolved" under it.
  * Desktop parity (InboxScreen Chat + Details):
- *   reply / internal note ...... the sheet's segmented control above the reply bar (note mode tints the bar amber)
+ *   reply / internal note ...... "…" sheet → Write an internal note (lead 2026-12-20: no toggle on the bar); note mode tints the bar amber, Cancel returns
  *   reply & resolve ............ "Mark as resolved" becomes "Send and resolve" once something is typed
  *   status / escalate (reason) . "…" sheet → Status; escalating asks for the reason in the same sheet
  *   assign ..................... "…" sheet → Assigned to
@@ -38,6 +38,8 @@ const ago = (iso: string) => {
   const m = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 60_000));
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} ${Math.floor(m / 60) === 1 ? "hour" : "hours"} ago` : `${Math.floor(m / 1440)} ${Math.floor(m / 1440) === 1 ? "day" : "days"} ago`;
 };
+/** The sheet writes times in lower case ("9:10 am"). */
+const time = (iso: string) => clock(iso).toLowerCase();
 const TONE: Record<CaseStatus, string> = { new: "in", open: "mu", waiting: "wn", escalated: "ro", resolved: "ok" };
 const svg = (d: ReactNode, size = 18) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 
@@ -133,31 +135,31 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
   return (
     <div className="pa flex h-full min-h-0 flex-col bg-[#faf9f7]">
       <Top titleText={SOURCE[r.source] ?? "Conversation"} onMore={() => setSheet("menu")} />
-      <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-4 pt-2.5 pb-4" style={{ scrollbarWidth: "none" }}>
-        <div className="flex flex-col gap-3">
+      <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6" style={{ scrollbarWidth: "none" }}>
+        <div className="flex flex-col gap-4">
           <div className="pa-card flex items-center gap-3 p-3.5">
             {r.clientName ? <span className="pa-tile-ic" style={{ width: 52, height: 52 }} aria-hidden="true">{svg(<><path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15" /><path d="M15 10h3a1 1 0 0 1 1 1v9M3 20h18M8.5 8h3M8.5 12h3M8.5 16h3" /></>, 22)}</span> : <AdminAvatar name={r.senderName} size={52} />}
-            <span className="min-w-0 flex-1"><span className="pa-nm" style={{ fontSize: 17, whiteSpace: "normal" }}>{title(r)}</span><span className="pa-sub" style={{ whiteSpace: "normal" }}>{r.reference} · {assigned} · {ago(r.createdAt)}</span></span>
+            <span className="min-w-0 flex-1"><span className="pa-nm" style={{ fontSize: 17 }}>{title(r)}</span><span className="pa-sub" style={{ whiteSpace: "normal" }}>{r.reference} · {assigned} · {ago(r.createdAt)}</span></span>
             {r.late && r.status !== "resolved" ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />Late</span> : <span className={`pa-chip ${TONE[r.status]}`}><span className="pa-dot" aria-hidden="true" />{STATUS[r.status].label}</span>}
           </div>
           {r.late && r.status !== "resolved" ? <p className="m-0 text-[13px] font-semibold text-[#8a0f1e]">Waiting {waited(r.waitingSince)} for a reply.</p> : null}
-          <Messages items={c.messages} source={source} />
+          <Messages items={c.messages} source={source} org={r.clientName} />
         </div>
       </div>
 
       {canManage ? (
         <form className="pa-foot" style={mode === "note" ? { background: "#fff7de", borderTopColor: "#e2c46b" } : undefined} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(false); }}>
-          {r.canReply ? (
-            <div className="pa-seg" role="group" aria-label="Write">
-              <button type="button" aria-pressed={mode === "reply"} onClick={() => setMode("reply")}>Reply</button>
-              <button type="button" aria-pressed={mode === "note"} onClick={() => setMode("note")}>Internal note</button>
+          {!r.canReply ? <p className="m-0 text-[13px] text-[#4a434c]">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p> : null}
+          {mode === "note" ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12.5px] font-bold text-[#8a6100]">Internal note · only Beeliv sees this</span>
+              {r.canReply ? <button type="button" className="pa-link-btn" style={{ minHeight: 32 }} onClick={() => setMode("reply")}>Cancel</button> : null}
             </div>
-          ) : <p className="m-0 text-[13px] text-[#4a434c]">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p>}
-          {mode === "note" ? <span className="text-[12.5px] font-bold text-[#8a6100]">Only Beeliv sees this</span> : null}
+          ) : null}
           <div className="flex items-end gap-2">
             <label className="sr-only" htmlFor="pa-reply">{mode === "note" ? "Internal note" : "Reply"}</label>
             <textarea id="pa-reply" className="pa-input" rows={1} value={text} maxLength={max} onChange={(e) => setText(e.target.value)} placeholder={mode === "note" ? "Write a note for your team…" : "Write a reply…"} />
-            <button type="submit" className="pa-send" aria-label={mode === "note" ? "Add note" : "Send"} disabled={busy || !typed}>{svg(<path d="M9 6l6 6-6 6" />, 20)}</button>
+            <button type="submit" className="pa-send" aria-label={mode === "note" ? "Add note" : "Send"} aria-disabled={busy || !typed}>{svg(<path d="M9 6l6 6-6 6" />, 20)}</button>
           </div>
           {r.status !== "resolved" ? (
             <button type="button" className="pa-link-btn" disabled={busy} onClick={() => (typed && mode === "reply" ? void send(true) : void setStatus("resolved"))}>{typed && mode === "reply" ? "Send and resolve" : "Mark as resolved"}</button>
@@ -168,6 +170,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
       <PaSheet title={sheet === "status" ? "Status" : sheet === "assign" ? "Assigned to" : sheet === "details" ? "Details" : sheet === "progress" ? "Request progress" : sheet === "escalate" ? "Escalate to Head of Operations" : "Conversation"} open={sheet !== null} onClose={close}>
         {sheet === "menu" ? (
           <>
+            {canManage && r.canReply ? <PaSheetRow title={mode === "note" ? "Write a reply" : "Write an internal note"} sub={mode === "note" ? "Back to replying to the sender" : "Only Beeliv sees it"} onClick={() => { setMode(mode === "note" ? "reply" : "note"); close(); }} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
             {canManage ? <PaSheetRow title="Status" sub={STATUS[r.status].label} onClick={() => setSheet("status")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
             {canManage && canAssignOthers ? <PaSheetRow title="Assigned to" sub={r.assignedTo?.name ?? "Nobody yet"} onClick={() => setSheet("assign")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
             {canManage && inboxIsLive() && r.source === "request" ? <PaSheetRow title="Request progress" sub="The client sees this in their app" onClick={() => setSheet("progress")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
@@ -202,28 +205,28 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
   );
 }
 
-function Messages({ items, source }: { items: CaseMessage[]; source: CaseSource | null }) {
+function Messages({ items, source, org }: { items: CaseMessage[]; source: CaseSource | null; org: string }) {
   return (
-    <ol className="m-0 flex list-none flex-col gap-3 p-0">
+    <ol className="m-0 flex list-none flex-col gap-4 p-0">
       {items.map((m, i) => {
         const first = i === 0 || day(items[i - 1].at) !== day(m.at);
         return (
-          <li key={m.id} className="flex flex-col gap-3">
-            {first ? <span className="self-center text-[12px] font-semibold text-[#625a64]">{dayLabel(m.at)}</span> : null}
+          <li key={m.id} className="flex flex-col gap-4">
+            {first ? <span className="self-center pt-1 text-[12px] font-semibold text-[#625a64]">{dayLabel(m.at)}</span> : null}
             {i === 0 && m.kind === "inbound" && source ? (
-              <SourceBlock s={source} footer={`${m.by} · ${clock(m.at)}`} />
+              <SourceBlock s={source} footer={[m.by, org, time(m.at)].filter(Boolean).join(" · ")} />
             ) : m.kind === "system" ? (
-              <span className="self-center text-center text-[12.5px] text-[#625a64]">{m.body} · {m.by}, {clock(m.at)}</span>
+              <span className="self-center text-center text-[12.5px] text-[#625a64]">{m.body} · {m.by}, {time(m.at)}</span>
             ) : m.kind === "note" ? (
               <div className="pa-bubble pa-note">
                 <b className="block text-[12px] text-[#8a6100]">Internal note · only Beeliv sees this</b>
                 <span className="break-words whitespace-pre-wrap">{m.body}</span>
-                <div className="pa-bubble-meta">{m.by} · {clock(m.at)}</div>
+                <div className="pa-bubble-meta">{m.by} · {time(m.at)}</div>
               </div>
             ) : (
               <div className={`pa-bubble ${m.kind === "reply" ? "pa-out" : "pa-in"}`}>
                 <span className="break-words whitespace-pre-wrap">{m.body}</span>
-                <div className="pa-bubble-meta">{m.kind === "reply" ? "You" : m.by} · {clock(m.at)}</div>
+                <div className="pa-bubble-meta">{(m.kind === "reply" ? ["You"] : [m.by, org]).filter(Boolean).join(" · ")} · {time(m.at)}</div>
               </div>
             )}
           </li>

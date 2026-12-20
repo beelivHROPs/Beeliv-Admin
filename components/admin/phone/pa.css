@@ -80,11 +80,11 @@ html[data-admin-theme="dark"] :is(.pa-sub, .pa-empty, .pa-tile > span, .pa-scope
 .pa-sheet-dim { position: absolute; inset: 0; background: rgba(25,12,20,.45); }
 .pa-sheet { position: relative; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; max-height: 85dvh; outline: 0; }
 .pa-sheet-grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #d9d2dc; margin-bottom: 8px; flex: none; }
-.pa-sheet-head { display: flex; align-items: center; margin-bottom: 2px; flex: none; }
+.pa-sheet-head { display: flex; align-items: center; margin-bottom: 8px; flex: none; }
 .pa-sheet-head b { flex: 1; font-size: 18px; }
 .pa-sheet-body { overflow-y: auto; scrollbar-width: none; }
-.pa .pa-sheet-row { display: flex; width: 100%; align-items: center; min-height: 52px; padding: 6px 0; font-family: inherit; font-size: 15.5px; font-weight: 600; color: #1f1a20; border: 0; border-bottom: 1px solid #f1eef3; background: none; text-align: left; cursor: pointer; }
-.pa-sheet-sub { display: block; font-size: 12.5px; color: #625a64; font-weight: 500; }
+.pa .pa-sheet-row { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; font-family: inherit; font-size: 15.5px; font-weight: 600; color: #1f1a20; border: 0; border-bottom: 1px solid #f1eef3; background: none; text-align: left; cursor: pointer; }
+.pa-sheet-sub { display: block; font-size: 12.5px; color: #625a64; font-weight: 500; margin-top: 3px; }
 html[data-admin-theme="dark"] .pa :is(.pa-rb, .pa-search, .pa-gbtn, .pa-pill:not([aria-pressed="true"]), .pa-sheet) { background: var(--ap-surface); color: var(--ap-ink); border-color: var(--ap-line); }
 html[data-admin-theme="dark"] .pa .pa-sheet-row { color: var(--ap-ink); border-color: var(--ap-line-2); }
 
@@ -102,10 +102,10 @@ html[data-admin-theme="dark"] .pa .pa-sheet-row { color: var(--ap-ink); border-c
 .pa-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: rgba(28,18,40,.06); border-radius: 22px; padding: 3px; gap: 3px; }
 .pa .pa-seg button { height: 38px; border-radius: 19px; border: 0; background: transparent; font-family: inherit; font-size: 14px; font-weight: 700; color: #4a434c; }
 .pa .pa-seg button[aria-pressed="true"] { background: #fff; color: var(--admin-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-.pa-foot { padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.9); backdrop-filter: blur(14px); border-top: 1px solid rgba(28,18,40,.06); flex: none; display: flex; flex-direction: column; gap: 6px; }
+.pa-foot { padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.9); backdrop-filter: blur(14px); border-top: 1px solid rgba(28,18,40,.06); flex: none; display: flex; flex-direction: column; gap: 12px; }
 .pa .pa-input { flex: 1; min-width: 0; min-height: 46px; max-height: 132px; field-sizing: content; resize: none; border: 1px solid #d9d2dc; border-radius: 23px; padding: 11px 16px; font-family: inherit; font-size: 16px; line-height: 1.4; background: #fff; color: #1f1a20; }
 .pa .pa-send { width: 46px; height: 46px; border-radius: 23px; border: 0; background: var(--admin-primary); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
-.pa .pa-link-btn { align-self: flex-start; font-family: inherit; font-size: 14px; font-weight: 700; min-height: 36px; display: flex; align-items: center; border: 0; background: none; padding: 0; color: var(--admin-primary); }
+.pa .pa-link-btn { align-self: flex-start; font-family: inherit; font-size: 14px; font-weight: 700; min-height: 40px; display: flex; align-items: center; border: 0; background: none; padding: 0; color: var(--admin-primary); }
 .pa-bubble { max-width: 82%; padding: 10px 12px; font-size: 14.5px; line-height: 1.4; }
 .pa-in { align-self: flex-start; background: #fff; border: 1px solid #e8e4ea; border-radius: 14px 14px 14px 4px; }
 .pa-out { align-self: flex-end; background: var(--admin-primary); color: #fff; border-radius: 14px 14px 4px 14px; }
