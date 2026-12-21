@@ -1163,6 +1163,13 @@ body:has(main [data-admin-detail]) .ap-bnav {
     background: var(--ap-surface);
     box-shadow: 0 -8px 24px rgba(60, 30, 80, 0.1);
   }
+  /* SOP and announcement forms (lead 2026-12-21): the buttons sit at the END of the form, never floating over it. */
+  .pf-bar.pf-bar-end {
+    position: static !important;
+    padding: 8px 0 0;
+    background: transparent;
+    box-shadow: none;
+  }
   .pf-bar > :is(.ap-btn-p, button:last-child) {
     order: 1;
     width: 100%;

@@ -840,7 +840,15 @@ const PHONE_BAR_PAGES: ReadonlySet<string> = new Set([
   "/admin/sops-training", "/admin/announcements", "/admin/calendar",
   "/admin/ops/approvals", "/admin/ops/hr-coverage", "/admin/ops/assignments", "/admin/ops/clients",
 ]);
-function pageTitle(pathname: string) {
+function pageTitle(pathname: string, search = "") {
+  // Content forms: the top bar carries the ONE heading (lead 2026-12-21: back arrow, heading, bell).
+  if (pathname === "/admin/sops-training/new") {
+    const k = new URLSearchParams(search).get("kind");
+    return k === "training" ? "New training" : k === "agreement" ? "New agreement" : "New SOP";
+  }
+  if (/^\/admin\/sops-training\/[^/]+\/edit\/?$/.test(pathname)) return "Edit";
+  if (pathname === "/admin/announcements/new") return "New announcement";
+  if (/^\/admin\/announcements\/[^/]+\/edit\/?$/.test(pathname)) return "Edit announcement";
   // Job pages follow the design sheet: PA_Job has no top-bar title (the job title is the page heading).
   const job = pathname.match(/^\/admin\/recruitment\/vacancies(?:\/([^/]+))?(?:\/(edit))?\/?$/);
   if (job) {
@@ -873,12 +881,13 @@ function pageTitle(pathname: string) {
 /** Phone top bar: logo + the page's name (the page's own title is hidden on phones) + Admin menu + bell. */
 function MobileTopbar({ unread, pathname, session }: { unread: number; pathname: string; session: AdminSession | null }) {
   const router = useRouter();
+  const search = useSyncExternalStore(subscribeLocation, () => window.location.search, () => "");
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
   const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : PHONE_BAR_PAGES.has(pathname) || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
     <PhoneTopbar
       kind={kind}
-      title={pageTitle(pathname)}
+      title={pageTitle(pathname, search)}
       firstName={session?.user.firstName ?? ""}
       avatar={<AdminAvatar name={full} photoUrl={session?.user.avatarUrl} size={48} />}
       accountHref="/admin/settings"
