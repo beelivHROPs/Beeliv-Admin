@@ -27,7 +27,7 @@ export type ChipTone = keyof typeof TONE;
 
 export function StatusChip({ tone, children }: { tone: ChipTone; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-6 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12px] font-bold whitespace-nowrap ${TONE[tone]}`}>
+    <span data-pa-tone={tone} className={`inline-flex h-6 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-[12px] font-bold whitespace-nowrap ${TONE[tone]}`}>
       <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${DOT[tone]}`} />
       {children}
     </span>

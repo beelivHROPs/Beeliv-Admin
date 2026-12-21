@@ -14,6 +14,8 @@ import { useAuthLive } from "@/lib/ui/auth-live";
 import { useRef, useState } from "react";
 import { ApplicantsList } from "@/components/admin/applicants/ApplicantsList";
 import { InitialsAvatar } from "@/components/admin/applicants/parts";
+import { PhoneApplicants } from "@/components/admin/applicants/PhoneApplicants";
+import "@/components/admin/phone/pa.css";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { DeskScopeProvider, ListCard, ListTabs, PhoneScopeProvider, PhoneScopeSlot, useDeskScope } from "@/components/admin/listKit";
 import { BulkInviteButton, StaffDirectory } from "@/components/admin/staff/StaffDirectory";
@@ -86,6 +88,34 @@ function PreviewPeopleHub({ live }: { live: boolean }) {
       pills={views.map((v) => ({ key: v.key, label: v.label, count: v.key === "applicants" ? nA : v.key === "pool" ? nP : v.key === "staff" ? nS : allCount, active: view === v.key, onClick: () => choose(v.key) }))}
     />
   );
+
+  // Stage 3 phone (sheet PA_People): one segment bar, Staff first, then the approved phone list for that view.
+  // No invite buttons here on phone (invites live on the Add page). Talent pool = the Applicants "Talent pool" stage
+  // (real data on live). Desktop below is untouched.
+  if (phone) {
+    const pv: "staff" | "applicants" | "pool" = raw === "pool" || (raw === "applicants" && url.get("stage") === "talent-pool") ? "pool" : raw === "applicants" ? "applicants" : "staff";
+    const go = (k: typeof pv) => window.history.replaceState(null, "", `${window.location.pathname}?view=${k === "pool" ? "applicants&stage=talent-pool" : k}`);
+    const seg: { key: typeof pv; label: string; n?: number }[] = [
+      { key: "staff", label: "Staff", n: nS },
+      { key: "applicants", label: "Applicants", n: nA },
+      { key: "pool", label: "Talent pool", n: aPage?.tabCounts["talent-pool"] },
+    ];
+    return (
+      <div>
+        <AdminPageHeader title="People" summary={<ScopeNote className="" />} />
+        <ScopeGate>
+          <div className="pa" style={{ marginBottom: 12 }}>
+            <div className="pa-seg" role="group" aria-label="Choose who to show">
+              {seg.map((t) => (
+                <button key={t.key} type="button" aria-pressed={pv === t.key} onClick={() => go(t.key)}>{t.label}{t.n !== undefined ? ` ${t.n}` : ""}</button>
+              ))}
+            </div>
+          </div>
+          {pv === "staff" ? <div className={HIDE_INNER_TITLE}><StaffDirectory /></div> : <PhoneApplicants />}
+        </ScopeGate>
+      </div>
+    );
+  }
 
   return (
     <div>

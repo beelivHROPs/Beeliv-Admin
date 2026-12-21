@@ -411,15 +411,15 @@ export function LiveStaffDocumentRows({ reference, name }: { reference: string; 
     <>
       <ul className="m-0 list-none p-0">
         {rows.map((row) => (
-          <li key={row.slot} {...openRow(!!row.current && (row.canOpen || row.canDecide), () => setSelected(row))} className={`${row.current && (row.canOpen || row.canDecide) ? `${OPEN_ROW} hover:bg-(--ap-tint-soft)` : ""} flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-t border-(--ap-line-2) px-1 py-3 first:border-t-0`}>
-            <div className="min-w-0 leading-tight">
-              <b className="block truncate text-[14px]">{row.label}</b>
+          <li key={row.slot} {...openRow(!!row.current && (row.canOpen || row.canDecide), () => setSelected(row))} className={`${row.current && (row.canOpen || row.canDecide) ? `${OPEN_ROW} hover:bg-(--ap-tint-soft)` : ""} flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-t border-(--ap-line-2) px-1 py-3 first:border-t-0 max-[767px]:min-h-[60px] max-[767px]:flex-nowrap`}>
+            <div className="min-w-0 leading-tight max-[767px]:flex-1">
+              <b className="block truncate text-[14px] max-[767px]:text-[15px]">{row.label}</b>
               {row.current ? <span className="mt-0.5 block text-[13px] text-(--ap-muted)">Version {row.current.version}</span> : null}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 max-[767px]:flex-none">
               <StatusChip tone={STATE[row.state]?.tone ?? "mute"}>{STATE[row.state]?.label ?? "Unavailable"}</StatusChip>
               {row.current && row.canDecide && row.state === "available" ? (
-                <button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={() => setSelected(row)}>Review</button>
+                <button type="button" className="ap-btn ap-btn-s ap-btn-sm max-[767px]:hidden" onClick={() => setSelected(row)}>Review</button>
               ) : null}
             </div>
           </li>

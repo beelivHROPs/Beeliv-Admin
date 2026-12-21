@@ -30,7 +30,7 @@ const PILL_DOT: Record<PillTone, string> = {
 };
 export function Pill({ tone, children, className = "" }: { tone: PillTone; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[tone]} ${className}`}>
+    <span data-pa-tone={tone} className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-2 text-[12px] leading-none font-bold whitespace-nowrap ${PILL[tone]} ${className}`}>
       <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${PILL_DOT[tone]}`} />
       {children}
     </span>
@@ -126,7 +126,7 @@ export function GlanceCard({ icon: Icon, tile, title, value, unit, caption, prog
 /** White 12px card, hairline border, 16px padding. On phones the shared flattening rule makes nested ones transparent. */
 export function DCard({ title, right, hideTitleOnPhone = false, children, className = "" }: { title: string; right?: ReactNode; hideTitleOnPhone?: boolean; children: ReactNode; className?: string }) {
   return (
-    <section className={`ap-card min-w-0 rounded-xl p-4 ${className}`}>
+    <section data-pa-card="" className={`ap-card min-w-0 rounded-xl p-4 ${className}`}>
       <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 ${hideTitleOnPhone ? "max-[767px]:mb-1" : ""}`}>
         <h2 className={`min-w-0 text-[16px] leading-tight font-bold text-(--ap-ink) ${hideTitleOnPhone ? "max-[767px]:sr-only" : ""}`}>{title}</h2>
         {right}

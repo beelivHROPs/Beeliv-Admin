@@ -246,3 +246,23 @@ html[data-admin-theme="dark"] .pa :is(.pa-q, .pa-q-note, .pa-ans-mute) { color: 
 html[data-admin-theme="dark"] .pa .pa-qa { border-top-color: var(--ap-line); }
 /* Multi-line boxes on phone pages (Client review summary, Notes). */
 .pa textarea.pa-input { height: auto; min-height: 104px; padding-top: 12px; padding-bottom: 12px; border-radius: 18px; line-height: 1.45; resize: vertical; }
+
+/* Staff record sections on phone (Stage 3): the shared desktop pieces take the approved phone look inside .pa only.
+   StatusChip / Pill carry data-pa-tone, DCard carries data-pa-card; desktop never has a .pa ancestor, so it is unchanged. */
+.pa [data-pa-card] { background: #fff; border: 0; border-radius: 20px; padding: 6px 0; box-shadow: 0 1px 2px rgba(28,18,40,.05), 0 12px 26px -14px rgba(28,18,40,.20); }
+html[data-admin-theme="dark"] .pa [data-pa-card] { background: var(--ap-surface); box-shadow: none; }
+.pa [data-pa-card] > :not([role="list"]):not(ul):not(ol) { padding-inline: 14px; }
+.pa [data-pa-card] > div:first-child:has(> h2.sr-only, > h2[class*="sr-only"]) { padding-top: 8px; }
+.pa [data-pa-card] > ul, .pa [data-pa-card] > ol { padding-inline: 14px; }
+.pa [data-pa-tone] { height: 24px; padding: 0 9px 0 8px; border-radius: 12px; font-size: 12px; font-weight: 700; gap: 6px; }
+.pa [data-pa-tone="ok"] { color: #075c2b; background: #bdf2cf; } .pa [data-pa-tone="ok"] > span[aria-hidden] { background: #16a34a; }
+.pa [data-pa-tone="warn"], .pa [data-pa-tone="wt"] { color: #5c3d00; background: #ffe07a; } .pa [data-pa-tone="warn"] > span[aria-hidden], .pa [data-pa-tone="wt"] > span[aria-hidden] { background: #d97706; }
+.pa [data-pa-tone="bad"] { color: #8a0f1e; background: #ffc9cf; } .pa [data-pa-tone="bad"] > span[aria-hidden] { background: #e11d48; }
+.pa [data-pa-tone="info"], .pa [data-pa-tone="plum"] { color: var(--admin-primary); background: var(--admin-tint); } .pa [data-pa-tone="info"] > span[aria-hidden], .pa [data-pa-tone="plum"] > span[aria-hidden] { background: var(--admin-primary); }
+.pa [data-pa-tone="mute"] { color: #3f3a48; background: #e4e0ea; } .pa [data-pa-tone="mute"] > span[aria-hidden] { background: #8a8494; }
+html[data-admin-theme="dark"] .pa [data-pa-tone="ok"] { background: rgba(22,163,74,.2); color: #86efac; }
+html[data-admin-theme="dark"] .pa [data-pa-tone="warn"], html[data-admin-theme="dark"] .pa [data-pa-tone="wt"] { background: rgba(217,119,6,.22); color: #fcd34d; }
+html[data-admin-theme="dark"] .pa [data-pa-tone="bad"] { background: rgba(225,29,72,.22); color: #fda4af; }
+html[data-admin-theme="dark"] .pa [data-pa-tone="info"], html[data-admin-theme="dark"] .pa [data-pa-tone="plum"] { background: color-mix(in srgb, var(--admin-fill, #8b2252) 30%, transparent); color: #f5c2d8; }
+html[data-admin-theme="dark"] .pa [data-pa-tone="mute"] { background: rgba(255,255,255,.08); color: #d4cfdb; }
+.pa [data-pa-card] > :has(> [role="list"]) { padding-inline: 0; }
