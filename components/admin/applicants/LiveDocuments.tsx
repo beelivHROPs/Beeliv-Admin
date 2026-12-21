@@ -6,6 +6,7 @@
  * has not opened.
  */
 import { useCallback, useEffect, useState } from "react";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import { ReasonSheet } from "@/components/admin/offers/Sheet";
 import { FoldCard } from "@/components/admin/Fold";
 import { Check, Eye, FileText } from "@/components/applicant/icons";
@@ -39,12 +40,14 @@ const toDocs = (v: unknown): Doc[] => (Array.isArray(v) ? v : []).map(rec).map((
 }));
 const message = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
 
-export function LiveDocuments({ applicationId }: { applicationId: string }) {
+/** `phone` (Stage 3, phone page only): same data and actions drawn as phone rows; desktop never passes it. */
+export function LiveDocuments({ applicationId, phone = false }: { applicationId: string; phone?: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<Doc | null>(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Doc | null>(null);
   const load = useCallback(() => {
     call("list", { applicationId }).then((j) => {
       const d = rec(j.documentation);
@@ -86,6 +89,61 @@ export function LiveDocuments({ applicationId }: { applicationId: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  const askSheet = asking ? (
+    <ReasonSheet title={`Ask for a new ${LABEL[asking.slot]}?`} description="The applicant sees your message and can upload a new copy." label="What is wrong with it" confirmLabel="Ask for a new copy" busy={busy} error={sheetError}
+      onCancel={() => setAsking(null)} onSubmit={(t) => void decide(asking, "resubmission_required", t.trim().slice(0, 300)).then((ok) => ok && setAsking(null))} />
+  ) : null;
+
+  if (phone) {
+    const PTONE: Record<State, string> = { missing: "mu", checking: "in", to_review: "wn", verified: "ok", resubmission_required: "ro" };
+    const sub = (d: Doc) => (d.state === "missing" ? "Not uploaded" : d.reviewedBy ? `${d.state === "verified" ? "Verified" : "Asked"} by ${d.reviewedBy}${d.reviewedAt ? `, ${formatDate(d.reviewedAt)}` : ""}` : d.checkedAt ? `Received ${formatDate(d.checkedAt)}` : "");
+    const can = (d: Doc) => !!data?.canReview && !!d.versionId && d.state !== "checking";
+    return (
+      <>
+        <div className="flex items-baseline justify-between gap-3 px-1 pt-2"><h2 className="pa-sec">Documents</h2>{data ? <span className="pa-sub flex-none">{data.docs.filter((d) => d.state !== "missing").length} of {data.docs.length}</span> : null}</div>
+        <div className="pa-card overflow-hidden">
+          {failed && !data ? (
+            <div className="p-3.5"><p className="pa-empty p-0!">The documents couldn&apos;t be loaded.</p><button type="button" className="pa-gbtn mt-2" onClick={load}>Try again</button></div>
+          ) : !data ? (
+            <div className="ap-shimmer m-3.5 h-24 rounded-xl" role="status" aria-label="Loading the documents" />
+          ) : data.docs.map((d) => {
+            const row = (
+              <>
+                <span className="pa-tile-ic soft" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5V8h4" /></svg></span>
+                <span className="min-w-0 flex-1">
+                  <span className="pa-nm block whitespace-normal!">{LABEL[d.slot] ?? d.slot}</span>
+                  {sub(d) ? <span className="pa-sub block whitespace-normal!">{sub(d)}</span> : null}
+                  {d.state === "resubmission_required" && d.message ? <span className="pa-sub block whitespace-normal!">{d.message}</span> : null}
+                </span>
+                <span className={`pa-chip ${PTONE[d.state]} flex-none`}><span className="pa-dot" aria-hidden="true" />{CHIP[d.state].text}</span>
+              </>
+            );
+            return can(d) ? <button key={d.slot} type="button" aria-haspopup="dialog" className="pa-row w-full items-start! text-left" onClick={() => setPicked(d)}>{row}</button> : <div key={d.slot} className="pa-row items-start!">{row}</div>;
+          })}
+        </div>
+        {data ? (
+          <>
+            <div className="flex items-baseline justify-between gap-3 px-1 pt-2"><h2 className="pa-sec">Onboarding terms</h2></div>
+            <div className="pa-card">
+              <div className="pa-kv"><span>{data.signed ? "Signed" : "Status"}</span><b>{data.signed ? `${data.signed.signature}, ${formatDate(data.signed.at)} ${formatTime(data.signed.at)}` : "Not signed yet"}</b></div>
+            </div>
+          </>
+        ) : null}
+        <p className="pa-sub m-0 px-1 whitespace-normal!">Opening a document is recorded. Open a file before you verify it.</p>
+        <PaSheet title={picked ? LABEL[picked.slot] ?? picked.slot : ""} open={!!picked} onClose={() => setPicked(null)}>
+          {picked ? (
+            <>
+              <PaSheetRow title="View the file" onClick={() => { const d = picked; setPicked(null); void open(d); }} />
+              {picked.state !== "verified" ? <PaSheetRow title="Verify" onClick={() => { const d = picked; setPicked(null); void decide(d, "verified"); }} /> : null}
+              {picked.state !== "resubmission_required" ? <PaSheetRow title="Ask for a new copy" onClick={() => { const d = picked; setPicked(null); setSheetError(null); setAsking(d); }} /> : null}
+            </>
+          ) : null}
+        </PaSheet>
+        {askSheet}
+      </>
+    );
   }
 
   return (
@@ -138,10 +196,7 @@ export function LiveDocuments({ applicationId }: { applicationId: string }) {
           )}
         </FoldCard>
       ) : null}
-      {asking ? (
-        <ReasonSheet title={`Ask for a new ${LABEL[asking.slot]}?`} description="The applicant sees your message and can upload a new copy." label="What is wrong with it" confirmLabel="Ask for a new copy" busy={busy} error={sheetError}
-          onCancel={() => setAsking(null)} onSubmit={(t) => void decide(asking, "resubmission_required", t.trim().slice(0, 300)).then((ok) => ok && setAsking(null))} />
-      ) : null}
+      {askSheet}
     </div>
   );
 }

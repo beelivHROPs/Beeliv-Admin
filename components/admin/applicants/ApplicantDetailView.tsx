@@ -244,7 +244,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
           primary={primaryOf(a, onAction, () => { setError(null); setScheduling(true); })}
           onAction={(x) => void onAction(x)}
           initialTab={rawTab}
-          panels={{ application: panel_application, documents: <DocumentsPanel a={a} />, interviews: panel_interviews, notes: <><NotesPanel a={a} onAdd={addNote} /><ActivityPanel a={a} /></> }}
+          onAddNote={addNote}
         />
         {dialogs}
       </>
