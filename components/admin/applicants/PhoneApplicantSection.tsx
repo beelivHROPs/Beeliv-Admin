@@ -1,0 +1,205 @@
+"use client";
+
+/**
+ * Stage 3 phone: an Applicant section as its OWN page (lead 2026-12-21: "should be made a page and not drawer").
+ * Opened from the rows on PhoneApplicant via `?tab=<section>` (pushed, so the top-bar back arrow returns to the
+ * applicant). Every section is drawn natively for phones: a small section heading over a card of rows (grey label,
+ * dark value; status chip on the right). Data and writes are the desktop view's (live documents keep their own).
+ */
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { AdminFileViewButton } from "@/components/admin/documentation/DemoFile";
+import { teamAccessMode } from "@/lib/admin/team-access/mode";
+import { adminFileKey } from "@/lib/demo-files/keys";
+import { LiveDocuments } from "./LiveDocuments";
+import { LiveClientReview } from "./LiveClientReview";
+import "@/components/admin/phone/pa.css";
+import { formatDate, formatTime } from "@/lib/applicant/time";
+import { formatDateTimeFull } from "@/lib/admin/sort";
+import type { ApplicantDetail, DocState, SubmissionField, SubmissionSectionKind } from "@/lib/admin/applicants/types";
+import { chipOf } from "./PhoneApplicants";
+
+export type ApplicantSection = "application" | "documents" | "interviews" | "notes";
+export const SECTION_TITLE: Record<ApplicantSection, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", notes: "Notes and history" };
+
+/** Screening first: it is what HR reads; then the order the applicant filled them in. */
+const ORDER: SubmissionSectionKind[] = ["screening", "personal", "experience", "education", "skills", "availability", "documents", "declarations"];
+
+function Answer({ f }: { f: SubmissionField }) {
+  if (f.restricted) return <span className="pa-ans-mute">Hidden for your access level</span>;
+  if (f.value === null) return <span className="pa-ans-mute">Not answered</span>;
+  if (f.items?.length) return <span className="flex flex-wrap gap-1.5">{f.items.map((s) => <span key={s} className="pa-chip mu">{s}</span>)}</span>;
+  return <span className={f.masked ? "tracking-wider tabular-nums" : undefined}>{f.value}</span>;
+}
+
+function ApplicationPage({ a }: { a: ApplicantDetail }) {
+  const chip = chipOf(a);
+  const facts: [string, ReactNode][] = [
+    ["Vacancy", a.vacancy],
+    ["Client", [a.client, a.outlet].filter(Boolean).join(", ") || "Not set"],
+    ["Applied", formatDate(a.appliedAt)],
+    ["Stage", <span key="s" className={`pa-chip ${chip.tone}`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>],
+    ["Employment", a.employmentType],
+    ["Recruiter", a.recruiter?.name ?? "Unassigned"],
+    ["Interview", a.interviewState],
+    ["Assessment", a.assessmentState],
+    ["Profile", `${a.profilePercent}% complete`],
+    ["Documents", `${a.documentsPercent}% complete`],
+    ["Application ref.", a.applicationRef],
+    ["Applicant ref.", a.reference],
+  ];
+  const sections = [...a.submission.sections].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+  return (
+    <>
+      <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
+      <p className="pa-sub m-0 px-1 whitespace-normal!">Submitted {formatDateTimeFull(a.submission.submittedAt)}. Read-only.</p>
+      {sections.map((s) => {
+        const answered = s.fields.filter((f) => f.value !== null && !f.restricted).length;
+        return (
+          <section key={s.id} aria-label={s.title} className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3 px-1 pt-2">
+              <h2 className="pa-sec">{s.title}</h2>
+              <span className="pa-sub flex-none">{answered} of {s.fields.length}</span>
+            </div>
+            <div className="pa-card">
+              {s.fields.length === 0 ? <p className="pa-empty">Nothing in this section.</p> : s.fields.map((f) => (
+                <div key={f.id} className="pa-qa">
+                  <span className="pa-q">{f.label}</span>
+                  <span className="pa-a"><Answer f={f} /></span>
+                  {f.note ? <span className="pa-q-note">{f.note}</span> : null}
+                  {f.acceptedAt ? <span className="pa-q-note">Accepted {f.acceptedVersion ? `version ${f.acceptedVersion}, ` : ""}{formatDateTimeFull(f.acceptedAt)}</span> : null}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+const TILE = (d: ReactNode) => <span className="pa-tile-ic soft" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg></span>;
+const FILE = <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5V8h4" /></>;
+const DOC_CHIP: Record<DocState, [string, string]> = { missing: ["Missing", "ro"], uploaded: ["Uploaded", "in"], "needs-review": ["To review", "wn"], resubmitted: ["Resubmitted", "wn"], verified: ["Verified", "ok"], rejected: ["Rejected", "mu"] };
+const DOC_GROUPS = [{ key: "cv", title: "CV" }, { key: "checklist", title: "Documentation checklist" }, { key: "guarantor-reference", title: "Guarantor and references" }] as const;
+const when = (iso: string) => `${formatDate(iso)}, ${formatTime(iso)}`;
+
+function Group({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3 px-1 pt-2"><h2 className="pa-sec">{title}</h2>{count ? <span className="pa-sub flex-none">{count}</span> : null}</div>
+      <div className="pa-card overflow-hidden">{children}</div>
+    </section>
+  );
+}
+
+function DocumentsPage({ a }: { a: ApplicantDetail }) {
+  if (teamAccessMode() === "live") return <LiveDocuments applicationId={a.id} phone />;
+  return (
+    <>
+      {DOC_GROUPS.map((g) => {
+        const docs = a.documents.filter((d) => d.group === g.key);
+        if (!docs.length) return null;
+        return (
+          <Group key={g.key} title={g.title} count={`${docs.filter((d) => d.uploadedAt).length} of ${docs.length}`}>
+            {docs.map((d) => {
+              const [label, tone] = DOC_CHIP[d.state];
+              return (
+                <div key={d.id} className="pa-row items-start!">
+                  {TILE(FILE)}
+                  <span className="min-w-0 flex-1">
+                    <span className="pa-nm block whitespace-normal!">{d.type}</span>
+                    <span className="pa-sub block whitespace-normal!">{d.uploadedAt ? `Uploaded ${formatDate(d.uploadedAt)}` : "Not uploaded"}{d.reviewer ? ` · ${d.reviewer}` : ""}</span>
+                    <span className="pa-inline-view mt-2 block empty:hidden">
+                      <AdminFileViewButton fileKey={adminFileKey(a.id, d.type, !!d.uploadedAt)} title={d.type} ownerName={a.name} sensitiveLabel={d.type === "Identity document" ? "NIN" : undefined} subject={{ kind: "applicant", inScope: true }} />
+                    </span>
+                  </span>
+                  <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>
+                </div>
+              );
+            })}
+          </Group>
+        );
+      })}
+      <p className="pa-sub m-0 px-1 whitespace-normal!">Opening a document is recorded.</p>
+    </>
+  );
+}
+
+const IV: Record<string, [string, string]> = { scheduled: ["Scheduled", "in"], completed: ["Completed", "ok"], cancelled: ["Cancelled", "mu"], "not-scheduled": ["Not scheduled", "mu"] };
+
+function InterviewsPage({ a }: { a: ApplicantDetail }) {
+  return (
+    <>
+      {(["interview", "assessment"] as const).map((kind) => {
+        const rows = a.interviews.filter((i) => i.kind === kind);
+        return (
+          <Group key={kind} title={kind === "interview" ? "Interviews" : "Tests and assessments"}>
+            {rows.length === 0 ? <p className="pa-empty">{kind === "interview" ? "No interviews yet." : "No tests yet."}</p> : rows.map((i) => {
+              const [label, tone] = IV[i.state];
+              const body = (
+                <>
+                  {TILE(kind === "interview" ? <><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></> : <><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17" /><path d="M9 13l2 2 4-4" /></>)}
+                  <span className="min-w-0 flex-1">
+                    <span className="pa-nm block whitespace-normal!">{i.title}</span>
+                    <span className="pa-sub block whitespace-normal!">{i.at ? when(i.at) : "No date set"}{i.interviewer ? ` · ${i.interviewer}` : ""}</span>
+                    {i.recommendation ? <span className="pa-sub block whitespace-normal!">Recommendation: {i.recommendation}</span> : null}
+                  </span>
+                  <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>
+                </>
+              );
+              return i.href ? <Link key={i.id} href={i.href} className="pa-row items-start!">{body}</Link> : <div key={i.id} className="pa-row items-start!">{body}</div>;
+            })}
+          </Group>
+        );
+      })}
+      <p className="pa-sub m-0 px-1 whitespace-normal!">Scores and interviewer notes are seen by HR and Operations only.</p>
+      <div className="pa-applicant-panel"><LiveClientReview applicationId={a.id} clientName={a.client || "the client"} /></div>
+    </>
+  );
+}
+
+function NotesPage({ a, onAddNote }: { a: ApplicantDetail; onAddNote: (body: string) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function add() {
+    const body = text.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    setErr(null);
+    try { await onAddNote(body); setText(""); } catch { setErr("The note wasn't saved. Please try again."); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <div className="pa-card flex flex-col gap-3 p-3.5">
+        <label className="pa-q" htmlFor="pa-note">Add a note (only Beeliv staff see it)</label>
+        <textarea id="pa-note" className="pa-input" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a note" />
+        {err ? <p role="alert" className="m-0 text-[13px] font-semibold text-(--ap-rose)">{err}</p> : null}
+        <button type="button" className="pa-pbtn" disabled={busy || !text.trim()} onClick={() => void add()}>{busy ? "Saving..." : "Add note"}</button>
+      </div>
+      <Group title="Notes" count={a.notes.length ? String(a.notes.length) : undefined}>
+        {a.notes.length === 0 ? <p className="pa-empty">No notes yet.</p> : [...a.notes].reverse().map((n) => (
+          <div key={n.id} className="pa-qa"><span className="pa-q">{n.author} · {when(n.at)}</span><span className="pa-a font-medium!">{n.body}</span></div>
+        ))}
+      </Group>
+      <Group title="History">
+        {a.activity.length === 0 ? <p className="pa-empty">Nothing has happened yet.</p> : [...a.activity].reverse().map((h) => (
+          <div key={h.id} className="pa-qa"><span className="pa-a">{h.action}</span><span className="pa-q">{h.actor} · {when(h.at)}{h.from || h.to ? ` · ${h.from ?? "None"} to ${h.to ?? "None"}` : ""}</span></div>
+        ))}
+      </Group>
+    </>
+  );
+}
+
+export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantDetail; section: ApplicantSection; onAddNote: (body: string) => Promise<void> }) {
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <div className="px-1">
+        <h1 className="pa-h1 text-[24px]!">{SECTION_TITLE[section]}</h1>
+        <p className="pa-sub m-0 mt-1 whitespace-normal!">{a.name} · {a.vacancy}</p>
+      </div>
+      {section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
+    </div>
+  );
+}

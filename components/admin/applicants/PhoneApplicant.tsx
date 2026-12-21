@@ -2,12 +2,13 @@
 
 /**
  * Stage 3 phone Applicant, from the design sheet (PA_Applicant): photo, name, role · client, one stage chip; a facts
- * card; four rows that open drawers (Application and answers, CV and documents, Interview and tests, Notes and
- * history); ONE floating primary action; the rest in the top bar "…" menu.
+ * card; four rows that open their own pages (Application and answers, CV and documents, Interview and tests, Notes
+ * and history; see PhoneApplicantSection); ONE floating primary action; the rest in the top bar "…" menu.
  * Lead 2026-12-20: documents live on the person's page. `?tab=documents` (from Documentation and Approvals) opens
  * the documents drawer straight away. Writes and permission flags are the desktop view's (passed in).
  */
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { TopbarMenu } from "@/components/admin/PhoneDetail";
@@ -16,6 +17,7 @@ import "@/components/admin/phone/pa.css";
 import { formatDateShort } from "@/lib/applicant/time";
 import type { ApplicantDetail, RecruitmentAction } from "@/lib/admin/applicants/types";
 import { chipOf } from "./PhoneApplicants";
+import { PhoneApplicantSection, type ApplicantSection } from "./PhoneApplicantSection";
 
 type Section = "application" | "documents" | "interviews" | "notes";
 type Btn = { label: string; run: () => void } | null;
@@ -29,16 +31,23 @@ const ICON: Record<Section, ReactNode> = {
 const TITLE: Record<Section, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", notes: "Notes and history" };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, panels }: {
+export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, onAddNote }: {
   a: ApplicantDetail;
   busy: boolean;
   error: string | null;
   primary: Btn;
   onAction: (x: RecruitmentAction) => void;
   initialTab: string;
-  panels: Record<Section, ReactNode>;
+  onAddNote: (body: string) => Promise<void>;
 }) {
-  const [open, setOpen] = useState<Section | null>(initialTab === "documents" || initialTab === "application" || initialTab === "notes" ? initialTab : initialTab === "interviews" ? "interviews" : initialTab === "history" ? "notes" : null);
+  // Each section is its own page (lead 2026-12-21: "should be made a page and not drawer"): `?tab=<section>`, pushed so
+  // the top-bar back arrow (history back) returns here. Links from Documentation / Approvals (?tab=documents) land on it.
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = params.get("tab") ?? initialTab;
+  const open: Section | null = tab === "documents" || tab === "application" || tab === "notes" || tab === "interviews" ? tab : tab === "history" ? "notes" : null;
+  const go = (s: Section) => router.push(`${pathname}?tab=${s}`, { scroll: true });
   const [menu, setMenu] = useState(false);
   const c = a.capabilities;
   const approver = c.canApproveSelection;
@@ -68,6 +77,8 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
     ...(a.expectedSalary.allowed && a.expectedSalary.value ? [["Expected pay", a.expectedSalary.value] as [string, ReactNode]] : []),
   ];
 
+  if (open) return <PhoneApplicantSection a={a} section={open as ApplicantSection} onAddNote={onAddNote} />;
+
   return (
     <div className="pa pa-body" style={{ gap: 12, paddingBottom: primary ? 96 : undefined }}>
       {items.length ? (
@@ -92,7 +103,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
       <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
       <div className="pa-card">
         {(Object.keys(TITLE) as Section[]).map((s) => (
-          <button key={s} type="button" aria-haspopup="dialog" onClick={() => setOpen(s)} className="pa-row w-full text-left">
+          <button key={s} type="button" onClick={() => go(s)} className="pa-row w-full text-left">
             <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICON[s]}</svg></span>
             <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">{TITLE[s]}</span><span className="pa-sub block">{sub[s]}</span></span>
             {CHEVRON}
@@ -101,9 +112,6 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
       </div>
       {primary ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" disabled={busy} onClick={primary.run}>{primary.label}</button></div> : null}
 
-      <PaSheet title={open ? TITLE[open] : ""} open={!!open} onClose={() => setOpen(null)}>
-        {open ? <div className="pa-applicant-panel flex flex-col gap-3 pb-4">{panels[open]}</div> : null}
-      </PaSheet>
       <PaSheet title="More actions" open={menu} onClose={() => setMenu(false)}>
         {items.map((i) => <PaSheetRow key={i.label} title={i.label} onClick={() => { setMenu(false); i.run(); }} />)}
       </PaSheet>
