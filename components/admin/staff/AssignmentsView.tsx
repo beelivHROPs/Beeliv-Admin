@@ -115,7 +115,7 @@ export function AssignmentsView() {
   }
 
   return (
-    <AdminState status={page ? "ready" : live.status} title="Assignments" what="assignments" retry={live.retry}>
+    <AdminState list status={page ? "ready" : live.status} title="Assignments" what="assignments" retry={live.retry}>
       {!page ? null : (
         <div>
           <PageHeading

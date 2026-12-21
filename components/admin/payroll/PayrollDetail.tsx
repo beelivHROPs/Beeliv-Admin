@@ -27,6 +27,7 @@ import { PayrollSheet } from "./PayrollSheet";
 import { PayrollEditSheet } from "./PayrollSheets";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { PhonePayPeriod } from "./PhonePayroll";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
 
 export const PAYROLL_HREF = "/admin/clients/payroll";
 export const payrollDetailHref = (id: string) => `${PAYROLL_HREF}/${encodeURIComponent(id)}`;
@@ -47,7 +48,7 @@ export function PayrollDetail({ id }: { id: string }) {
 
   if (live.status === "restricted") return <><Back /><RestrictedPanel title="Pay period" what="This pay period" /></>;
   if (live.status === "error") return <><Back /><ErrorPanel title="We could not load this pay period" retry={live.retry} /></>;
-  if (live.status === "loading") return <><Back /><DetailSkeleton label="Loading pay period" /></>;
+  if (live.status === "loading") return phone ? <PaSkeleton kind="detail" label="Loading pay period" /> : <><Back /><DetailSkeleton label="Loading pay period" /></>;
   if (!period) {
     return (
       <>
@@ -69,8 +70,7 @@ export function PayrollDetail({ id }: { id: string }) {
   if (phone) {
     return (
       <>
-        {editSheet}
-        <PhonePayPeriod p={p} canManage={!!live.data?.canManage} canRemind={!!live.data?.canRemind} banks={banks} bankNote={BANK_MISSING} onEdit={() => setEditing(true)} onChanged={live.retry} />
+        <PhonePayPeriod p={p} canManage={!!live.data?.canManage} canRemind={!!live.data?.canRemind} banks={banks} bankNote={BANK_MISSING} onChanged={live.retry} />
       </>
     );
   }

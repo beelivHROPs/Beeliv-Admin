@@ -88,7 +88,7 @@ function PreviewStaffDocumentsView() {
     );
 
   return (
-    <AdminState status={page ? "ready" : live.status} title="Documents" what="staff documents" retry={live.retry}>
+    <AdminState list status={page ? "ready" : live.status} title="Documents" what="staff documents" retry={live.retry}>
       {!page ? null : (
         <div>
           <PageHeading title="Documents" />

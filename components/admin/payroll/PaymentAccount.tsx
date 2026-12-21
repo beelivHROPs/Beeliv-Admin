@@ -80,7 +80,7 @@ export function PaymentAccountCard() {
   );
 }
 
-function AccountSheet({ s, onClose, onSaved }: { s: PayrollSettings; onClose: () => void; onSaved: (s: PayrollSettings) => void }) {
+function AccountSheet({ s, onClose, onSaved, asPage = false }: { s: PayrollSettings; onClose: () => void; onSaved: (s: PayrollSettings) => void; asPage?: boolean }) {
   const [bank, setBank] = useState(s.bankName ?? "");
   const [name, setName] = useState(s.accountName ?? "");
   const [number, setNumber] = useState(s.accountNumber ?? "");
@@ -110,6 +110,38 @@ function AccountSheet({ s, onClose, onSaved }: { s: PayrollSettings; onClose: ()
     } finally {
       setBusy(false);
     }
+  }
+
+  const fields = (
+    <>
+      <label className={`${FIELD_LABEL} mt-0!`} htmlFor="pa-bank">Bank name</label>
+      <input id="pa-bank" className="ap-input w-full" value={bank} maxLength={80} onChange={(e) => setBank(e.target.value)} autoComplete="off" />
+      <label className={FIELD_LABEL} htmlFor="pa-name">Account name</label>
+      <input id="pa-name" className="ap-input w-full" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+      <label className={FIELD_LABEL} htmlFor="pa-number">Account number</label>
+      <input id="pa-number" className="ap-input w-full tabular-nums" value={number} inputMode="numeric" maxLength={10} placeholder="10 digits" onChange={(e) => setNumber(e.target.value.replace(/\D/g, "").slice(0, 10))} autoComplete="off" />
+      <label className={FIELD_LABEL} htmlFor="pa-note">
+        Note <span className="font-normal text-(--ap-muted)">(optional)</span>
+      </label>
+      <textarea id="pa-note" className="ap-input min-h-[88px] w-full py-2.5" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="E.g. use the pay period reference as the narration" />
+      {tried && problems.length ? (
+        <ul role="alert" className="mt-3 list-disc pl-5 text-[14px] font-semibold text-(--ap-rose)">
+          {problems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+      ) : null}
+      {error ? <p role="alert" className="mt-3 text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
+    </>
+  );
+  // Stage 3 phone: its own page (form card, one main pill at the end).
+  if (asPage) {
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <h1 className="pa-h1 text-[24px]!">{s.accountNumber ? "Edit payment account" : "Add payment account"}</h1>
+        <div className="pa-card" style={{ padding: 16 }}>{fields}</div>
+        <p className="pa-sub px-1 whitespace-normal!">Clients see this account on every pay period sent to them.</p>
+        <button type="button" disabled={busy} onClick={save} className="pa-pbtn mt-1">{busy ? "Saving..." : "Save"}</button>
+      </div>
+    );
   }
 
   return (
@@ -156,5 +188,40 @@ function AccountSheet({ s, onClose, onSaved }: { s: PayrollSettings; onClose: ()
         </p>
       ) : null}
     </Drawer>
+  );
+}
+
+/**
+ * Stage 3 phone "Payment account" page (sheet PA_PayAccount): Bank / Account name / Account number rows, one line,
+ * one main pill. Editing opens its own page (?view=account-edit), handled by the caller.
+ */
+export function PhonePaymentAccount({ editing, onEdit, onDone }: { editing: boolean; onEdit: () => void; onDone: () => void }) {
+  const live = usePayrollLoad(payrollSettings, "payroll-settings");
+  const [saved, setSaved] = useState<PayrollSettings | null>(null);
+  const s = saved ?? live.data;
+  if (live.status === "loading" && !s) return <div className="ap-shimmer h-[180px] rounded-[20px]" role="status" aria-label="Loading payment account" />;
+  if (!s) {
+    return (
+      <div className="pa-card">
+        <p className="pa-empty">{live.status === "restricted" ? "The payment account isn't available to your account." : "We could not load the payment account."}</p>
+        {live.status === "error" ? <div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={live.retry}>Try again</button></div> : null}
+      </div>
+    );
+  }
+  if (editing && s.canEdit) return <AccountSheet asPage s={s} onClose={onDone} onSaved={(next) => { setSaved(next); onDone(); }} />;
+  const rows: [string, string][] = [
+    ["Bank", s.bankName || "Not added yet"],
+    ["Account name", s.accountName || "—"],
+    ["Account number", s.accountNumber || "—"],
+  ];
+  if (s.note) rows.push(["Note", s.note]);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="pa-card overflow-hidden">
+        {rows.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b className="tabular-nums">{v}</b></div>)}
+      </div>
+      <p className="pa-sub px-1 whitespace-normal!">{s.accountNumber ? "Clients see this account on their payroll page." : s.canEdit ? "Clients see this account on their payroll page once it is added." : "Ask the Head of Operations to add it."}</p>
+      {s.canEdit ? <button type="button" className="pa-pbtn mt-1" onClick={onEdit}>{s.accountNumber ? "Edit account" : "Add account"}</button> : null}
+    </div>
   );
 }

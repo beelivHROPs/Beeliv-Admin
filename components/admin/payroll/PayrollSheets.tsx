@@ -8,7 +8,7 @@
  * Both use the right-side drawer pattern of Assignment details. The database re-checks every rule.
  */
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { Check, Pencil, Plus, X } from "@/components/applicant/icons";
@@ -89,7 +89,7 @@ function AttendanceDaysNote({ typed, recorded }: { typed: string; recorded: numb
   );
 }
 
-export function PayrollEditSheet({ period, onClose, onSaved }: { period: PayrollPeriod | null; onClose: () => void; onSaved: (p: PayrollPeriod) => void }) {
+export function PayrollEditSheet({ period, onClose, onSaved, asPage = false }: { period: PayrollPeriod | null; onClose: () => void; onSaved: (p: PayrollPeriod) => void; asPage?: boolean }) {
   const uid = useId();
   const editing = !!period;
   const [clients, setClients] = useState<PlacementChoice[] | null>(null);
@@ -252,8 +252,8 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
     </>
   );
 
-  return (
-    <Drawer title={editing ? "Edit pay period" : "New pay period"} onClose={onClose} busy={busy} wide footer={footer}>
+  const partClient = (
+    <>
       <span className={`${FIELD_LABEL} mt-0!`}>Client</span>
       {clientsFailed ? (
         <p className="text-[14px] text-(--ap-rose)">We could not load your clients. Close this and try again.</p>
@@ -285,10 +285,15 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
       </label>
       <DatePicker id={`${uid}-m`} mode="month" title="Pay period" value={month} onChange={setMonth} placeholder="Choose a month" />
       {mp ? <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">{mp.label}: {dueText(mp.start)} to {dueText(mp.end)}</p> : null}
-
-      <div className={`${FIELD_LABEL} flex flex-wrap items-baseline gap-x-1.5`}>
-        Breakdown <span className="font-semibold text-(--ap-muted)">(staff filled in from the client&apos;s placements)</span>
-      </div>
+    </>
+  );
+  const partStaff = (
+    <>
+      {asPage ? null : (
+        <div className={`${FIELD_LABEL} flex flex-wrap items-baseline gap-x-1.5`}>
+          Breakdown <span className="font-semibold text-(--ap-muted)">(staff filled in from the client&apos;s placements)</span>
+        </div>
+      )}
       {!clientId ? (
         <p className="text-[14px] text-(--ap-muted)">Choose a client to fill in their staff.</p>
       ) : staffState === "loading" ? (
@@ -356,8 +361,11 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
           ) : null}
         </>
       )}
-
-      <label htmlFor={`${uid}-f`} className={FIELD_LABEL}>
+    </>
+  );
+  const partFee = (
+    <>
+      <label htmlFor={`${uid}-f`} className={asPage ? `${FIELD_LABEL} mt-0!` : FIELD_LABEL}>
         Beeliv service fee
       </label>
       <MoneyInput id={`${uid}-f`} label="Beeliv service fee" invalid={tried && feeValue === null} value={fee} onChange={setFee} />
@@ -389,8 +397,11 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
         </div>
       </div>
       <p className="mt-1.5 text-[12.5px] text-(--ap-muted)">Each amount is editable; the total adds itself up. The client sees this breakdown.</p>
-
-      <label htmlFor={`${uid}-d`} className={FIELD_LABEL}>
+    </>
+  );
+  const partDue = (
+    <>
+      <label htmlFor={`${uid}-d`} className={asPage ? `${FIELD_LABEL} mt-0!` : FIELD_LABEL}>
         Due date
       </label>
       <DatePicker id={`${uid}-d`} title="Due date" value={due} onChange={setDue} placeholder="Choose a date" />
@@ -399,7 +410,10 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
         Note for the client (optional)
       </label>
       <textarea id={`${uid}-n`} className="ap-input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-
+    </>
+  );
+  const partErrors = (
+    <>
       {tried && problems.length ? (
         <ul role="alert" className="mt-3 list-disc pl-5 text-[14px] font-semibold text-(--ap-rose)">
           {problems.map((p) => (
@@ -412,6 +426,55 @@ export function PayrollEditSheet({ period, onClose, onSaved }: { period: Payroll
           {error}
         </p>
       ) : null}
+    </>
+  );
+  const title = editing ? "Edit pay period" : "New pay period";
+
+  // Stage 3 phone: its own page in the approved form layout (PA_JobNew): numbered steps, one main pill at the end.
+  if (asPage) {
+    const steps: [string, string, ReactNode][] = [
+      ["Client and month", "Who pays and for which month", partClient],
+      ["Staff", "Filled in from the client's placements", partStaff],
+      ["Fee and total", "Beeliv service fee and what the client pays", partFee],
+      ["Due date and note", "When it is due, and a note for the client", partDue],
+    ];
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <h1 className="pa-h1 text-[24px]!">{title}</h1>
+        {steps.map(([t, sub, body], i) => (
+          <section key={t} aria-label={t} className="pa-card" style={{ padding: 16 }}>
+            <div className="mb-3 flex items-center gap-2.5">
+              <span aria-hidden="true" className="flex size-[26px] flex-none items-center justify-center rounded-full bg-(--admin-primary) text-[13px] font-bold text-white">{i + 1}</span>
+              <span className="min-w-0 flex-1"><b className="pa-nm block text-[16px]!">{t}</b><span className="pa-sub block">{sub}</span></span>
+            </div>
+            {body}
+          </section>
+        ))}
+        {partErrors}
+        <div className="mt-1 flex flex-col gap-3">
+          {canSend ? (
+            <>
+              <button type="button" disabled={busy} onClick={() => save(true)} className="pa-pbtn">{busy ? "Working..." : "Send to client"}</button>
+              <button type="button" disabled={busy} onClick={() => save(false)} className="pa-gbtn w-full">Save as draft</button>
+            </>
+          ) : (
+            <>
+              <button type="button" disabled={busy} onClick={() => save(false)} className="pa-pbtn">{busy ? "Working..." : "Save changes"}</button>
+              <button type="button" disabled={busy} onClick={onClose} className="pa-gbtn w-full">Cancel</button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Drawer title={title} onClose={onClose} busy={busy} wide footer={footer}>
+      {partClient}
+      {partStaff}
+      {partFee}
+      {partDue}
+      {partErrors}
     </Drawer>
   );
 }

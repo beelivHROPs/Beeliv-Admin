@@ -35,6 +35,7 @@ import { ALL_RANGE, DateRangeSelector, type RangeValue } from "@/components/clie
 import { downloadListCsv, printListPdf } from "@/lib/admin/payroll/export";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { PhonePayrollList } from "./PhonePayroll";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
 
 const RANGE_PRESETS = [
   { key: "today" as const, label: "Today" },
@@ -115,7 +116,7 @@ function LivePayroll() {
       </div>
     );
   }
-  if (!base) return <PayrollSkeleton />;
+  if (!base) return phone ? <PaSkeleton label="Loading payroll" /> : <PayrollSkeleton />;
 
   const merged = base.items.map((p) => {
     const q = patched[p.id];
@@ -212,12 +213,12 @@ function LivePayroll() {
       }}
     />
   ) : null;
-  // Stage 3 phone (sheet PA_Payroll): status pills, rows that open the pay period page, Payment account row. Desktop below is untouched.
+  // Stage 3 phone (sheet PA_Payroll): status pills, rows that open the pay period page, Payment account row. New pay
+  // period and the account open as their own pages (?view=). Desktop below is untouched.
   if (phone) {
     return (
       <>
-        <PhonePayrollList items={items} canManage={canManage} onNew={() => setEditing("new")} />
-        {editSheet}
+        <PhonePayrollList items={items} canManage={canManage} onSaved={(p) => { remember(p); live.retry(); }} />
       </>
     );
   }

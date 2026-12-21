@@ -80,7 +80,7 @@ function DesktopCoverage() {
 
   return (
     <div className="ops-calm">
-      <AdminState status={data ? "ready" : live.status === "empty" ? "ready" : live.status} title="HR coverage" what="HR coverage" retry={live.retry}>
+      <AdminState list status={data ? "ready" : live.status === "empty" ? "ready" : live.status} title="HR coverage" what="HR coverage" retry={live.retry}>
         <div className="ad-jobs">
           <PageHeading title="HR coverage" />
           {!data || clients.length === 0 ? (
