@@ -12,15 +12,15 @@ import { AdminFileViewButton } from "@/components/admin/documentation/DemoFile";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { adminFileKey } from "@/lib/demo-files/keys";
 import { LiveDocuments } from "./LiveDocuments";
-import { LiveClientReview } from "./LiveClientReview";
+import { ApplicantClientReview } from "./PhoneClientReview";
 import "@/components/admin/phone/pa.css";
 import { formatDate, formatTime } from "@/lib/applicant/time";
 import { formatDateTimeFull } from "@/lib/admin/sort";
 import type { ApplicantDetail, DocState, SubmissionField, SubmissionSectionKind } from "@/lib/admin/applicants/types";
 import { chipOf } from "./PhoneApplicants";
 
-export type ApplicantSection = "application" | "documents" | "interviews" | "notes";
-export const SECTION_TITLE: Record<ApplicantSection, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", notes: "Notes and history" };
+export type ApplicantSection = "application" | "documents" | "interviews" | "client-review" | "notes";
+export const SECTION_TITLE: Record<ApplicantSection, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
 
 /** Screening first: it is what HR reads; then the order the applicant filled them in. */
 const ORDER: SubmissionSectionKind[] = ["screening", "personal", "experience", "education", "skills", "availability", "documents", "declarations"];
@@ -38,7 +38,7 @@ function ApplicationPage({ a }: { a: ApplicantDetail }) {
     ["Vacancy", a.vacancy],
     ["Client", [a.client, a.outlet].filter(Boolean).join(", ") || "Not set"],
     ["Applied", formatDate(a.appliedAt)],
-    ["Stage", <span key="s" className={`pa-chip ${chip.tone}`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>],
+    ["Stage", <em key="s" className={`pa-chip ${chip.tone} not-italic`}><i className="pa-dot" aria-hidden="true" />{chip.text}</em>],
     ["Employment", a.employmentType],
     ["Recruiter", a.recruiter?.name ?? "Unassigned"],
     ["Interview", a.interviewState],
@@ -82,9 +82,14 @@ const TILE = (d: ReactNode) => <span className="pa-tile-ic soft" aria-hidden="tr
 const FILE = <><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5V8h4" /></>;
 const DOC_CHIP: Record<DocState, [string, string]> = { missing: ["Missing", "ro"], uploaded: ["Uploaded", "in"], "needs-review": ["To review", "wn"], resubmitted: ["Resubmitted", "wn"], verified: ["Verified", "ok"], rejected: ["Rejected", "mu"] };
 const DOC_GROUPS = [{ key: "cv", title: "CV" }, { key: "checklist", title: "Documentation checklist" }, { key: "guarantor-reference", title: "Guarantor and references" }] as const;
-const when = (iso: string) => `${formatDate(iso)}, ${formatTime(iso)}`;
+/** "18 Dec", or "18 Dec 2025" outside this year. */
+const shortDay = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-GB", d.getFullYear() === new Date().getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+};
+export const when = (iso: string) => `${formatDate(iso)}, ${formatTime(iso)}`;
 
-function Group({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
+export function Group({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3 px-1 pt-2"><h2 className="pa-sec">{title}</h2>{count ? <span className="pa-sub flex-none">{count}</span> : null}</div>
@@ -105,17 +110,24 @@ function DocumentsPage({ a }: { a: ApplicantDetail }) {
             {docs.map((d) => {
               const [label, tone] = DOC_CHIP[d.state];
               return (
-                <div key={d.id} className="pa-row items-start!">
-                  {TILE(FILE)}
-                  <span className="min-w-0 flex-1">
-                    <span className="pa-nm block whitespace-normal!">{d.type}</span>
-                    <span className="pa-sub block whitespace-normal!">{d.uploadedAt ? `Uploaded ${formatDate(d.uploadedAt)}` : "Not uploaded"}{d.reviewer ? ` · ${d.reviewer}` : ""}</span>
-                    <span className="pa-inline-view mt-2 block empty:hidden">
-                      <AdminFileViewButton fileKey={adminFileKey(a.id, d.type, !!d.uploadedAt)} title={d.type} ownerName={a.name} sensitiveLabel={d.type === "Identity document" ? "NIN" : undefined} subject={{ kind: "applicant", inScope: true }} />
-                    </span>
-                  </span>
-                  <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>
-                </div>
+                <AdminFileViewButton
+                  key={d.id}
+                  fileKey={adminFileKey(a.id, d.type, !!d.uploadedAt)} title={d.type} ownerName={a.name} sensitiveLabel={d.type === "Identity document" ? "NIN" : undefined} subject={{ kind: "applicant", inScope: true }}
+                  row={{
+                    className: "pa-row w-full text-left",
+                    openMark: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none self-center text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>,
+                    children: (
+                      <>
+                        {TILE(FILE)}
+                        <span className="min-w-0 flex-1">
+                          <span className="pa-nm block truncate">{d.type}</span>
+                          <span className="pa-sub block truncate">{d.uploadedAt ? `Uploaded ${shortDay(d.uploadedAt)}` : "Not uploaded"}{d.reviewer ? ` · ${d.reviewer}` : ""}</span>
+                        </span>
+                        <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>
+                      </>
+                    ),
+                  }}
+                />
               );
             })}
           </Group>
@@ -154,7 +166,6 @@ function InterviewsPage({ a }: { a: ApplicantDetail }) {
         );
       })}
       <p className="pa-sub m-0 px-1 whitespace-normal!">Scores and interviewer notes are seen by HR and Operations only.</p>
-      <div className="pa-applicant-panel"><LiveClientReview applicationId={a.id} clientName={a.client || "the client"} /></div>
     </>
   );
 }
@@ -199,7 +210,7 @@ export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantD
         <h1 className="pa-h1 text-[24px]!">{SECTION_TITLE[section]}</h1>
         <p className="pa-sub m-0 mt-1 whitespace-normal!">{a.name} · {a.vacancy}</p>
       </div>
-      {section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
+      {section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
     </div>
   );
 }

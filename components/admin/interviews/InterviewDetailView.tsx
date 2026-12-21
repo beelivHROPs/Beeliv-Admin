@@ -9,6 +9,7 @@
  * Reused: Card/CARD, StatusChip (Client), RowMenu-free buttons, Disc, Initials,
  * NoticeBanner, ErrorPanel, EmptyState, RelativeTime.
  */
+import { PaHead } from "@/components/admin/phone/PaHead";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
@@ -131,11 +132,7 @@ export function InterviewDetailView({ id }: { id: string }) {
             </button>
           </TopbarMenu>
         ) : null}
-        <div className="pa-card flex items-center gap-3 p-3.5">
-          <AdminAvatar name={d.candidateName} placementId={d.applicantId} size={52} />
-          <span className="min-w-0 flex-1"><span className="pa-nm block text-[17px]! leading-tight">{d.candidateName}</span><span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{d.vacancy} · {d.client}</span></span>
-          <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
-        </div>
+        <PaHead avatar={<AdminAvatar name={d.candidateName} placementId={d.applicantId} size={48} />} name={d.candidateName} sub={`${d.vacancy} · ${d.client}`} chip={[chip.text, chip.tone]} />
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
         <p className="pa-cap" style={{ marginBottom: -6 }}>{d.stageName || "Details"}</p>
         <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
