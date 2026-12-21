@@ -76,7 +76,7 @@ export function AnnouncementForm({ announcementId }: { announcementId?: string }
     return (
       <>
         <BackLink href={back} />
-        <PageHeading title={title} />
+        <div className="max-[767px]:hidden"><PageHeading title={title} /></div>
         <ErrorPanel title="We could not load the form" retry={() => { config.retry(); existing.retry(); }} />
       </>
     );
@@ -85,7 +85,7 @@ export function AnnouncementForm({ announcementId }: { announcementId?: string }
     return (
       <>
         <BackLink href={back} />
-        <PageHeading title={title} />
+        <div className="max-[767px]:hidden"><PageHeading title={title} /></div>
         <Restricted what="Announcements" />
       </>
     );
@@ -105,7 +105,7 @@ export function AnnouncementForm({ announcementId }: { announcementId?: string }
     return (
       <>
         <BackLink href={back} />
-        <PageHeading title={title} />
+        <div className="max-[767px]:hidden"><PageHeading title={title} /></div>
         <Restricted what="Creating announcements" />
       </>
     );
@@ -115,7 +115,7 @@ export function AnnouncementForm({ announcementId }: { announcementId?: string }
 
 function BackLink({ href }: { href: string }) {
   return (
-    <Link href={href} className="ap-hit mb-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum)">
+    <Link href={href} className="ap-hit mb-3 inline-flex items-center max-[767px]:hidden gap-1.5 text-[14px] font-bold text-(--ap-violet) hover:text-(--ap-plum)">
       <ChevronLeft className="size-4" aria-hidden="true" /> Back
     </Link>
   );
@@ -263,7 +263,7 @@ function FormBody({ config, existing, back, title }: { config: AnnouncementConfi
           </p>
         ) : null}
 
-        <div className="pf-bar flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:items-center min-[768px]:justify-end">
+        <div className="pf-bar pf-bar-end flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:items-center min-[768px]:justify-end">
           <Link href={back} data-pf-cancel="" className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
             Cancel
           </Link>
@@ -285,7 +285,7 @@ function FormSkeleton({ title }: { title: string }) {
   const sk = "ap-shimmer rounded-2xl";
   return (
     <div role="status" aria-busy="true" aria-label="Loading form" className="max-w-[1000px]">
-      <PageHeading title={title} />
+      <div className="max-[767px]:hidden"><PageHeading title={title} /></div>
       <div className={`${sk} mb-4 h-[260px]`} />
       <div className={`${sk} mb-4 h-[160px]`} />
       <div className={`${sk} h-[200px]`} />
