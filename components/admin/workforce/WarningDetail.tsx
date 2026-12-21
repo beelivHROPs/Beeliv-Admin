@@ -20,12 +20,16 @@ import { useWarning, withdrawWarning } from "@/lib/admin/workforce/hooks";
 import { AckChip, CARD, DT, Field, H2, HistoryList, NoteSheet, StaffCell, staffHref, WARNINGS_HREF, WarningStatusChip, WarningStatusPill, stamp } from "./parts";
 import { PD_CTA, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { DetailSkeleton, EmptyCard } from "./states";
+import { PhoneWarning } from "./PhoneWarnings";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
 export function WarningDetail({ id }: { id: string }) {
   const live = useWarning(id);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const phone = useIsPhone();
 
   if (live.status === "restricted") return <><Back /><RestrictedPanel title="Warning" what="This record" /></>;
   if (live.status === "error") return <><Back /><ErrorPanel title="We could not load this record" retry={live.retry} /></>;
@@ -38,9 +42,9 @@ export function WarningDetail({ id }: { id: string }) {
     );
   }
   const w = live.data;
-  if (!w) return <DetailSkeleton label="Loading record" />;
+  if (!w) return phone ? <PaSkeleton kind="detail" label="Loading record" /> : <DetailSkeleton label="Loading record" />;
 
-  async function withdraw(reason: string) {
+  async function withdraw(reason: string): Promise<boolean> {
     const ok = await confirmAction({
       tone: "danger",
       title: `Withdraw this ${w!.type.toLowerCase()} record?`,
@@ -49,18 +53,29 @@ export function WarningDetail({ id }: { id: string }) {
       confirmLabel: "Withdraw record",
       cancelLabel: "Go back",
     });
-    if (!ok) return;
+    if (!ok) return false;
     setBusy(true);
     try {
       live.setData(await withdrawWarning(w!.id, { reason }));
       setWithdrawing(false);
       setNotice({ kind: "ok", text: "The record was withdrawn." });
+      return true;
     } catch {
       setWithdrawing(false);
       setNotice({ kind: "error", text: "We could not withdraw the record. Nothing was changed. Please try again." });
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  if (phone) {
+    return (
+      <>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        <PhoneWarning w={w} busy={busy} onWithdraw={withdraw} />
+      </>
+    );
   }
 
   return (

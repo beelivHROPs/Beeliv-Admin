@@ -34,7 +34,10 @@ export function ShiftSheet({
   onClose,
   onSaved,
   onFailed,
+  asPage = false,
 }: {
+  /** Phone: the form as its own page (approved phone pieces), not a drawer. */
+  asPage?: boolean;
   roster: WeekRoster;
   /** Null = create. */
   shift: ShiftRow | null;
@@ -116,24 +119,7 @@ export function ShiftSheet({
     }
   }
 
-  return (
-    <Sheet
-      title={shift ? `Edit shift: ${shift.staff.name}` : "Add shift"}
-      description={`${roster.outlet}, ${roster.client}. Saved as a draft; staff only see published shifts.`}
-      busy={busy}
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          <button type="button" disabled={busy} onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>
-            Cancel
-          </button>
-          <button type="button" disabled={busy} onClick={() => void save()} className={`ap-btn ap-btn-p text-white! ${SHEET_BTN}`}>
-            {busy ? "Saving..." : shift ? "Save changes" : "Add shift"}
-          </button>
-        </>
-      }
-    >
+  const body = (
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
           <div>
@@ -204,6 +190,43 @@ export function ShiftSheet({
         ) : null}
         {shift ? <p className="text-[13px] text-(--ap-muted)">Created by {shift.createdBy}. Last edited by {shift.lastEditedBy}, {stamp(shift.lastEditedAt)}.</p> : null}
       </div>
+  );
+
+  if (asPage) {
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <div>
+          <h1 className="pa-h1 text-[24px]!">{shift ? "Edit shift" : "Add a shift"}</h1>
+          <p className="pa-sub mt-1 whitespace-normal!">{roster.outlet} · {roster.client}. Staff only see it once the week is published.</p>
+        </div>
+        <section aria-label="Shift" className="pa-card" style={{ padding: 16 }}>{body}</section>
+        <div className="mt-1 flex flex-col gap-2.5">
+          <button type="button" disabled={busy} onClick={() => void save()} className="pa-pbtn">{busy ? "Saving..." : shift ? "Save changes" : "Add shift"}</button>
+          <button type="button" disabled={busy} onClick={onClose} className="pa-gbtn w-full justify-center">Cancel</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Sheet
+      title={shift ? `Edit shift: ${shift.staff.name}` : "Add shift"}
+      description={`${roster.outlet}, ${roster.client}. Saved as a draft; staff only see published shifts.`}
+      busy={busy}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <button type="button" disabled={busy} onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>
+            Cancel
+          </button>
+          <button type="button" disabled={busy} onClick={() => void save()} className={`ap-btn ap-btn-p text-white! ${SHEET_BTN}`}>
+            {busy ? "Saving..." : shift ? "Save changes" : "Add shift"}
+          </button>
+        </>
+      }
+    >
+      {body}
     </Sheet>
   );
 }

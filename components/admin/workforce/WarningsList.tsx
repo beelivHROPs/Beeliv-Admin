@@ -10,7 +10,7 @@
  * NoticeBanner (interviews), ShowMore, AdminAvatar, EmptyState, ErrorPanel.
  */
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { NoticeBanner, type Notice } from "@/components/admin/interviews/ui";
 import { ShowMore, SHOW_MORE_STEP } from "@/components/admin/ShowMore";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
@@ -24,6 +24,9 @@ import { issueWarning, useWarnings } from "@/lib/admin/workforce/hooks";
 import type { WarningInput, WarningOptions, WarningRow, WarningsPage, WarningsQuery, WarningTab } from "@/lib/admin/workforce/types";
 import { ANY, FieldError, LABEL, SHEET_BTN, Sheet, StaffCell, TH, WarningStatusChip, dayLabelOf, scopeFilterDefs, useSearchCommit, warningHref, withAny } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
+import { PhoneWarnings } from "./PhoneWarnings";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
 const EMPTY_BY_TAB: Record<WarningTab, { title: string; description: string }> = {
   all: { title: "No warnings or records", description: "Warnings and records issued to staff show here." },
@@ -41,6 +44,7 @@ export function WarningsList() {
   const page = live.data ?? shown;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [issuing, setIssuing] = useState(false);
+  const phone = useIsPhone();
 
   const patch = (p: Partial<WarningsQuery>) => setQuery((q) => ({ ...q, ...p, pageSize: SHOW_MORE_STEP }));
   const search = useSearchCommit((v) => patch({ search: v }));
@@ -51,7 +55,7 @@ export function WarningsList() {
   };
 
   if (live.status === "error" || live.status === "restricted") return <FailurePanel status={live.status} title="Warnings" what="Warnings and records" retry={live.retry} />;
-  if (!page) return <ListSkeleton title="Warnings" />;
+  if (!page) return phone ? <PaSkeleton label="Loading warnings" /> : <ListSkeleton title="Warnings" />;
 
   const heading = (
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -78,6 +82,23 @@ export function WarningsList() {
       }}
     />
   ) : null;
+
+  if (phone) {
+    return (
+      <>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        <PhoneWarnings
+          page={page}
+          tab={query.tab}
+          onTab={(k) => patch({ tab: k })}
+          search={{ value: search.text, onChange: search.onChange }}
+          onMore={page.rows.length < page.total ? () => setQuery((q) => ({ ...q, pageSize: q.pageSize + SHOW_MORE_STEP })) : null}
+          onIssued={(name) => { setNotice({ kind: "ok", text: `A record was issued to ${name}. It is in their history.` }); live.retry(); }}
+          onFailed={() => setNotice({ kind: "error", text: "We could not issue the record. Nothing was changed. Please try again." })}
+        />
+      </>
+    );
+  }
 
   if (page.workspaceEmpty) {
     return (
@@ -235,7 +256,7 @@ function Cards({ rows }: { rows: WarningRow[] }) {
   );
 }
 
-function IssueSheet({ options, onClose, onIssued, onFailed }: { options: WarningOptions; onClose: () => void; onIssued: (name: string) => void; onFailed: () => void }) {
+export function IssueSheet({ options, onClose, onIssued, onFailed, asPage = false }: { options: WarningOptions; onClose: () => void; onIssued: (name: string) => void; onFailed: () => void; asPage?: boolean }) {
   const uid = useId();
   const [f, setF] = useState<WarningInput>({ staffId: "", type: "", severity: "", details: "", effectiveDate: todayISO(), requiresAcknowledgement: true });
   const [tried, setTried] = useState(false);
@@ -271,6 +292,74 @@ function IssueSheet({ options, onClose, onIssued, onFailed }: { options: Warning
     } finally {
       setBusy(false);
     }
+  }
+
+  if (asPage) {
+    const steps: [string, string, ReactNode][] = [
+      [
+        "Who and why",
+        "The person and what happened",
+        <div key="a" className="flex flex-col gap-4">
+          <div>
+            <span className={LABEL}>Staff member</span>
+            <SelectMenu label="Staff member" placeholder="Choose a person" value={f.staffId} onChange={(v) => set("staffId", v)} options={options.staff.map((s) => ({ value: s.id, label: `${s.name} (${s.outlet})` }))} invalid={!!show("staffId")} />
+            <FieldError>{show("staffId")}</FieldError>
+          </div>
+          <div>
+            <span className={LABEL}>Reason</span>
+            <SelectMenu label="Reason" placeholder="Choose a type" value={f.type} onChange={(v) => set("type", v)} options={options.types} invalid={!!show("type")} />
+            <FieldError>{show("type")}</FieldError>
+          </div>
+          <div>
+            <label htmlFor={`${uid}-t`} className={LABEL}>What happened</label>
+            <textarea id={`${uid}-t`} className="ap-input" rows={4} maxLength={2000} value={f.details} onChange={(e) => set("details", e.target.value)} aria-invalid={!!show("details")} />
+            <FieldError>{show("details")}</FieldError>
+          </div>
+        </div>,
+      ],
+      [
+        "Level and date",
+        "How serious, and from when",
+        <div key="b" className="flex flex-col gap-4">
+          <div>
+            <span className={LABEL}>Level</span>
+            <SelectMenu label="Level" placeholder="Choose level" value={f.severity} onChange={(v) => set("severity", v)} options={options.severities} invalid={!!show("severity")} />
+            <FieldError>{show("severity")}</FieldError>
+          </div>
+          <div>
+            <label htmlFor={`${uid}-d`} className={LABEL}>Effective date</label>
+            <DatePicker id={`${uid}-d`} title="Effective date" value={f.effectiveDate} onChange={(v) => set("effectiveDate", v)} invalid={!!show("effectiveDate")} />
+            <FieldError>{show("effectiveDate")}</FieldError>
+          </div>
+        </div>,
+      ],
+      [
+        "Acknowledgement",
+        "Optional",
+        <label key="c" className="flex items-start gap-3 text-[14px] text-(--ap-ink-2)">
+          <input type="checkbox" className="mt-1 size-4" checked={f.requiresAcknowledgement} onChange={(e) => set("requiresAcknowledgement", e.target.checked)} />
+          <span>Ask them to acknowledge it in the Talent app.</span>
+        </label>,
+      ],
+    ];
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <h1 className="pa-h1 text-[24px]!">Issue warning</h1>
+        {steps.map(([t, sub, body], i) => (
+          <section key={t} aria-label={t} className="pa-card" style={{ padding: 16 }}>
+            <div className="mb-3 flex items-center gap-2.5">
+              <span aria-hidden="true" className="flex size-[26px] flex-none items-center justify-center rounded-full bg-(--admin-primary) text-[13px] font-bold text-white">{i + 1}</span>
+              <span className="min-w-0 flex-1"><b className="pa-nm block text-[16px]!">{t}</b><span className="pa-sub block">{sub}</span></span>
+            </div>
+            {body}
+          </section>
+        ))}
+        <div className="mt-1 flex flex-col gap-2">
+          <button type="button" disabled={busy} onClick={() => void submit()} className="pa-pbtn">{busy ? "Issuing..." : "Issue warning"}</button>
+          <span className="pa-sub text-center">The staff member is notified in the Talent app.</span>
+        </div>
+      </div>
+    );
   }
 
   return (
