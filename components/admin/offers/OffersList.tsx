@@ -29,10 +29,18 @@ import { OfferStatusChip, Restricted } from "./parts";
 import { StatusChip } from "@/components/client/StatusChip";
 import { ChevronRight } from "@/components/applicant/icons";
 import { useIsPhone } from "@/components/applicant/motion";
+import { useIsPhone as usePaPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneOffers } from "./PhoneOffers";
 
 const withAny = (label: string, opts: { value: string; label: string }[]) => [{ value: ANY, label }, ...opts];
 
 export function OffersList() {
+  const pa = usePaPhone();
+  if (pa === null) return null;
+  return pa ? <PhoneOffers /> : <DesktopOffers />;
+}
+
+function DesktopOffers() {
   const url = useUrlParams();
   const phone = useIsPhone();
   const rawTab = url.get("tab");

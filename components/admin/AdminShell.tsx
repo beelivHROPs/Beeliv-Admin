@@ -849,6 +849,8 @@ function pageTitle(pathname: string) {
     if (job[1] === "settings") return "Job settings";
     return job[2] ? "Edit job" : "";
   }
+  const offer = pathname.match(/^\/admin\/recruitment\/offers\/([^/]+)(?:\/(edit|letter))?\/?$/);
+  if (offer) return offer[1] === "new" ? "New offer" : offer[2] === "edit" ? "Edit offer" : offer[2] === "letter" ? "Offer letter" : "Offer";
   if (pathname === "/admin/more") return "More";
   if (pathname === "/admin/add") return "Add";
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";

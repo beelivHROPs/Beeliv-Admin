@@ -32,12 +32,16 @@ import { approveOffer, convertOfferToStaff, devSimulateApplicantResponse, devSim
 import type { ConvertInput, OfferAction, OfferDetail } from "@/lib/admin/offers/types";
 import { offersAreLive } from "@/lib/admin/offers/service";
 import { ApplicantPreview } from "./ApplicantPreview";
-import { ACTION_LABEL, applicantRecordHref, formatIsoDate, formatYmd, offerEditHref, OFFERS_HREF } from "./meta";
+import { ACTION_LABEL, STATUS_LABEL as STATUS_TEXT, applicantRecordHref, formatIsoDate, formatYmd, offerEditHref, OFFERS_HREF } from "./meta";
 import { ConvertSheet, ResendSheet } from "./OfferSheets";
 import { ActivityList, Facts, LifecycleStepper, NeedsConfirmation, OfferStatusChip, OfferStatusPill, Restricted, Section } from "./parts";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { ReasonSheet } from "./Sheet";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { TopbarMenu } from "@/components/admin/PhoneDetail";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import "@/components/admin/phone/pa.css";
 
 const SAVED_TEXT: Record<string, string> = { draft: "The offer was saved as a draft.", updated: "Your changes were saved." };
 const PRIMARY: OfferAction[] = ["submit", "approve", "send", "convert"];
@@ -57,6 +61,8 @@ export function OfferDetailView({ id }: { id: string }) {
   // Operations decides; it never "submits for approval" (project lead 2026-10-17). Copy below follows the role; the server enforces it.
   const isOps = useAccessRole() === "operations";
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const phone = useIsPhone() === true;
+  const [panel, setPanel] = useState<null | "menu" | "preview" | "pay" | "approval" | "convert" | "history">(null);
   // Accepted -> cork pop, declined -> low thud, when the answer arrives while this page is open (never on first load).
   useOfferOutcomeSound(live.data ? { [live.data.id]: live.data.status } : {});
 
@@ -153,6 +159,133 @@ export function OfferDetailView({ id }: { id: string }) {
     ...primary.slice(1).map((a) => ({ label: ACTION_LABEL[a], onSelect: () => void start(a) })),
     ...secondary.map((a) => ({ label: ACTION_LABEL[a], tone: a === "withdraw" ? ("danger" as const) : ("default" as const), onSelect: () => void start(a) })),
   ];
+
+  const askSheets = (
+    <>
+      {asking === "withdraw" ? (
+        <ReasonSheet
+          title={`Withdraw the offer for ${o.applicant.name}?`}
+          description="The offer is taken back and the applicant can no longer respond. The record and its history are kept."
+          label="Reason for withdrawing"
+          confirmLabel="Withdraw offer"
+          danger
+          busy={busy}
+          error={sheetError}
+          onCancel={() => setAsking(null)}
+          onSubmit={(reason) => run(() => withdrawOffer(o.id, reason), "The offer was withdrawn.", true, "rejected")}
+        />
+      ) : null}
+      {asking === "resend" ? <ResendSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(exp) => run(() => resendOffer(o.id, exp), "The offer was resent. The applicant gets an in-app notification.", true, "saved")} /> : null}
+      {asking === "convert" ? (
+        <ConvertSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(input: ConvertInput) => run(() => convertOfferToStaff(o.id, input), offersAreLive() ? "Staff record created. They have been told to finish their staff setup." : "A pending staff-activation record was created.", true)} />
+      ) : null}
+    </>
+  );
+
+  if (phone) {
+    const TONE: Record<string, string> = { draft: "mu", "pending-approval": "wn", approved: "in", sent: "in", viewed: "in", accepted: "ok", declined: "ro", expired: "mu", withdrawn: "mu" };
+    const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
+    const tile = (d: React.ReactNode) => <span className="pa-tile-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg></span>;
+    const row = (key: typeof panel, icon: React.ReactNode, title: string, sub?: string) => (
+      <button type="button" aria-haspopup="dialog" onClick={() => setPanel(key)} className="pa-row w-full text-left">{tile(icon)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">{title}</span>{sub ? <span className="pa-sub block">{sub}</span> : null}</span>{CH}</button>
+    );
+    const menu = [
+      ...(mainAction && canEdit ? [{ label: "Edit draft", run: () => router.push(offerEditHref(o.id)), danger: false }] : []),
+      ...primary.slice(1).map((a) => ({ label: ACTION_LABEL[a], run: () => void start(a), danger: false })),
+      ...secondary.map((a) => ({ label: ACTION_LABEL[a], run: () => void start(a), danger: a === "withdraw" })),
+    ];
+    const pay = o.pay.find((p) => p.visibility === "public") ?? o.pay[0];
+    const approvalText = o.approval === null ? (o.sentAt ? "Sent without another approval" : "Not submitted yet") : o.approval.state === "waiting" ? (isOps ? "Waiting for your decision" : "Waiting for Operations") : `Approved by ${o.approval.by}`;
+    const last = o.history[0];
+    return (
+      <div className="pa pa-body" style={{ gap: 12, paddingBottom: mainAction || canEdit ? 96 : 24 }}>
+        {menu.length > 0 ? (
+          <TopbarMenu>
+            <button type="button" className="pa-dk-rb flex size-10 flex-none items-center justify-center rounded-full bg-white text-[#1f1a20] shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]" aria-label="More actions" disabled={busy} onClick={() => setPanel("menu")}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+            </button>
+          </TopbarMenu>
+        ) : null}
+        <div className="pa-card flex items-center gap-3 p-3.5">
+          <AdminAvatar name={o.applicant.name} photoUrl={o.applicant.photoUrl} placementId={o.applicant.id} size={48} />
+          <span className="min-w-0 flex-1">
+            <span className="pa-nm block text-[17px]! leading-tight">{o.applicant.name}</span>
+            <span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{o.role} · {o.client}</span>
+          </span>
+          <span className={`pa-chip ${TONE[o.status]} flex-none`}><span className="pa-dot" aria-hidden="true" />{o.status === "pending-approval" ? "Waiting approval" : STATUS_TEXT[o.status]}</span>
+        </div>
+        {notice ? (
+          <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}>
+            <span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span>
+            {notice.kind === "error" && notice.text.startsWith("Draw your signature first") ? <Link href="/admin/settings#s-signature" className="pa-link text-[14px] font-bold">Draw signature</Link> : null}
+            <button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button>
+          </div>
+        ) : null}
+        {o.needsAttention && o.status === "approved" ? <p className="pa-sub whitespace-normal! text-[14px]!">Approved by Operations and ready to send.</p> : null}
+        <p className="pa-cap" style={{ marginBottom: -6 }}>Offer</p>
+        <div className="pa-card">
+          {[
+            ["Pay", pay ? pay.value : "Not set"],
+            ["Start date", formatYmd(o.startDate)],
+            ["Employment", o.employmentType],
+            ["Outlet", o.outlet],
+            ["Respond by", o.expiresAt ? formatYmd(o.expiresAt) : "No date set"],
+            ...(o.reportingTo ? [["Reporting to", o.reportingTo]] : []),
+          ].map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}
+        </div>
+        <div className="pa-card">
+          {o.status !== "withdrawn" ? <Link href={`/admin/recruitment/offers/${o.id}/letter`} className="pa-row">{tile(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Offer letter</span><span className="pa-sub block">View or download the PDF</span></span>{CH}</Link> : null}
+          {row("preview", <><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" /></>, "What the applicant sees")}
+          {row("pay", <><path d="M3 7h18v10H3z" /><circle cx="12" cy="12" r="2.5" /></>, "Pay terms", `${o.pay.length} ${o.pay.length === 1 ? "line" : "lines"}`)}
+          {row("approval", <><path d="M5 12l4 4L19 6" /></>, "Approval", approvalText)}
+          {o.status === "accepted" ? row("convert", <><path d="M16 11V7a4 4 0 0 0-8 0v4M5 11h14v10H5z" /></>, "Convert to staff", o.activation ? (o.activation.placed ? "Placed" : "Starts on the start date") : "Not done yet") : null}
+          {row("history", <><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4" /></>, "History", last ? last.action : undefined)}
+          <Link href={applicantRecordHref(o.applicant.id)} className="pa-row">{tile(<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link>
+        </div>
+        {mainAction ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" disabled={busy} onClick={() => void start(mainAction)}>{ACTION_LABEL[mainAction]}</button></div>
+          : canEdit ? <div className="pa-foot pa-foot-bare"><Link href={offerEditHref(o.id)} className="pa-pbtn">Edit draft</Link></div> : null}
+
+        <PaSheet title="More actions" open={panel === "menu"} onClose={() => setPanel(null)}>
+          {menu.map((m) => <PaSheetRow key={m.label} title={m.danger ? <span className="text-[#b4233c]">{m.label}</span> : m.label} onClick={() => { setPanel(null); m.run(); }} />)}
+        </PaSheet>
+        <PaSheet title="What the applicant sees" open={panel === "preview"} onClose={() => setPanel(null)}>
+          <div className="pb-4">
+            <ApplicantPreview status={o.status} data={{ role: o.role, outlet: o.outlet, client: o.client, location: o.location, employmentType: o.employmentType, startDate: o.startDate, reportingTo: o.reportingTo, expiresAt: o.expiresAt, letterFileName: o.letterFileName, pay: o.pay }} />
+          </div>
+        </PaSheet>
+        <PaSheet title="Pay terms" open={panel === "pay"} onClose={() => setPanel(null)}>
+          {o.pay.map((p) => <div key={p.key} className="pa-kv"><span className="min-w-0">{p.label}<span className="block text-[12px]">{p.visibility === "public" ? "Shown to the applicant" : "Internal only"}</span></span><b>{p.value}</b></div>)}
+          <p className="pa-sub mt-3 mb-4 whitespace-normal! text-[13px]!">Public lines are shown to the applicant. Internal-only lines stay with HR and Operations.</p>
+        </PaSheet>
+        <PaSheet title="Approval" open={panel === "approval"} onClose={() => setPanel(null)}>
+          <div className="flex flex-col gap-3 pb-4">
+            <LifecycleStepper status={o.status} />
+            <p className="text-[15px]">{approvalText}{o.approval?.state === "approved" && o.approval.at ? `, ${formatIsoDate(o.approval.at)}` : ""}.</p>
+            {o.status === "declined" && o.declineReason ? <p className="text-[14px]">Reason given by the applicant: {o.declineReason}</p> : null}
+            {o.status === "withdrawn" && o.withdrawReason ? <p className="text-[14px]">Reason for withdrawing: {o.withdrawReason}</p> : null}
+            <p className="pa-sub whitespace-normal! text-[13px]!">{offersAreLive() ? "Pay outside the job's salary range needs the Head of Operations." : "HR submits an offer; only Operations approves it."}</p>
+          </div>
+        </PaSheet>
+        <PaSheet title="Convert to staff" open={panel === "convert"} onClose={() => setPanel(null)}>
+          <div className="pb-4 text-[14px] leading-snug">
+            {o.activation ? (
+              <>
+                {o.activation.staffReference ? <div className="pa-kv"><span>Staff number</span><b>{o.activation.staffReference}</b></div> : null}
+                <div className="pa-kv"><span>Client</span><b>{o.activation.clientName}</b></div>
+                <div className="pa-kv"><span>Outlet</span><b>{o.activation.outletName}</b></div>
+                <div className="pa-kv"><span>Start date</span><b>{formatYmd(o.activation.startDate)}</b></div>
+                <p className="pa-sub mt-3 whitespace-normal! text-[13px]!">Created {formatIsoDate(o.activation.createdAt)} by {o.activation.createdBy}. Staff access is added to the same account.</p>
+              </>
+            ) : <p>{o.applicant.name} accepted. Convert them to staff to add staff access to the same person and record their first assignment. No second account is created.</p>}
+          </div>
+        </PaSheet>
+        <PaSheet title="History" open={panel === "history"} onClose={() => setPanel(null)}>
+          <div className="pb-4"><ActivityList items={o.history} /></div>
+        </PaSheet>
+        {askSheets}
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -379,23 +512,7 @@ export function OfferDetailView({ id }: { id: string }) {
       </div>
       </PhoneMore>
 
-      {asking === "withdraw" ? (
-        <ReasonSheet
-          title={`Withdraw the offer for ${o.applicant.name}?`}
-          description="The offer is taken back and the applicant can no longer respond. The record and its history are kept."
-          label="Reason for withdrawing"
-          confirmLabel="Withdraw offer"
-          danger
-          busy={busy}
-          error={sheetError}
-          onCancel={() => setAsking(null)}
-          onSubmit={(reason) => run(() => withdrawOffer(o.id, reason), "The offer was withdrawn.", true, "rejected")}
-        />
-      ) : null}
-      {asking === "resend" ? <ResendSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(exp) => run(() => resendOffer(o.id, exp), "The offer was resent. The applicant gets an in-app notification.", true, "saved")} /> : null}
-      {asking === "convert" ? (
-        <ConvertSheet offer={o} busy={busy} error={sheetError} onCancel={() => setAsking(null)} onSubmit={(input: ConvertInput) => run(() => convertOfferToStaff(o.id, input), offersAreLive() ? "Staff record created. They have been told to finish their staff setup." : "A pending staff-activation record was created.", true)} />
-      ) : null}
+      {askSheets}
     </div>
   );
 }

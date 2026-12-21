@@ -10,7 +10,7 @@ const dayLong = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:
 const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }) : "");
 
 const CSS = `
-.ol-sheet { --ol-ink:#1d1726; --ol-muted:#6b6478; --ol-line:#e7e1ec; --ol-plum:#2A0B47; --ol-gold:#C1AC75; --ol-gold-soft:#f6f1e4;
+.ol-sheet { font-family:var(--font-phone-sans), Karla, system-ui, sans-serif; --ol-ink:#1d1726; --ol-muted:#6b6478; --ol-line:#e7e1ec; --ol-plum:#2A0B47; --ol-gold:#C1AC75; --ol-gold-soft:#f6f1e4;
   max-width:794px; margin:0 auto; background:#fff; color:var(--ol-ink); box-shadow:0 10px 40px rgba(42,11,71,.10); border-radius:4px; padding:56px 64px 48px; position:relative; font-size:15px; line-height:1.6; }
 .ol-sheet .ol-bar { position:absolute; inset:0 0 auto 0; height:6px; background:linear-gradient(90deg,var(--ol-plum),#5b2a86 70%,var(--ol-gold)); border-radius:4px 4px 0 0; }
 .ol-sheet header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; padding-bottom:22px; border-bottom:1px solid var(--ol-line); }
@@ -18,8 +18,8 @@ const CSS = `
 .ol-sheet .ol-co { text-align:right; font-size:13px; color:var(--ol-muted); line-height:1.5; white-space:pre-line; }
 .ol-sheet .ol-co b { color:var(--ol-plum); font-size:14px; }
 .ol-sheet .ol-meta { display:flex; justify-content:space-between; margin:26px 0 8px; font-size:13px; color:var(--ol-muted); }
-/* The real Newsreader serif is --font-serif-d (app/layout.tsx); --font-newsreader is a sans font despite its name. */
-.ol-sheet h2 { font-family:var(--font-serif-d), 'Newsreader', Georgia, 'Times New Roman', serif; font-weight:600; font-size:30px; line-height:1.15; color:var(--ol-plum); margin:18px 0; letter-spacing:-.01em; }
+/* Beeliv fonts: Lora headline, Karla text (app/layout.tsx). */
+.ol-sheet h2 { font-family:var(--font-phone-serif), Lora, Georgia, 'Times New Roman', serif; font-weight:600; font-size:30px; line-height:1.15; color:var(--ol-plum); margin:18px 0; letter-spacing:-.01em; }
 .ol-sheet p { margin:0 0 14px; }
 .ol-sheet .ol-terms { margin:22px 0; border:1px solid var(--ol-line); border-radius:12px; overflow:hidden; }
 .ol-sheet .ol-terms > div { display:grid; grid-template-columns:210px 1fr; gap:16px; padding:11px 18px; border-top:1px solid var(--ol-line); }
@@ -36,7 +36,22 @@ const CSS = `
 .ol-sheet .ol-line { border-top:1px solid var(--ol-ink); padding-top:8px; font-size:13px; color:var(--ol-muted); }
 .ol-sheet .ol-line b { color:var(--ol-ink); display:block; font-size:14px; }
 .ol-sheet footer { margin-top:44px; padding-top:14px; border-top:1px solid var(--ol-line); display:flex; justify-content:space-between; font-size:11.5px; color:var(--ol-muted); }
-@media (max-width:640px) { .ol-sheet { padding:40px 22px; } .ol-sheet .ol-terms > div { grid-template-columns:1fr; gap:2px; } .ol-sheet .ol-sign { grid-template-columns:1fr; gap:24px; } }
+/* Phone: same card language as the phone screens (pa-card / pa-kv): 20px card, soft shadow, no print bar on screen. */
+@media screen and (max-width:767px) {
+  .ol-sheet { padding:20px 18px 18px; border-radius:20px; box-shadow:0 1px 2px rgba(28,18,40,.05),0 8px 24px -14px rgba(28,18,40,.18); font-size:15px; line-height:1.55; }
+  .ol-sheet .ol-bar { display:none; }
+  .ol-sheet header { padding-bottom:16px; }
+  .ol-sheet header img { width:64px; }
+  .ol-sheet .ol-co { font-size:12.5px; }
+  .ol-sheet .ol-meta { margin:16px 0 8px; font-size:12.5px; gap:12px; }
+  .ol-sheet h2 { font-size:24px; margin:14px 0; }
+  .ol-sheet .ol-terms { margin:18px 0; border-radius:16px; }
+  .ol-sheet .ol-terms > div { grid-template-columns:1fr; gap:2px; padding:12px 14px; }
+  .ol-sheet .ol-terms dt { font-size:13px; }
+  .ol-sheet .ol-respond { margin:18px 0; padding:14px; border-left:0; border-radius:16px; }
+  .ol-sheet .ol-sign { grid-template-columns:1fr; gap:22px; margin-top:22px; }
+  .ol-sheet footer { margin-top:28px; flex-direction:column; gap:2px; }
+}
 @media print {
   @page { size:A4; margin:12mm; }
   body * { visibility:hidden !important; }
