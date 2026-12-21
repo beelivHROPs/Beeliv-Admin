@@ -23,6 +23,8 @@ import { rowOpenClick, rowOpenKey } from "@/components/admin/RowClick";
 const OPEN_ROW = "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ap-violet)";
 const openRow = (canOpen: boolean, open: () => void) => (canOpen ? { tabIndex: 0, onClick: rowOpenClick(open), onKeyDown: rowOpenKey(open) } : {});
 import type { Decision, HrQueueDto, HrQueueRowDto, OpenGrant, ReasonCode, SlotState } from "@/lib/server/staff-documentation/types";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneStaffDocuments, TONE } from "./PhoneStaffDocuments";
 import { errorFromReply, explainCaught, loadFailureReason, networkError } from "@/lib/shared/error-messages";
 
 async function call<T>(action: string, body: Record<string, unknown>): Promise<T> {
@@ -101,6 +103,52 @@ export function LiveStaffDocumentsView() {
   const clear = () => { setText(""); setSearch(""); setTab("all"); setPage(1); };
   const rows = data?.items ?? [];
   const filtered = tab !== "all" || !!search;
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  const drawer = selected?.current ? (
+    <ReviewDrawer
+      row={selected}
+      onClose={() => setSelected(null)}
+      onSaved={async (msg) => { setSelected(null); setNotice(msg); await load(); }}
+    />
+  ) : null;
+  if (phone)
+    return (
+      <>
+        <PhoneStaffDocuments
+          pills={(["all", "available", "requested", "update-required", "verified"] as Tab[]).map((k) => ({ key: k, label: k === "all" ? "All" : k === "available" ? "To review" : STATE[k].label }))}
+          active={tab}
+          onPill={(k) => { setTab(k as Tab); setPage(1); }}
+          text={text}
+          onSearch={onSearch}
+          rows={rows.map((row) => {
+            const canOpen = !!row.current && (row.canOpen || row.canDecide);
+            return {
+              key: `${row.personId}:${row.slot}`, name: row.name, personId: row.personId, reference: row.reference,
+              sub: row.current ? `${row.label} · version ${row.current.version}` : row.label,
+              chip: [STATE[row.state]?.label ?? "Unavailable", TONE[STATE[row.state]?.tone ?? "mute"]],
+              onOpen: canOpen ? () => { setNotice(""); setSelected(row); } : undefined,
+            };
+          })}
+          total={data?.total ?? 0}
+          status={data ? "ready" : loading ? "loading" : error ? "error" : "loading"}
+          error={error}
+          onRetry={() => void load()}
+          empty={!!data && data.total === 0 && !filtered}
+          filtered={filtered}
+          onClear={clear}
+          notice={notice}
+          more={data && data.total > PAGE ? (
+            <div className="flex items-center justify-center gap-3">
+              <button type="button" className="pa-gbtn" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>Previous</button>
+              <span className="pa-sub">Page {page} of {Math.ceil(data.total / PAGE)}</span>
+              <button type="button" className="pa-gbtn" disabled={page * PAGE >= data.total || loading} onClick={() => setPage((p) => p + 1)}>Next</button>
+            </div>
+          ) : null}
+        />
+        {drawer}
+      </>
+    );
 
   return (
     <div>
@@ -171,13 +219,7 @@ export function LiveStaffDocumentsView() {
           ) : null}
         </ListCard>
       )}
-      {selected?.current ? (
-        <ReviewDrawer
-          row={selected}
-          onClose={() => setSelected(null)}
-          onSaved={async (msg) => { setSelected(null); setNotice(msg); await load(); }}
-        />
-      ) : null}
+      {drawer}
     </div>
   );
 }
