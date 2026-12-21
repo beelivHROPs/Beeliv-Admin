@@ -11,6 +11,7 @@ import { JourneyEditor } from "@/components/admin/journey/JourneyEditor";
 import { BackHeader, BackLink } from "@/components/admin/ops/assign/kit";
 import { Restricted } from "@/components/admin/vacancies/parts";
 import { FoldSection as Section, PhoneFormBody } from "@/components/admin/PhoneForm";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { FieldError, useFlagInvalid, invalidAttrs } from "@/components/applicant/form-feedback";
 import { Layers } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -129,6 +130,7 @@ export function TemplateEditor({ templateId }: { templateId?: string }) {
 
 function Body({ template }: { template: JourneyTemplate | null }) {
   const router = useRouter();
+  const pf = useIsPhone() === true;
   const [s, setS] = useState<State>(() => (template ? fromTemplate(template) : blank()));
   const [errors, setErrors] = useState<TemplateFieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -179,7 +181,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
       {template ? <p className="max-w-[70ch] text-[14px] text-(--ap-muted)">Jobs that already used this template keep their own copy. Changes here apply to jobs created from it from now on.</p> : null}
       {template?.sample ? <p className="max-w-[70ch] text-[13px] text-(--ap-muted)">This is a sample template, shown so you can see how templates work. Edit it to match how Beeliv works, or duplicate it from the list.</p> : null}
 
-      <Section num={1} title="Details" summary={s.name.trim() || "Name and note"}>
+      <Section num={pf ? 1 : undefined} title="Details" summary={s.name.trim() || "Name and note"}>
         <div className="grid grid-cols-1 gap-4">
           <div data-ap-field className="max-w-[460px]">
             <label htmlFor="jt-name" className="mb-1.5 block text-[14px] font-semibold text-(--ap-ink-2)">
@@ -198,7 +200,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
         </div>
       </Section>
 
-      <Section num={2} title="Journey" summary={`${s.journey.length} steps`}>
+      <Section num={pf ? 2 : undefined} title="Journey" summary={pf ? `${s.journey.length} steps` : undefined}>
         <JourneyEditor
           journey={s.journey}
           onJourney={(j) => set("journey", j)}
@@ -217,7 +219,7 @@ function Body({ template }: { template: JourneyTemplate | null }) {
         />
       </Section>
 
-      <Section num={3} title="Job description text" summary={s.about.trim() ? "Written" : "Optional"}>
+      <Section num={pf ? 3 : undefined} title="Job description text" summary={pf ? (s.about.trim() ? "Written" : "Optional") : undefined}>
         <label htmlFor="jt-about" className="mb-1.5 block text-[14px] font-semibold text-(--ap-ink-2)">
           About the role
         </label>

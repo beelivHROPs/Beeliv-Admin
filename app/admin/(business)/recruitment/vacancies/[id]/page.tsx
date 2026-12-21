@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { VacancyDetailView } from "@/components/admin/vacancies/VacancyDetailView";
 import { JobEntry } from "@/components/admin/vacancies/PhoneJob";
 
-export const metadata: Metadata = { title: "Job" };
+export const metadata: Metadata = { title: "Vacancy" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
