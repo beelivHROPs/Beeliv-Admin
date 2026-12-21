@@ -25,6 +25,9 @@ import { autoMark, SAMPLE_DEPARTMENTS } from "@/lib/admin/tests/store";
 import type { FormSubmission } from "@/lib/forms/types";
 import { AUDIENCE_LABEL, BackLink, DetailSkeleton, Notice, RECO_LABEL, Restricted, Section, SubmissionChip, applicantProfileHref, resultsHref } from "./parts";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import "@/components/admin/phone/pa.css";
 
 type Reco = NonNullable<FormSubmission["recommendation"]>;
 const NONE = "__none";
@@ -32,7 +35,7 @@ const RECO_OPTIONS = [{ value: NONE, label: "Not decided yet" }, ...(Object.keys
 
 export function SubmissionDetailView({ formId, submissionId }: { formId: string; submissionId: string }) {
   const live = useSubmission(submissionId);
-  const back = <BackLink href={resultsHref(formId)} label="Results" />;
+  const back = <span className="max-[767px]:hidden"><BackLink href={resultsHref(formId)} label="Results" /></span>;
   if (live.status === "error") {
     return (
       <>
@@ -71,6 +74,8 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const phone = useIsPhone() === true;
+  const [open, setOpen] = useState<string | null>(null);
 
   const needsPerson = (qid: string) => {
     const q = form.questions.find((x) => x.id === qid);
@@ -102,6 +107,97 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
     } finally {
       setBusy(false);
     }
+  }
+
+  if (phone) {
+    const pass = form.passMarkPercent;
+    const pct = d.score?.percent ?? null;
+    const done = !!d.score && d.score.awaitingMarking === 0;
+    const chip =
+      s.status === "in-progress" ? { tone: "mu", text: "In progress" }
+      : isTest && pass !== null && pct !== null && done ? (pct >= pass ? { tone: "ok", text: "Passed" } : { tone: "ro", text: "Below pass" })
+      : s.status === "submitted" ? { tone: "wn", text: "To mark" } : { tone: "ok", text: isTest ? "Marked" : "Submitted" };
+    const markOf = (qid: string) => {
+      const q = form.questions.find((x) => x.id === qid)!;
+      const auto = autoMark(q, s.answers[q.id]);
+      const got = auto ?? (marks[q.id] !== undefined && marks[q.id] !== "" ? Number(marks[q.id]) : null);
+      return { q, auto, got, markable: isTest && q.marking !== "none" && !!q.points };
+    };
+    const openQ = open && open !== "reco" && open !== "history" ? markOf(open) : null;
+    const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
+    return (
+      <div className="pa pa-body" style={{ gap: 12, paddingBottom: isTest ? 96 : 24 }}>
+        <div className="pa-card flex items-center gap-3 p-3.5">
+          <AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />
+          <span className="min-w-0 flex-1">
+            <span className="pa-nm block text-[17px]! leading-tight">{s.takerName}</span>
+            <span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{form.title}{isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}</span>
+          </span>
+          <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
+        </div>
+        {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}><span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span><button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button></div> : null}
+        {isTest && d.score ? <p className="pa-sub whitespace-normal! text-[13px]!">{d.score.markedCount} of {d.score.markableCount} marked, {d.score.awaitingMarking} waiting. {pass === null ? "Pass mark: Beeliv to confirm." : `Pass mark ${pass}%, for guidance only.`}</p> : null}
+        <p className="pa-cap" style={{ marginBottom: -6 }}>Answers</p>
+        <div className="pa-card overflow-hidden">
+          {form.questions.map((q, i) => {
+            const m = markOf(q.id);
+            const text = formatAnswer(q, s.answers[q.id], s.otherText?.[q.id], SAMPLE_DEPARTMENTS);
+            const sub = !m.markable ? text || "No answer" : m.auto !== null ? (m.auto >= (q.points ?? 0) ? "Correct" : m.auto > 0 ? "Partly correct" : "Not correct") : m.got !== null ? "Marked by you" : "Waiting for your mark";
+            const tone = !m.markable ? "" : m.got === null ? "wn" : m.got >= (q.points ?? 0) ? "ok" : m.got > 0 ? "wn" : "ro";
+            return (
+              <button key={q.id} type="button" aria-haspopup="dialog" onClick={() => setOpen(q.id)} className="pa-row w-full text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="pa-nm block">{i + 1}. {q.prompt}</span>
+                  <span className={`pa-sub block ${errs[q.id] ? "text-[#b4233c]!" : ""}`}>{errs[q.id] ?? sub}</span>
+                </span>
+                {m.markable ? <span className={`pa-chip ${tone} flex-none tabular-nums`}><span className="pa-dot" aria-hidden="true" />{m.got === null ? "–" : m.got}/{q.points}</span> : CH}
+              </button>
+            );
+          })}
+        </div>
+        <div className="pa-card">
+          {isTest ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen("reco")} className="pa-row w-full text-left"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Your recommendation</span><span className="pa-sub block">{reco === NONE ? "Not decided yet" : RECO_LABEL[reco as Reco]}</span></span>{CH}</button> : null}
+          {s.takerType === "applicant" ? <Link href={applicantProfileHref(s.takerId)} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link> : null}
+          {isTest ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen("history")} className="pa-row w-full text-left"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">History</span><span className="pa-sub block">{s.submittedAt ? `Submitted ${formatDateTimeFull(s.submittedAt)}` : `Started ${formatDateTimeFull(s.startedAt)}`}</span></span>{CH}</button> : null}
+        </div>
+        {isTest ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" disabled={busy || s.status === "in-progress"} onClick={() => void save()}>{busy ? "Saving..." : "Save marks"}</button></div> : null}
+
+        <PaSheet title={openQ ? `Question ${form.questions.indexOf(openQ.q) + 1}` : ""} open={!!openQ} onClose={() => setOpen(null)} foot={<button type="button" className="pa-pbtn w-full" onClick={() => setOpen(null)}>Done</button>}>
+          {openQ ? (
+            <div className="flex flex-col gap-3 pb-2">
+              <p className="text-[16px] leading-snug font-bold break-words">{openQ.q.prompt}</p>
+              {openQ.q.originalPrompt ? <p className="pa-sub whitespace-normal! text-[12px]!">Original wording: {openQ.q.originalPrompt}</p> : null}
+              {openQ.q.type === "rating" && typeof s.answers[openQ.q.id] === "number" ? (
+                <div className="rounded-xl bg-(--ap-tint-soft) px-3.5 py-1.5"><StarRating readOnly value={s.answers[openQ.q.id] as number} scale={openQ.q.ratingMax ?? 5} label={openQ.q.prompt} /></div>
+              ) : (
+                <p className="rounded-xl bg-(--ap-tint-soft) px-3.5 py-2.5 text-[15px] leading-snug break-words whitespace-pre-wrap">{formatAnswer(openQ.q, s.answers[openQ.q.id], s.otherText?.[openQ.q.id], SAMPLE_DEPARTMENTS) || "No answer"}</p>
+              )}
+              {openQ.markable ? (
+                openQ.auto !== null ? <p className="text-[14px]">Marked automatically: <b>{openQ.auto} / {openQ.q.points}</b></p> : (
+                  <label className="flex flex-col gap-1.5 text-[14px] font-bold" htmlFor={`pmark-${openQ.q.id}`}>
+                    Mark (0 to {openQ.q.points})
+                    <input id={`pmark-${openQ.q.id}`} className="ap-input" type="number" inputMode="decimal" min={0} max={openQ.q.points} step="0.5" value={marks[openQ.q.id] ?? ""} aria-invalid={!!errs[openQ.q.id] || undefined} disabled={s.status === "in-progress"} onChange={(e) => setMarks((m) => ({ ...m, [openQ.q.id]: e.target.value }))} />
+                    <span className="text-[12px] font-normal text-(--ap-muted)">{openQ.q.marking === "auto" ? "Answer key not confirmed yet, so a person marks this one." : "Marked by a person."}</span>
+                    {errs[openQ.q.id] ? <span role="alert" className="text-[13px] font-semibold text-(--ap-rose)">{errs[openQ.q.id]}</span> : null}
+                  </label>
+                )
+              ) : null}
+            </div>
+          ) : null}
+        </PaSheet>
+        <PaSheet title="Your recommendation" open={open === "reco"} onClose={() => setOpen(null)}>
+          <p className="pa-sub mb-2 whitespace-normal! text-[13px]!">The score only helps you decide. The recommendation is yours, and nobody is rejected because of a score.</p>
+          {RECO_OPTIONS.map((o) => <PaSheetRow key={o.value} title={o.label} selected={reco === o.value} onClick={() => { setReco(o.value); setOpen(null); }} />)}
+        </PaSheet>
+        <PaSheet title="History" open={open === "history"} onClose={() => setOpen(null)}>
+          {d.history.length === 0 ? <p className="pa-empty">Nothing recorded yet. Saving marks adds an entry here.</p> : (
+            <ol className="m-0 flex list-none flex-col gap-3 p-0 pb-3">
+              {d.history.map((h) => <li key={h.id} className="text-[14px] leading-snug"><b>{h.actor}</b> · {h.action}<span className="block text-[12px] text-(--ap-muted)">{formatDateTimeFull(h.at)}</span></li>)}
+            </ol>
+          )}
+        </PaSheet>
+      </div>
+    );
   }
 
   return (

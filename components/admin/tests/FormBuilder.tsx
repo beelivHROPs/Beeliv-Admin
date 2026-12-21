@@ -23,6 +23,7 @@ import { duplicateForm, saveForm, setFormStatus, useFacets, useFormRecord } from
 import type { FormInput } from "@/lib/admin/tests/store";
 import type { AnswerValue, FormAudience, FormDefinition, FormKind, FormQuestion, FormStatus } from "@/lib/forms/types";
 import { QuestionEditor, blankQuestion, normaliseQuestion, newId, type QuestionErrors } from "./QuestionEditor";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { Choice, FoldSection as Section, MoreOptions, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
 import { AUDIENCE_LABEL, BackLink, DetailSkeleton, FormStatusChip, KindChip, Notice, Restricted, formHref, resultsHref, isChoice } from "./parts";
 import { TESTS_HREF } from "./parts";
@@ -150,6 +151,7 @@ const FieldError = ({ text }: { text?: string }) => (text ? <p role="alert" clas
 /* ---------------- the builder ---------------- */
 
 function Body({ initial, submissionCount, departments, clients, jobs }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[]; jobs: { value: string; label: string }[] }) {
+  const phone = useIsPhone() === true;
   const router = useRouter();
   const url = useUrlParams();
   const [meta, setMeta] = useState<{ id: string | null; status: FormStatus; version: number }>({ id: initial?.id ?? null, status: initial?.status ?? "draft", version: initial?.version ?? 1 });
@@ -274,6 +276,25 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
   }
 
   const qErr = errors.q;
+
+  // Time limit and pass mark: inside More options on desktop; their own step on phones (sheet PA_TestBuild).
+  const marking = (
+              <div className="grid gap-4 min-[768px]:order-5 min-[768px]:grid-cols-2">
+                <div>
+                  <label htmlFor="f-time" className={LABEL}>Time limit in minutes (optional)</label>
+                  <input id="f-time" className="ap-input" type="number" inputMode="numeric" min={1} placeholder="No limit" value={draft.timeLimit} aria-invalid={!!errors.timeLimit || undefined} onChange={(e) => set({ timeLimit: e.target.value })} />
+                  <FieldError text={errors.timeLimit} />
+                </div>
+                {draft.kind === "test" ? (
+                  <div>
+                    <label htmlFor="f-pass" className={LABEL}>Pass mark in percent (optional)</label>
+                    <input id="f-pass" className="ap-input" type="number" inputMode="numeric" min={0} max={100} placeholder="Beeliv to confirm" value={draft.passMark} aria-invalid={!!errors.passMark || undefined} onChange={(e) => set({ passMark: e.target.value })} />
+                    <FieldError text={errors.passMark} />
+                    <p className="mt-1 text-[12px] text-(--ap-muted)">Left blank until Beeliv confirms it. A score only helps a person decide; it never rejects anyone.</p>
+                  </div>
+                ) : null}
+              </div>
+  );
 
   return (
     <PhoneFormBody className="@container">
@@ -425,21 +446,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
                 <label htmlFor="f-desc" className={LABEL}>Description (shown to people before they start)</label>
                 <textarea id="f-desc" className="ap-input" rows={3} value={draft.description} maxLength={500} onChange={(e) => set({ description: e.target.value })} />
               </div>
-              <div className="grid gap-4 min-[768px]:order-5 min-[768px]:grid-cols-2">
-                <div>
-                  <label htmlFor="f-time" className={LABEL}>Time limit in minutes (optional)</label>
-                  <input id="f-time" className="ap-input" type="number" inputMode="numeric" min={1} placeholder="No limit" value={draft.timeLimit} aria-invalid={!!errors.timeLimit || undefined} onChange={(e) => set({ timeLimit: e.target.value })} />
-                  <FieldError text={errors.timeLimit} />
-                </div>
-                {draft.kind === "test" ? (
-                  <div>
-                    <label htmlFor="f-pass" className={LABEL}>Pass mark in percent (optional)</label>
-                    <input id="f-pass" className="ap-input" type="number" inputMode="numeric" min={0} max={100} placeholder="Beeliv to confirm" value={draft.passMark} aria-invalid={!!errors.passMark || undefined} onChange={(e) => set({ passMark: e.target.value })} />
-                    <FieldError text={errors.passMark} />
-                    <p className="mt-1 text-[12px] text-(--ap-muted)">Left blank until Beeliv confirms it. A score only helps a person decide; it never rejects anyone.</p>
-                  </div>
-                ) : null}
-              </div>
+              {phone ? null : marking}
               </MoreOptions>
             </div>
           </Section>
@@ -489,6 +496,11 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
               </button>
             ) : null}
           </Section>
+          {phone ? (
+            <Section title={draft.kind === "test" ? "How it is marked" : "Time limit"} summary={[draft.kind === "test" ? (draft.passMark ? `Pass mark ${draft.passMark}%` : "No pass mark yet") : "", draft.timeLimit ? `${draft.timeLimit} minutes` : draft.kind === "test" ? "" : "No limit"].filter(Boolean).join(" · ")} forceOpen={!!errors.timeLimit || !!errors.passMark}>
+              {marking}
+            </Section>
+          ) : null}
         </div>
 
         <div className={`min-w-0 @min-[1100px]:sticky @min-[1100px]:top-4 ${view === "edit" ? "hidden max-[767px]:block @min-[1100px]:block" : ""}`}>
