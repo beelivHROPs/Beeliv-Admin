@@ -31,6 +31,11 @@ import type { ContentKind, ContentPage, ContentQuery, ContentRow, ContentStatus 
 import { useContentActions } from "./actions";
 import { ACTION_LABEL, contentEditHref, contentHref, DONE_LABEL, formatYmd, KIND_NEW, KIND_ONE, KIND_TAB_LABEL, KINDS, newContentHref, REQUIRED_LABEL, STATUS_LABEL, STATUS_ORDER } from "./meta";
 import { CompletionBar, ContentStatusChip, Restricted } from "./parts";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
+
+const PHONE_TONE: Record<ContentStatus, ChipTone> = { published: "ok", draft: "warn", archived: "mute" };
+import { PA_ICON, PaAddLink, PaEmpty, PaMore, PaPills, PaRow, PaSearch, PaTile } from "@/components/admin/phone/PaList";
 
 /** Topic tile glyphs (same bold tiles as the Staff SOPs screen). Categories without a match keep the clipboard mark. */
 function topicGlyph(name: string): GlyphName {
@@ -129,7 +134,7 @@ export function ContentList() {
       </>
     );
   }
-  if (!page) return <ListSkeleton />;
+  if (!page) return phone ? <PaSkeleton label="Loading SOPs and training" /> : <ListSkeleton />;
 
   // Desktop (approved board): the label first, then the plus in a small circle. Phones keep the plus before the label.
   const newButton = page.canCreate ? (
@@ -140,6 +145,36 @@ export function ContentList() {
       </span>
     </Link>
   ) : undefined;
+
+  if (phone) {
+    // Stage 3 phone (PA_Sops): kind pills, status pills, search, ONE card of rows (badge right), "New ..." at the end.
+    const fmt = (r: ContentRow) => (r.hasVideo ? "video" : r.hasPdf ? "PDF" : "link");
+    const progress = (r: ContentRow) =>
+      r.status !== "published" ? (r.kind === "training" ? dateText(r).toLowerCase() : `${r.version}`) : `${r.counts.done} of ${r.counts.assigned} ${r.kind === "agreement" ? "accepted" : r.kind === "training" ? "done" : "read"}${r.counts.overdue ? ` · ${r.counts.overdue} overdue` : ""}`;
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <PaPills label="Type" value={kind} onChange={chooseKind} options={KINDS.map((k): [ContentKind, string, number] => [k, KIND_TAB_LABEL[k], page.kindCounts[k]])} />
+        <PaPills
+          label="Status"
+          value={(query.status || "all") as ContentStatus | "all"}
+          onChange={(k) => setFilter("status", k === "all" ? "" : k)}
+          options={[["all", "All", page.statusCounts.all], ...STATUS_ORDER.map((st): [ContentStatus, string, number] => [st, STATUS_LABEL[st], page.statusCounts[st]])]}
+        />
+        <PaSearch value={searchText} onChange={onSearch} placeholder="Search title or category" label="Search SOPs and training" />
+        {page.rows.length === 0 ? (
+          <PaEmpty>{page.workspaceEmpty ? EMPTY_COPY[kind] : narrowing ? `No ${NOUN[kind]} match.` : `No ${NOUN[kind]} here.`}</PaEmpty>
+        ) : (
+          <div className="pa-card overflow-hidden">
+            {page.rows.map((r) => (
+              <PaRow key={r.id} href={contentHref(r.id)} lead={<PaTile d={r.kind === "training" ? PA_ICON.play : r.kind === "agreement" ? PA_ICON.doc : PA_ICON.book} />} title={r.title} sub={`${r.category} · ${fmt(r)} · ${progress(r)}`} badge={<StatusChip tone={PHONE_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>} />
+            ))}
+          </div>
+        )}
+        <PaMore onMore={page.rows.length < page.total ? more : null} />
+        {page.canCreate ? <PaAddLink href={newContentHref(kind)}>{KIND_NEW[kind]}</PaAddLink> : null}
+      </div>
+    );
+  }
 
   if (page.workspaceEmpty) {
     return (

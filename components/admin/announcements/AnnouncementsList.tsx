@@ -27,6 +27,9 @@ import type { AnnouncementPage, AnnouncementQuery, AnnouncementRow, Announcement
 import { useAnnouncementActions } from "./actions";
 import { announcementEditHref, announcementHref, formatIso, formatYmd, NEW_ANNOUNCEMENT_HREF, STATUS_LABEL, STATUS_ORDER } from "./meta";
 import { AnnouncementStatusChip, Restricted } from "./parts";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { PA_ICON, PaAddLink, PaEmpty, PaMore, PaPills, PaRow, PaSearch, PaTile } from "@/components/admin/phone/PaList";
 
 /** Pill order on the approved DK_XAnnouncements board. */
 const BOARD_ORDER: AnnouncementStatus[] = ["published", "scheduled", "draft", "expired"];
@@ -62,6 +65,7 @@ export function AnnouncementsList() {
     url.set({ q: undefined, status: undefined });
   };
   const narrowing = !!(query.search || query.status);
+  const phone = useIsPhone();
 
   const actions = useAnnouncementActions({
     onDone: (_d, message) => toast.add({ title: message, type: "success" }),
@@ -86,7 +90,34 @@ export function AnnouncementsList() {
       </>
     );
   }
-  if (!page) return <ListSkeleton />;
+  if (!page) return phone ? <PaSkeleton label="Loading announcements" /> : <ListSkeleton />;
+
+  if (phone) {
+    // Stage 3 phone (PA_Anns): pills, search, ONE card of rows (badge right), "New announcement" at the end.
+    const reads = (r: AnnouncementRow) => (r.status === "scheduled" ? (r.publishAt ? `goes live ${short(r.publishAt)}` : "scheduled") : r.status === "draft" ? "not published" : `read by ${r.counts.read} of ${r.counts.recipients}`);
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <PaPills
+          label="Status"
+          value={(query.status || "all") as AnnouncementStatus | "all"}
+          onChange={(k) => url.set({ status: k === "all" ? undefined : k })}
+          options={[["all", "All", page.statusCounts.all], ...BOARD_ORDER.map((st): [AnnouncementStatus, string, number] => [st, STATUS_LABEL[st], page.statusCounts[st]])]}
+        />
+        <PaSearch value={searchText} onChange={onSearch} placeholder="Search title or audience" label="Search announcements" />
+        {page.rows.length === 0 ? (
+          <PaEmpty>{page.workspaceEmpty ? "No announcements yet. Drafts stay private until you publish them." : narrowing ? "No announcements match." : "Nothing here."}</PaEmpty>
+        ) : (
+          <div className="pa-card overflow-hidden">
+            {page.rows.map((r) => (
+              <PaRow key={r.id} href={announcementHref(r.id)} lead={<PaTile d={PA_ICON.megaphone} />} title={r.title} sub={`${r.audienceLabel} · ${reads(r)}`} badge={<AnnouncementStatusChip status={r.status} />} />
+            ))}
+          </div>
+        )}
+        <PaMore onMore={page.rows.length < page.total ? more : null} />
+        {page.canCreate ? <PaAddLink href={NEW_ANNOUNCEMENT_HREF}>New announcement</PaAddLink> : null}
+      </div>
+    );
+  }
 
   const newButton = page.canCreate ? (
     <Link href={NEW_ANNOUNCEMENT_HREF} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
