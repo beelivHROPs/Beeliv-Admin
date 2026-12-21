@@ -139,7 +139,8 @@ export function LiveDesignedHome({ variant, phoneOnly = false, sample = false }:
     </div>
     {status ? <p role="status" className="mb-4 max-[767px]:hidden rounded-[10px] border border-(--ap-line) bg-(--ap-surface) p-4 text-(--ap-muted)">{status}</p> : null}
     <div aria-busy={state.status === "loading"}>
-      {phone}
+      {/* Phone Home only below 768px; desktop shows only the board below (hotfix 2026-12-21). */}
+      <div className="min-[768px]:hidden">{phone}</div>
       {variant === "hr" ? <div className="calm-home calm-desktop hidden flex-col gap-6 pb-24 min-[768px]:flex">
         <div className="grid grid-cols-1 gap-6 min-[1241px]:grid-cols-12"><Greeting firstName={firstName} className="min-[1241px]:col-span-7" /><Needs summary={state.summary} className="min-[1241px]:col-span-5" /></div>
         <StatStrip summary={state.summary} />
