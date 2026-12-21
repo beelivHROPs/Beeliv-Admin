@@ -801,7 +801,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/recruitment/shortlisting", "Shortlisting"],
   ["/admin/recruitment/vacancies", "Vacancies"],
   ["/admin/recruitment/offers", "Offers"],
-  ["/admin/recruitment/documentation", "Documents"],
+  ["/admin/recruitment/documentation", "Documentation"],
   ["/admin/recruitment/assessments", "Assessments"],
   ["/admin/recruitment/talent-pool", "Talent pool"],
   ["/admin/recruitment/tests", "Tests"],
@@ -849,6 +849,7 @@ function pageTitle(pathname: string) {
     if (job[1] === "settings") return "Job settings";
     return job[2] ? "Edit job" : "";
   }
+  if (/^\/admin\/recruitment\/documentation\/[^/]+\/?$/.test(pathname)) return "Document";
   const offer = pathname.match(/^\/admin\/recruitment\/offers\/([^/]+)(?:\/(edit|letter))?\/?$/);
   if (offer) return offer[1] === "new" ? "New offer" : offer[2] === "edit" ? "Edit offer" : offer[2] === "letter" ? "Offer letter" : "Offer";
   if (pathname === "/admin/more") return "More";

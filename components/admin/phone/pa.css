@@ -230,3 +230,6 @@ html[data-admin-theme="dark"] .pa .pa-add-tile { background: var(--ap-tint-soft)
 html[data-admin-theme="dark"] .pa-seg { background: rgba(255,255,255,.06) !important; }
 html[data-admin-theme="dark"] .pa .pa-seg button { color: var(--ap-muted); }
 html[data-admin-theme="dark"] .pa .pa-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--admin-fill, var(--admin-primary)) 40%, var(--ap-surface, #1c1217)); color: #fff; box-shadow: none; }
+
+/* ---- phone document page (PA_DocView): the shared preview stage is ~260px, not 72vh ---- */
+.pa .pa-docprev [class*="h-[min(72vh"] { height: 260px; min-height: 0; }
