@@ -274,3 +274,13 @@ html[data-admin-theme="dark"] .pa.pa-sec section.ap-card { background: var(--ap-
 .pa.pa-sec section.ap-card > div:first-child > h2.ap-serif:only-child { display: none; }
 .pa.pa-sec section.ap-card > div:first-child:has(> h2.ap-serif:only-child) { display: none; }
 .pa.pa-sec section.ap-card > div:first-child > h2.ap-serif:not(:only-child) { font-family: inherit; font-size: 16px; font-weight: 700; }
+
+/* Settings rows on phone: locked hierarchy (row title 15 bold, detail 13 grey). A switch stays on the right,
+   vertically centred; any other control (choice pills, ringtone, time pickers) goes UNDER the text, full width. */
+.pa.pa-sec section.ap-card b.text-base { font-size: 15px; line-height: 1.3; }
+.pa.pa-sec section.ap-card .ap-sm { font-size: 13px; line-height: 1.4; color: var(--ap-muted); margin-top: 2px; }
+.pa.pa-sec section.ap-card div.justify-between:has(> .ap-switch) { align-items: center; }
+.pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)):has(> div + *) { flex-direction: column; align-items: stretch; gap: 10px; }
+.pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child { justify-content: flex-start; }
+.pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child [role="group"] { flex-wrap: wrap; }
+.pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child:has(> .w-36) > .w-36 { flex: 1 1 0; width: auto; }
