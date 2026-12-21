@@ -21,6 +21,13 @@ import { AdminState, DOC_STATE, DocStateChip, documentViewerHref, staffHref, use
 
 import { LiveStaffDocumentsView } from "./LiveStaffDocumentsView";
 import { orgRecordsMode } from "@/lib/admin/org-records/mode";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneStaffDocuments, TONE, when } from "./PhoneStaffDocuments";
+
+const PHONE_PILLS: { key: "all" | DocState; label: string }[] = [
+  { key: "all", label: "All" }, { key: "needs-review", label: "To review" }, { key: "resubmitted", label: "Resubmitted" },
+  { key: "missing", label: "Missing" }, { key: "verified", label: "Verified" },
+];
 
 const STATES: ("all" | DocState)[] = ["all", "needs-review", "resubmitted", "missing", "uploaded", "verified", "rejected"];
 
@@ -54,6 +61,31 @@ function PreviewStaffDocumentsView() {
   };
 
   const rows = page?.rows ?? [];
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  if (phone)
+    return (
+      <PhoneStaffDocuments
+        pills={PHONE_PILLS}
+        active={state || "all"}
+        onPill={(k) => url.set({ status: k === "all" ? undefined : k })}
+        text={text}
+        onSearch={onSearch}
+        rows={rows.map((d) => ({
+          key: d.id, name: d.staffName, personId: d.staffId, reference: d.staffReference,
+          sub: [d.type, d.state === "missing" ? "not uploaded" : when(d.updatedAt)].filter(Boolean).join(" · "),
+          chip: [DOC_STATE[d.state].label, d.state === "missing" ? "ro" : TONE[DOC_STATE[d.state].tone]],
+          href: d.state === "missing" ? staffHref(d.staffId) : documentViewerHref(d.id),
+        }))}
+        total={page?.total ?? 0}
+        status={page ? "ready" : live.status === "restricted" ? "restricted" : live.status === "error" ? "error" : "loading"}
+        onRetry={live.retry}
+        empty={!!page?.workspaceEmpty}
+        filtered={!!(q || state)}
+        onClear={clear}
+        more={page && rows.length < page.total ? <button type="button" className="pa-gbtn self-center" onClick={batch.more}>Show more</button> : null}
+      />
+    );
 
   return (
     <AdminState status={page ? "ready" : live.status} title="Documents" what="staff documents" retry={live.retry}>
