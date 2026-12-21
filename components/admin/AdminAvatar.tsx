@@ -95,15 +95,15 @@ export function AdminAvatar({
       </span>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={`applicant-shell admin-theme ${ADMIN_ROLE_CLASS} w-auto max-w-[min(420px,calc(100vw-2rem))] gap-0 overflow-hidden border-(--ap-line) bg-(--ap-surface) p-0 text-(--ap-ink)`}>
+        <DialogContent className={`applicant-shell admin-theme ${ADMIN_ROLE_CLASS} w-auto max-w-[min(420px,calc(100vw-2rem))] gap-0 overflow-hidden border-(--ap-line) bg-(--ap-surface) p-0 text-(--ap-ink) max-[767px]:inset-0 max-[767px]:top-0 max-[767px]:left-0 max-[767px]:flex max-[767px]:h-dvh max-[767px]:max-h-none max-[767px]:w-screen max-[767px]:max-w-none max-[767px]:translate-x-0 max-[767px]:translate-y-0 max-[767px]:items-center max-[767px]:justify-center max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-black max-[767px]:[&_[data-slot=dialog-close]]:top-[max(12px,env(safe-area-inset-top))] max-[767px]:[&_[data-slot=dialog-close]]:size-11 max-[767px]:[&_[data-slot=dialog-close]]:rounded-full max-[767px]:[&_[data-slot=dialog-close]]:bg-white/15 max-[767px]:[&_[data-slot=dialog-close]]:text-white`}>
           <DialogTitle className="sr-only">Photo of {name}</DialogTitle>
           <DialogDescription className="sr-only">{photoUrl ? "Profile photo" : "No profile photo"}</DialogDescription>
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed storage links; the image optimiser would cache them past expiry
-            <img src={photoUrl} alt={`Photo of ${name}`} width={840} height={840} referrerPolicy="no-referrer" onError={() => setFailed(photoUrl)} className="block aspect-square w-full object-cover" />
+            <img src={photoUrl} alt={`Photo of ${name}`} width={840} height={840} referrerPolicy="no-referrer" onError={() => setFailed(photoUrl)} className="block aspect-square w-full object-cover max-[767px]:aspect-auto max-[767px]:h-auto max-[767px]:max-h-dvh max-[767px]:object-contain" />
           ) : (
-            <div className="flex aspect-square w-[min(380px,calc(100vw-2rem))] items-center justify-center bg-(--ap-tint-soft) p-6 text-center">
-              <p className="text-[17px] font-semibold text-(--ap-muted)">No profile photo</p>
+            <div className="flex aspect-square w-[min(380px,calc(100vw-2rem))] items-center justify-center bg-(--ap-tint-soft) p-6 text-center max-[767px]:bg-transparent">
+              <p className="text-[17px] font-semibold text-(--ap-muted) max-[767px]:text-white/80">No profile photo</p>
             </div>
           )}
         </DialogContent>

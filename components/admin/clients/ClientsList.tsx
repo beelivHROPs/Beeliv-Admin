@@ -29,6 +29,9 @@ import { hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInvited";
 import { NO_HR_LINE, ORG_STATUS_OPTIONS, OrgStatusChip, clientHref, clientTabHref } from "./parts";
 import { useLiveOpenJobs } from "./ClientLiveTabs";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { ClientAvatar } from "@/components/client/ClientAvatar";
+import "@/components/admin/phone/pa.css";
 
 export function ClientsList() {
   const allClients = useAdminScope().allClients;
@@ -48,6 +51,8 @@ export function ClientsList() {
   const page = base ? { ...base, rows: base.rows.map((r) => ({ ...r, openVacancies: jobs ? jobs.client(r.id) : r.openVacancies, assignedHr: hrOf(hr, r.id), hrNames: (hrPeople(hr, r.id) ?? [{ name: "Not available" }]).map((p) => p.name) })) } : null;
 
   const [text, setText] = useState(q);
+  const phone = useIsPhone();
+  const onboarding = useOnboardingLabel();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const onSearch = (v: string) => {
@@ -55,6 +60,54 @@ export function ClientsList() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => url.set({ q: v.trim() || undefined }), 250);
   };
+
+  // Stage 3 phone (sheet PA_Clients): search, status pills, one card of rows, badge on the right. No add / invite here
+  // (invites live on the Add page). Desktop below is untouched.
+  if (phone) {
+    return (
+      <>
+        <PageHeading title="Clients and outlets" />
+        <div className="pa pa-body" style={{ gap: 12 }}>
+          <label className="pa-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+            <input type="search" aria-label="Search clients" placeholder="Search client or reference" value={text} onChange={(e) => onSearch(e.target.value)} />
+          </label>
+          {page && !page.workspaceEmpty ? (
+            <div role="group" aria-label="Status" className="pa-pills">
+              {ORG_STATUS_OPTIONS.filter((o) => !o.key || page.statusCounts[o.key] > 0).map((o) => (
+                <button key={o.key || "all"} type="button" className="pa-pill" aria-pressed={status === o.key} onClick={() => url.set({ status: o.key || undefined })}>{o.label} {page.statusCounts[o.key || "all"]}</button>
+              ))}
+            </div>
+          ) : null}
+          {live.status === "error" && !page ? (
+            <div className="pa-card"><p className="pa-empty">Clients could not load. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={live.retry}>Try again</button></div></div>
+          ) : !page ? (
+            <div className="pa-card" role="status" aria-label="Loading">{[0, 1, 2].map((i) => <div key={i} className="pa-row"><span className="ap-shimmer size-10 rounded-full" /><span className="flex-1"><span className="ap-shimmer block h-3.5 w-2/5 rounded" /><span className="ap-shimmer mt-2 block h-3 w-3/5 rounded" /></span></div>)}</div>
+          ) : page.workspaceEmpty ? (
+            <div className="pa-card"><p className="pa-empty">No clients assigned to you yet. They show here once Beeliv Operations assigns you.</p></div>
+          ) : page.total === 0 ? (
+            <div className="pa-card"><p className="pa-empty">No clients match. Try another name or status.</p></div>
+          ) : (
+            <>
+              <div className="pa-card overflow-hidden">
+                {page.rows.map((r) => (
+                  <Link key={r.id} href={clientHref(r.id)} className="pa-row">
+                    <ClientAvatar name={r.name} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="pa-nm block truncate">{r.name}</span>
+                      <span className="pa-sub block truncate">{plural(r.outletsCount, "outlet", "outlets")} · {r.activeStaff} staff{r.assignedHr.primary ? "" : " · No HR"}</span>
+                    </span>
+                    <OrgStatusChip status={r.status} label={r.status === "onboarding" ? onboarding(r.name) : undefined} />
+                  </Link>
+                ))}
+              </div>
+              {page.rows.length < page.total ? <div className="pa-more"><button type="button" className="pa-gbtn" onClick={batch.more}>Show more</button></div> : null}
+            </>
+          )}
+        </div>
+      </>
+    );
+  }
 
   return (
     <AdminState status={page ? "ready" : live.status} title="Clients & Outlets" what="your clients" retry={live.retry}>

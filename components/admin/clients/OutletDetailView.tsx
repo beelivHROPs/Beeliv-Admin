@@ -26,6 +26,9 @@ import { OutletEditSheet } from "./OutletEditSheet";
 import { clientHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletSchedulingHref } from "./parts";
 import { PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
 import { useLiveOpenJobs } from "./ClientLiveTabs";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import "@/components/admin/phone/pa.css";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -62,6 +65,10 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
 
   const hr = useHrCoverage(true);
   const jobs = useLiveOpenJobs(clientId);
+  const phone = useIsPhone();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const d: OutletDetail | null = live.data ? { ...live.data, outlet: { ...live.data.outlet, assignedHr: hrOf(hr, clientId, outletId), openVacancies: jobs ? jobs.outlet(outletId) : live.data.outlet.openVacancies }, hrUsers: hrPeople(hr, clientId, outletId) ?? [] } : null;
   return (
     <AdminState status={live.status === "empty" ? "ready" : live.status} title="Outlet" what="this outlet" retry={live.retry}>
@@ -74,6 +81,10 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
         </div>
       ) : (
         <ClientHrProvider live={hr} clientId={clientId}>
+          {phone ? (
+            <PhoneOutlet d={d} rawTab={params.get("tab")} open={(k) => router.push(`${pathname}?tab=${k}`, { scroll: true })} onEdit={() => { setError(null); setEditing(true); }}
+              panel={(k) => k === "overview" ? <Overview d={d} onCover={(cover) => void save({ cover })} /> : k === "staff" ? <OrgStaffPanel staff={d.staff} /> : k === "vacancies" ? <VacanciesPanel clientId={clientId} outlet={{ id: d.outlet.id, name: d.outlet.name }} /> : k === "schedule" ? <Schedule d={d} /> : <ActivityPanel activity={d.activity} />} />
+          ) : (<>
           {/* Phones: cover, one status, Client, a short counted list, ONE sticky primary action (Edit details). */}
           <PhoneDetailHead
             backHref={clientHref(clientId)}
@@ -137,6 +148,7 @@ export function OutletDetailView({ clientId, outletId }: { clientId: string; out
               {tab === "activity" ? <ActivityPanel activity={d.activity} /> : null}
             </div>
           </PhoneMore>
+          </>)}
           {editing ? (
             <OutletEditSheet
               initial={{ address: d.outlet.address, city: d.outlet.city, phone: d.phone, notes: d.notes }}
@@ -216,5 +228,58 @@ function Schedule({ d }: { d: OutletDetail }) {
         <NeedsConfirmation>What counts as full coverage needs Beeliv confirmation, so no coverage figure is shown here.</NeedsConfirmation>
       </div>
     </Card>
+  );
+}
+
+/** Stage 3 phone outlet (sheet PA_Outlet): name, client · city, status; numbers; one row per section, each its own page. */
+function PhoneOutlet({ d, rawTab, open, onEdit, panel }: { d: OutletDetail; rawTab: string | null; open: (k: TabKey) => void; onEdit: () => void; panel: (k: TabKey) => React.ReactNode }) {
+  const label: Record<TabKey, string> = { overview: "Address and contacts", staff: "Staff", vacancies: "Jobs", schedule: "Schedule", activity: "Activity" };
+  if (rawTab && TABS.some((t) => t.key === rawTab)) {
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <div><h1 className="pa-h1 text-[24px]!">{label[rawTab as TabKey]}</h1><p className="pa-sub mt-1">{d.outlet.name} · {d.client.name}</p></div>
+        <div className="min-w-0">{panel(rawTab as TabKey)}</div>
+      </div>
+    );
+  }
+  const sub: Record<TabKey, string> = { overview: d.outlet.address || d.outlet.city, staff: `${d.outlet.activeStaff} placed`, vacancies: `${d.outlet.openVacancies} open`, schedule: "This week", activity: d.activity.length ? `${d.activity.length} updates` : "No activity yet" };
+  const ICON: Record<TabKey, React.ReactNode> = {
+    overview: <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />,
+    staff: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6" />,
+    vacancies: <path d="M4 8h16v12H4zM9 8V5h6v3" />,
+    schedule: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />,
+    activity: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />,
+  };
+  const tone = d.outlet.status === "active" ? "ok" : d.outlet.status === "onboarding" || d.outlet.status === "invited" ? "wn" : "mu";
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <div className="flex flex-col items-center gap-1 text-center">
+        <span className="pa-tile-ic size-[84px]! rounded-full!" aria-hidden="true"><Store className="size-9" /></span>
+        <h1 className="pa-h1 mt-2 text-[24px]!">{d.outlet.name}</h1>
+        <span className="text-[14px] text-(--ap-muted)">{[d.client.name, d.outlet.city].filter(Boolean).join(" · ")}</span>
+        <span className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+          <span className={`pa-chip ${tone}`}><span className="pa-dot" aria-hidden="true" />{d.outlet.status.charAt(0).toUpperCase() + d.outlet.status.slice(1)}</span>
+          {!d.outlet.assignedHr.primary ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />No HR</span> : null}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {([["staff", d.outlet.activeStaff, "Staff"], ["vacancies", d.outlet.openVacancies, d.outlet.openVacancies === 1 ? "Open job" : "Open jobs"]] as const).map(([k, v, l]) => (
+          <button key={k} type="button" onClick={() => open(k)} className="pa-card p-3 text-center">
+            <b className="block text-[22px] leading-tight text-(--ap-ink) tabular-nums">{v}</b>
+            <span className="pa-sub block whitespace-normal!">{l}</span>
+          </button>
+        ))}
+      </div>
+      <div className="pa-card overflow-hidden">
+        {TABS.map((t) => (
+          <button key={t.key} type="button" onClick={() => open(t.key)} className="pa-row w-full text-left">
+            <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICON[t.key]}</svg></span>
+            <span className="min-w-0 flex-1"><span className="pa-nm block truncate text-[15px]!">{label[t.key]}</span><span className="pa-sub block truncate">{sub[t.key]}</span></span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        ))}
+      </div>
+      <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" onClick={onEdit}>Edit details</button></div>
+    </div>
   );
 }

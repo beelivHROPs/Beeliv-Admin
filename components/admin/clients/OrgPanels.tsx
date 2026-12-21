@@ -25,6 +25,8 @@ import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import { useVacancies } from "@/lib/admin/vacancies/hooks";
 import { StatusChip } from "@/components/client/StatusChip";
 import { AssignHrButton, useClientHr } from "./ClientHr";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneActivity, PhoneJobs, PhoneStaff } from "./PhonePanels";
 import { clientVacanciesHref, createVacancyForHref, NO_HR_LINE, NoHrChip, vacancyHref } from "./parts";
 
 const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_24px]";
@@ -33,6 +35,7 @@ export function OrgStaffPanel({ staff, outlets }: { staff: ClientStaffRow[]; out
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [outletId, setOutletId] = useState("");
+  const phone = useIsPhone();
   const batch = useBatch([q, status, outletId].join("|"));
   const needle = q.trim().toLowerCase();
   const inOutlet = staff.filter((s) => !outletId || s.outletId === outletId);
@@ -44,6 +47,8 @@ export function OrgStaffPanel({ staff, outlets }: { staff: ClientStaffRow[]; out
     setStatus("");
     setOutletId("");
   };
+  // Stage 3 phone: approved rows (search, pills, badge on the right). Desktop below is untouched.
+  if (phone) return <PhoneStaff staff={staff} outlets={outlets} />;
 
   return (
     <Card title="Staff" right={<span className="text-[13px] text-(--ap-muted)">{staff.length} {staff.length === 1 ? "person" : "people"}</span>}>
@@ -147,6 +152,8 @@ export function VacanciesPanel({ clientId, outlet }: { clientId: string; outlet?
   const all = live.data?.rows ?? [];
   // Outlet ids differ between the vacancy and client mocks, so the outlet name is the fallback match.
   const rows = outlet ? all.filter((v) => v.outlet?.id === outlet.id || v.outlet?.name === outlet.name) : all;
+  const phone = useIsPhone();
+  if (phone) return <PhoneJobs clientId={clientId} outlet={outlet} />;
   return (
     <Card
       title="Vacancies"
@@ -196,6 +203,8 @@ export function VacanciesPanel({ clientId, outlet }: { clientId: string; outlet?
 }
 
 export function ActivityPanel({ activity }: { activity: ActivityEntry[] }) {
+  const phone = useIsPhone();
+  if (phone) return <PhoneActivity activity={activity} />;
   return (
     <Card title="Activity">
       {activity.length === 0 ? (

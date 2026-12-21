@@ -33,6 +33,8 @@ import { ExportButtons } from "./PayrollSheet";
 import { ADMIN_ROLE_CLASS } from "@/components/admin/nav";
 import { ALL_RANGE, DateRangeSelector, type RangeValue } from "@/components/client/charts/DateRangeSelector";
 import { downloadListCsv, printListPdf } from "@/lib/admin/payroll/export";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhonePayrollList } from "./PhonePayroll";
 
 const RANGE_PRESETS = [
   { key: "today" as const, label: "Today" },
@@ -64,6 +66,7 @@ function NewButton({ onClick }: { onClick: () => void }) {
 
 function LivePayroll() {
   const live = usePayrollLoad(listPayroll, "payroll-list");
+  const phone = useIsPhone();
   const [shown, setShown] = useState<PayrollListData | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
   // Results of this session's writes, kept until a fresh list carries the same or a newer revision.
@@ -197,6 +200,28 @@ function LivePayroll() {
     return null;
   };
 
+  const editSheet = editing ? (
+    <PayrollEditSheet
+      period={editing === "new" ? null : editing}
+      onClose={() => setEditing(null)}
+      onSaved={(p) => {
+        remember(p);
+        setEditing(null);
+        setOpenId(p.id);
+        live.retry();
+      }}
+    />
+  ) : null;
+  // Stage 3 phone (sheet PA_Payroll): status pills, rows that open the pay period page, Payment account row. Desktop below is untouched.
+  if (phone) {
+    return (
+      <>
+        <PhonePayrollList items={items} canManage={canManage} onNew={() => setEditing("new")} />
+        {editSheet}
+      </>
+    );
+  }
+
   const newButton = canManage ? <NewButton onClick={() => setEditing("new")} /> : undefined;
   const refreshing = live.status === "loading";
   // Desktop board (DK_XPayroll): "Payment account" jumps to the account card at the bottom of the page.
@@ -315,18 +340,7 @@ function LivePayroll() {
           }}
         />
       ) : null}
-      {editing ? (
-        <PayrollEditSheet
-          period={editing === "new" ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={(p) => {
-            remember(p);
-            setEditing(null);
-            setOpenId(p.id);
-            live.retry();
-          }}
-        />
-      ) : null}
+      {editSheet}
     </div>
   );
 }
