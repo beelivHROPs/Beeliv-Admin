@@ -9,6 +9,8 @@
  * ShowMore, Client StatusChip (via parts), ErrorPanel, RowMenu, confirmAction, useUrlParams.
  */
 import { useCan } from "@/lib/admin/role-access";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneTestsList } from "./PhoneTests";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
@@ -39,6 +41,12 @@ const SORTS: { value: FormSort; label: string }[] = [
 const STATUSES: FormStatus[] = ["draft", "published", "archived"];
 
 export function TestsList() {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneTestsList /> : <DesktopTestsList />;
+}
+
+function DesktopTestsList() {
   const canManage = useCan("tests.manage");
   const url = useUrlParams();
   const rawTab = url.get("tab");
