@@ -65,7 +65,7 @@ export function VacancyForm({ vacancyId }: { vacancyId?: string }) {
   const existing = useVacancy(vacancyId ?? "");
   const editing = !!vacancyId;
   const back = vacancyId ? `/admin/recruitment/vacancies/${vacancyId}` : "/admin/recruitment/vacancies";
-  const title = editing ? "Edit job" : "New job";
+  const title = editing ? "Edit vacancy" : "New vacancy";
 
   const failed = config.status === "error" || (editing && existing.status === "error");
   if (failed) {

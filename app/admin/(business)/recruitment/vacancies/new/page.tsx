@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VacancyForm } from "@/components/admin/vacancies/VacancyForm";
 
-export const metadata: Metadata = { title: "New job" };
+export const metadata: Metadata = { title: "New vacancy" };
 
 export default function Page() {
   return (

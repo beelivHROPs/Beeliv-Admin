@@ -2208,5 +2208,7 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
   html.admin-app [role="dialog"], html.admin-app [role="alertdialog"] { font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }
 }
 /* Dark: the invite "What happens next" panel kept the pale light-mode wash (lead 2026-12-20). */
-html[data-admin-theme="dark"] .ad-inv-next { background: color-mix(in srgb, var(--admin-fill, var(--admin-primary)) 18%, var(--ap-surface, #1c1217)); }
-html[data-admin-theme="dark"] .ad-inv-next li { color: var(--ap-ink-2); }
+@media (max-width: 767px) {
+  html[data-admin-theme="dark"] .ad-inv-next { background: color-mix(in srgb, var(--admin-fill, var(--admin-primary)) 18%, var(--ap-surface, #1c1217)); }
+  html[data-admin-theme="dark"] .ad-inv-next li { color: var(--ap-ink-2); }
+}

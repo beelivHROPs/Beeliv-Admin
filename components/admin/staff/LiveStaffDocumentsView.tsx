@@ -250,6 +250,8 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
   const isPdf = grant?.mediaType === "application/pdf" || /\.pdf$/.test(grant ? new URL(grant.url).pathname : "");
   // Anything that is not a PDF or a picture (e.g. Word) cannot be drawn in the page: show a file card with Open instead.
   const isImage = !!grant && (/^image\//.test(grant.mediaType ?? "") || /\.(png|jpe?g|webp|gif|heic)$/i.test(new URL(grant.url).pathname));
+  // The cleaner preview is phone only; desktop keeps its original preview (lead 2026-12-21: desktop unchanged).
+  const phoneView = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Document review">
@@ -283,8 +285,8 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
                   </div>
                 ) : isPdf ? (
                   // Lead 2026-12-20: no browser toolbar or page thumbnails; the page fills the width.
-                  <iframe title={`${row.label} for ${row.name}`} src={`${grant.url}#toolbar=0&navpanes=0&view=FitH`} className="block h-[68vh] min-h-[420px] w-full border-0 bg-white" referrerPolicy="no-referrer" />
-                ) : !isImage ? (
+                  <iframe title={`${row.label} for ${row.name}`} src={phoneView ? `${grant.url}#toolbar=0&navpanes=0&view=FitH` : grant.url} className={phoneView ? "block h-[68vh] min-h-[420px] w-full border-0 bg-white" : "block h-[60vh] min-h-[360px] w-full bg-white"} referrerPolicy="no-referrer" />
+                ) : phoneView && !isImage ? (
                   <div className="flex flex-col items-center gap-3 p-8 text-center">
                     <Files className="size-8 text-(--ap-violet)" aria-hidden="true" />
                     <p className="m-0 text-[14px] text-(--ap-muted)">This file type can&apos;t be shown here.</p>
@@ -292,7 +294,7 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
                   </div>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL; next/image would proxy and cache it
-                  <img src={grant.url} alt={`${row.label} for ${row.name}`} referrerPolicy="no-referrer" className="mx-auto block max-h-[68vh] w-auto max-w-full object-contain" onError={() => setFileState("error")} />
+                  <img src={grant.url} alt={`${row.label} for ${row.name}`} referrerPolicy="no-referrer" className={`mx-auto block ${phoneView ? "max-h-[68vh]" : "max-h-[60vh]"} w-auto max-w-full object-contain`} onError={() => setFileState("error")} />
                 )}
               </div>
             ) : null}
