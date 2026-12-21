@@ -15,6 +15,8 @@ import { CARD } from "@/components/applicant/SectionCard";
 import { StatusChip } from "@/components/client/StatusChip";
 import { PhonePill, pillTone } from "@/components/admin/PhoneDetail";
 import { ClientPageError, ClientPageSkeleton } from "@/components/client/states";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import type { LoadStatus } from "@/lib/admin/types";
 import type { DocState, StaffStatus } from "@/lib/admin/staff/types";
 
@@ -100,8 +102,10 @@ export function RestrictedPanel({ what }: { what: string }) {
 }
 
 /** loading / error / restricted for an Admin page. Renders children for ready / empty (the caller handles empty). */
-export function AdminState({ status, title, what, retry, children }: { status: LoadStatus; title: string; what: string; retry: () => void; children: ReactNode }) {
-  if (status === "loading") return <ClientPageSkeleton title={title} layout="list" />;
+export function AdminState({ status, title, what, retry, children, list = false }: { status: LoadStatus; title: string; what: string; retry: () => void; children: ReactNode; list?: boolean }) {
+  const phone = useIsPhone();
+  // Stage 3 phone: the shimmer takes the approved phone page shape. Desktop keeps its skeleton.
+  if (status === "loading") return phone ? <PaSkeleton kind={list ? "list" : "detail"} label={`Loading ${title.toLowerCase()}`} /> : <ClientPageSkeleton title={title} layout="list" />;
   if (status === "error") return <ClientPageError title={title} what={what} retry={retry} />;
   if (status === "restricted") return <RestrictedPanel what={what} />;
   return <>{children}</>;

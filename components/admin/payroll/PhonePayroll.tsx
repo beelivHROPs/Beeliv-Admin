@@ -20,7 +20,8 @@ import { remindPayroll, setPayrollStatus } from "@/lib/admin/payroll/live";
 import { bucketOf, formatNaira, type PayrollBankDetail, type PayrollBucket, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { BUCKET_LABEL, HISTORY_LABEL, longDay, shortAt, shortDay, stampAt } from "./parts";
-import { PaymentAccountCard } from "./PaymentAccount";
+import { PhonePaymentAccount } from "./PaymentAccount";
+import { PayrollEditSheet } from "./PayrollSheets";
 import { PayrollBankCell } from "./PayrollBankCell";
 import { payrollDetailHref } from "./PayrollDetail";
 import "@/components/admin/phone/pa.css";
@@ -46,7 +47,7 @@ function useView() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  return { view: params.get("view"), open: (v: string) => router.push(`${pathname}?view=${v}`, { scroll: true }) };
+  return { view: params.get("view"), router, open: (v: string) => router.push(`${pathname}?view=${v}`, { scroll: true }) };
 }
 
 function SectionPage({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
@@ -61,15 +62,18 @@ function SectionPage({ title, sub, children }: { title: string; sub?: string; ch
   );
 }
 
-export function PhonePayrollList({ items, canManage, onNew }: { items: PayrollPeriod[]; canManage: boolean; onNew: () => void }) {
-  const { view, open } = useView();
+export function PhonePayrollList({ items, canManage, onSaved }: { items: PayrollPeriod[]; canManage: boolean; onSaved: (p: PayrollPeriod) => void }) {
+  const { view, open, router } = useView();
   const [tab, setTab] = useState<"all" | PayrollBucket>("all");
   const batch = useBatch(tab);
 
-  if (view === "account") {
+  if (view === "new" && canManage) {
+    return <PayrollEditSheet asPage period={null} onClose={() => router.back()} onSaved={(p) => { onSaved(p); router.replace(payrollDetailHref(p.id)); }} />;
+  }
+  if (view === "account" || view === "account-edit") {
     return (
       <SectionPage title="Payment account" sub="Where clients pay">
-        <PaymentAccountCard />
+        <PhonePaymentAccount editing={view === "account-edit"} onEdit={() => open("account-edit")} onDone={() => router.back()} />
       </SectionPage>
     );
   }
@@ -117,7 +121,7 @@ export function PhonePayrollList({ items, canManage, onNew }: { items: PayrollPe
             <Chevron />
           </button>
         </div>
-        {canManage ? <button type="button" className="pa-pbtn mt-1" onClick={onNew}>New pay period</button> : null}
+        {canManage ? <button type="button" className="pa-pbtn mt-1" onClick={() => open("new")}>New pay period</button> : null}
       </div>
     </>
   );
@@ -125,11 +129,16 @@ export function PhonePayrollList({ items, canManage, onNew }: { items: PayrollPe
 
 const days = (n: number | null) => (n === null ? "" : `${n} ${n === 1 ? "day" : "days"}`);
 
-export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onEdit, onChanged }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; banks: Map<string, PayrollBankDetail> | "none" | null; bankNote: string; onEdit: () => void; onChanged: () => void }) {
-  const { view, open } = useView();
+export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onChanged }: { p: PayrollPeriod; canManage: boolean; canRemind: boolean; banks: Map<string, PayrollBankDetail> | "none" | null; bankNote: string; onChanged: () => void }) {
+  const { view, open, router } = useView();
   const [busy, setBusy] = useState(false);
   const where = p.outletName ?? "All outlets";
   const b = bucketOf(p);
+
+  const editable = canManage && p.status !== "paid" && p.status !== "cancelled";
+  if (view === "edit" && editable) {
+    return <PayrollEditSheet asPage period={p} onClose={() => router.back()} onSaved={() => { onChanged(); router.back(); }} />;
+  }
 
   if (view === "details") {
     const rows: [string, string | null][] = [
@@ -231,7 +240,6 @@ export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onEdi
     }
   }
 
-  const editable = canManage && p.status !== "paid" && p.status !== "cancelled";
   const sections = [
     { key: "details", label: "Pay period details", sub: `${p.reference} · ${where}` },
     { key: "banks", label: "Bank accounts", sub: `${p.lines.length} staff` },
@@ -280,7 +288,7 @@ export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onEdi
       </div>
 
       {action ? <button type="button" className="pa-pbtn mt-1" disabled={busy} onClick={act}>{busy ? "Working…" : action.label}</button> : null}
-      {editable ? <button type="button" className="pa-gbtn w-full" onClick={onEdit}>Edit pay period</button> : null}
+      {editable ? <button type="button" className="pa-gbtn w-full" onClick={() => open("edit")}>Edit pay period</button> : null}
     </div>
   );
 }

@@ -126,7 +126,7 @@ export function StaffDirectory() {
     <>
       {/* Keep invitation state mounted when the first saved staff record changes the empty view. */}
       <PageHeading title="Staff directory" right={<span className="flex flex-wrap items-center gap-2.5"><AddStaffButton /><BulkInviteButton /><InviteButton kind="staff" /></span>} />
-    <AdminState status={page ? "ready" : live.status} title="Staff directory" what="the staff directory" retry={live.retry}>
+    <AdminState list status={page ? "ready" : live.status} title="Staff directory" what="the staff directory" retry={live.retry}>
       {!page ? null : page.workspaceEmpty ? (
         <>
 
