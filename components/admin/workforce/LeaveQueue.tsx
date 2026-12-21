@@ -33,6 +33,8 @@ import type { LeavePage, LeaveQuery, LeaveRow, LeaveTab } from "@/lib/admin/work
 import { ANY, Fact, HistoryList, LeaveStatusChip, NoteSheet, scopeFilterDefs, SHEET_BTN, Sheet, StaffCell, TH, DT, leaveRange, stamp, useSearchCommit, withAny } from "./parts";
 import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
 import { WhoIsOff } from "./WhoIsOff";
+import { PhoneLeave } from "./PhoneLeave";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
 
 const EMPTY_BY_TAB: Record<LeaveTab, { title: string; description: string }> = {
   pending: { title: "No leave requests waiting", description: "Requests from staff that need a decision show here." },
@@ -59,6 +61,7 @@ export function LeaveQueue() {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"requests" | "off">("requests");
   const phone = useIsPhone();
+  const [hunt, setHunt] = useState(0);
 
   const patch = (p: Partial<LeaveQuery>) => setQuery((q) => ({ ...q, ...p, pageSize: SHOW_MORE_STEP }));
   const search = useSearchCommit((v) => patch({ search: v }));
@@ -69,7 +72,7 @@ export function LeaveQueue() {
   };
 
   if (live.status === "error" || live.status === "restricted") return <FailurePanel status={live.status} title="Leave" what="Leave requests" retry={live.retry} />;
-  if (!page) return <ListSkeleton title="Leave" />;
+  if (!page) return phone ? <PaSkeleton label="Loading leave" /> : <ListSkeleton title="Leave" />;
   if (page.workspaceEmpty) {
     return (
       <>
@@ -87,7 +90,7 @@ export function LeaveQueue() {
   const filterDefs = [typeFilter, ...scopeFilters];
   const open = page.rows.find((r) => r.id === review) ?? null;
 
-  async function approve(r: LeaveRow) {
+  async function approve(r: LeaveRow): Promise<boolean> {
     const ok = await confirmAction({
       tone: "neutral",
       title: `Approve ${r.type.toLowerCase()} for ${r.staff.name}?`,
@@ -95,21 +98,23 @@ export function LeaveQueue() {
       points: [...(overBalance(r) ? [overBalance(r) as string] : []), "The staff member is told the request was approved.", "Your name and the time are written to the history."],
       confirmLabel: "Approve",
     });
-    if (!ok) return;
+    if (!ok) return false;
     setBusy(true);
     try {
       await approveLeave(r.id);
       setNotice({ kind: "ok", text: `${r.staff.name}'s leave was approved.`, sound: "approved" });
       setReview(null);
       live.retry();
+      return true;
     } catch {
       setNotice({ kind: "error", text: "We could not approve the request. Nothing was changed. Please try again." });
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function decline(r: LeaveRow, reason: string) {
+  async function decline(r: LeaveRow, reason: string): Promise<boolean> {
     const ok = await confirmAction({
       tone: "danger",
       title: `Decline ${r.staff.name}'s request?`,
@@ -118,7 +123,7 @@ export function LeaveQueue() {
       confirmLabel: "Decline request",
       cancelLabel: "Go back",
     });
-    if (!ok) return;
+    if (!ok) return false;
     setBusy(true);
     try {
       await declineLeave(r.id, { reason });
@@ -126,15 +131,48 @@ export function LeaveQueue() {
       setDeclining(null);
       setReview(null);
       live.retry();
+      return true;
     } catch {
       setNotice({ kind: "error", text: "We could not decline the request. Nothing was changed. Please try again." });
       setDeclining(null);
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   const refreshing = live.status === "loading";
+  if (phone) {
+    return (
+      <>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        <PhoneLeave
+          page={page}
+          tab={query.tab}
+          onTab={(k) => patch({ tab: k })}
+          search={{ value: search.text, onChange: search.onChange }}
+          busy={busy}
+          onApprove={approve}
+          onDecline={decline}
+          onMore={page.rows.length < page.total ? () => setQuery((q) => ({ ...q, pageSize: q.pageSize + SHOW_MORE_STEP })) : null}
+          balanceLine={(r) => (balanceApplies(r) ? <BalanceDetail r={r} /> : null)}
+          overBalance={overBalance}
+          loading={live.status === "loading"}
+          findDone={hunt >= 4}
+          onFind={() => {
+            const order: LeaveTab[] = ["pending", "approved", "declined", "cancelled"];
+            const t = order[hunt];
+            setHunt((h) => h + 1);
+            if (t) setQuery((q) => ({ ...q, tab: t, search: "", clientId: "", outletId: "", type: "", pageSize: 200 }));
+          }}
+          onShowApproved={() => {
+            search.clear();
+            setQuery((q) => ({ ...q, search: "", clientId: "", outletId: "", type: "", tab: "approved", pageSize: 200 }));
+          }}
+        />
+      </>
+    );
+  }
   const viewBtn = (k: "requests" | "off", label: string) => (
     <button type="button" aria-pressed={view === k} onClick={() => setView(k)} className={view === k ? "ap-btn ap-btn-p ap-btn-sm h-10 px-4 text-[14px] font-semibold text-white!" : "ad-bbtn"}>
       {label}

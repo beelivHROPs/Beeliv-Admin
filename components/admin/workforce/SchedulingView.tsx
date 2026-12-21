@@ -30,6 +30,8 @@ import { EmptyCard, FailurePanel, ListSkeleton } from "./states";
 import { ShiftSheet } from "./ShiftSheet";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { PhoneScheduling } from "./PhoneScheduling";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { RosterGrid } from "./RosterGrid";
 
 /** `?outlet=<id>&week=<YYYY-MM-DD>` preselects an outlet and week (link from a staff profile). Anything else is ignored. */
@@ -49,9 +51,10 @@ export function SchedulingView() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [sheet, setSheet] = useState<{ shift: ShiftRow | null; date: string; staffId?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const phone = useIsPhone();
 
   if (live.status === "error" || live.status === "restricted") return <FailurePanel status={live.status} title="Scheduling" what="Scheduling" retry={live.retry} />;
-  if (!page) return <ListSkeleton title="Scheduling" rows={3} />;
+  if (!page) return phone ? <PaSkeleton label="Loading schedule" /> : <ListSkeleton title="Scheduling" rows={3} />;
   if (page.workspaceEmpty || !page.roster) {
     return (
       <>
@@ -141,6 +144,8 @@ export function SchedulingView() {
   return (
     <div>
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+      {phone && sheet ? null : (
+      <div className="min-[768px]:hidden">
       <PhoneScheduling
         roster={roster}
         facets={page.facets}
@@ -156,6 +161,8 @@ export function SchedulingView() {
         onUnpublish={canUnpublish ? () => void onUnpublish() : undefined}
         onCopy={() => void onCopy()}
       />
+      </div>
+      )}
       <div className="max-[767px]:hidden">
       <PageHeading
         title="Scheduling"
@@ -245,6 +252,7 @@ export function SchedulingView() {
 
       {sheet ? (
         <ShiftSheet
+          asPage={!!phone}
           roster={roster}
           shift={sheet.shift}
           defaultDate={sheet.date}

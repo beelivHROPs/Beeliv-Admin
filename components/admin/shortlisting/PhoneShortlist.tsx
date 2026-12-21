@@ -109,7 +109,9 @@ export function PhoneShortlist({ initialVacancy = "" }: { initialVacancy?: strin
               <b className="text-[14px]">{selected.size} selected</b>
               <span className="flex items-center gap-1">
                 <button type="button" className="pa-link-btn" onClick={() => setSelected(selected.size === page.rows.length ? new Set() : new Set(page.rows.map((x) => x.id)))}>{selected.size === page.rows.length ? "Unselect all" : "Select all"}</button>
-                <button type="button" className="pa-link-btn" onClick={() => setSelected(new Set())}>Cancel</button>
+                <button type="button" aria-label="Cancel selection" title="Cancel selection" className="ml-1 flex size-10 items-center justify-center rounded-full border border-(--ap-line) bg-(--ap-surface) text-(--ap-ink)" onClick={() => setSelected(new Set())}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
               </span>
             </div>
           ) : null}
