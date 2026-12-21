@@ -29,11 +29,18 @@ import { applicantHref } from "@/lib/admin/links";
 import { ACTION_LABEL, useReviewActions, type ReviewAction } from "./actions";
 import { dateTime, daysText, LIST_HREF, ReviewChip, submittedOn } from "./meta";
 import { BackLink, DetailSkeleton, NoticeBanner, type Notice } from "./parts";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { TopbarMenu } from "@/components/admin/PhoneDetail";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import "@/components/admin/phone/pa.css";
+import { chip } from "./PhoneClientReviews";
 
 const BACK = <BackLink href={LIST_HREF} label="Client Review" />;
 
 export function ClientReviewDetailView({ id }: { id: string }) {
   const live = useClientReview(id);
+  const phone = useIsPhone() === true;
+  const [panel, setPanel] = useState<null | "menu" | "pack" | "interview" | "feedback" | "history">(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const actions = useReviewActions({
     onDone: (d, text) => {
@@ -97,6 +104,100 @@ export function ClientReviewDetailView({ id }: { id: string }) {
   if (cap.canRecordFeedback) secondary.push("record");
   if (cap.canWithdraw) secondary.push("withdraw");
   if (cap.canReturnToShortlist) secondary.push("return");
+
+  if (phone) {
+    const mainAction: ReviewAction | null = cap.canSubmit ? "submit" : cap.canRecordFeedback && d.decision === "awaiting" ? "record" : null;
+    const menu = secondary.filter((a) => a !== mainAction);
+    const pool = d.decision === "not-suitable" && d.status === "submitted";
+    const when = (() => {
+      if (!d.submittedAt) return "";
+      const at = new Date(d.submittedAt); const today = new Date(); today.setHours(0, 0, 0, 0);
+      const days = Math.round((today.getTime() - new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()) / 86400000);
+      return days <= 0 ? " today" : days === 1 ? " yesterday" : days < 7 ? ` ${days} days ago` : ` on ${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+    })();
+    const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-[#8a828c]"><path d="M9 6l6 6-6 6" /></svg>;
+    const tile = (path: React.ReactNode) => <span className="pa-tile-ic soft" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{path}</svg></span>;
+    const row = (key: "pack" | "interview" | "feedback" | "history", title: string, sub: string | null, icon: React.ReactNode) => (
+      <button type="button" aria-haspopup="dialog" onClick={() => setPanel(key)} className="pa-row w-full text-left">
+        {tile(icon)}
+        <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">{title}</span>{sub ? <span className="pa-sub block">{sub}</span> : null}</span>
+        {CH}
+      </button>
+    );
+    const lastComment = d.comments[d.comments.length - 1];
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        {menu.length > 0 || pool ? (
+          <TopbarMenu>
+            <button type="button" className="pa-dk-rb flex size-10 flex-none items-center justify-center rounded-full bg-white text-[#1f1a20] shadow-[0_1px_2px_rgba(28,18,40,.06),0_6px_14px_-6px_rgba(28,18,40,.18)]" aria-label="More actions" disabled={actions.busy} onClick={() => setPanel("menu")}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+            </button>
+          </TopbarMenu>
+        ) : null}
+        <div className="pa-card flex items-center gap-3 p-3.5">
+          <AdminAvatar name={d.candidateName} photoUrl={d.photoUrl} placementId={d.applicantId} size={52} />
+          <span className="min-w-0 flex-1">
+            <span className="pa-nm block text-[17px]! whitespace-normal!">{d.candidateName}</span>
+            <span className="pa-sub mt-0.5 line-clamp-2 whitespace-normal!">{d.vacancy} · {d.status === "ready" ? d.client : `sent to ${d.client}${when}`}</span>
+          </span>
+          {(() => { const [label, tone] = chip(d); return <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>; })()}
+        </div>
+        <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        <div className="pa-card overflow-hidden">
+          {row("pack", "What the client sees", "Profile, experience, approved documents", <><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>)}
+          {row("interview", "Interview and test summary", null, <><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17" /><path d="M9 13l2 2 4-4" /></>)}
+          {row("feedback", "Client feedback", lastComment ? lastComment.text : d.decision === "awaiting" && d.status === "submitted" ? "No answer yet" : "No comments", <path d="M4 5h16v11H8l-4 4z" />)}
+          {row("history", "History", null, <path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4" />)}
+          <Link href={applicantHref(d.applicantId)} className="pa-row">
+            {tile(<><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>)}
+            <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>
+            {CH}
+          </Link>
+        </div>
+        <div className="pa-card">
+          <div className="pa-kv"><span>Experience</span><b>{d.experienceYears === null ? "Not set" : `${d.experienceYears} years`}</b></div>
+          <div className="pa-kv"><span>Identity number</span><b>{d.identityMasked}</b></div>
+          <div className="pa-kv"><span>Sent to</span><b>{d.submittedTo ? d.submittedTo.name : "Not sent"}</b></div>
+          {d.daysWaiting !== null ? <div className="pa-kv"><span>Waiting</span><b>{daysText(d.daysWaiting)}{d.overdue ? " (overdue)" : ""}</b></div> : null}
+        </div>
+        {mainAction === "record" ? <p className="m-0 text-[13px] text-(--ap-muted)">Record the client&apos;s answer here if they replied by phone or email.</p> : null}
+        <p className="m-0 text-[13px] text-(--ap-muted)">The client&apos;s answer informs Beeliv. Final approval belongs to Operations.</p>
+        {mainAction ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" disabled={actions.busy} onClick={() => actions.start(target, mainAction)}>{mainAction === "record" ? "Record client\u2019s answer" : ACTION_LABEL[mainAction]}</button></div> : null}
+
+        <PaSheet title="More actions" open={panel === "menu"} onClose={() => setPanel(null)}>
+          {menu.map((a) => <PaSheetRow key={a} title={<span className={a === "withdraw" ? "text-[#b4233c]" : undefined}>{ACTION_LABEL[a]}</span>} onClick={() => { setPanel(null); actions.start(target, a); }} />)}
+          {pool ? <PaSheetRow title="Move to Talent Pool" onClick={() => { setPanel(null); void moveToPool(d.candidateName, d.applicantId); }} /> : null}
+        </PaSheet>
+        <PaSheet title="What the client sees" open={panel === "pack"} onClose={() => setPanel(null)}>
+          <p className="pa-cap">Profile summary</p>
+          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.profileSummary}</p>
+          <p className="pa-cap">Experience and skills</p>
+          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.experienceSummary}</p>
+          {d.pack.skills.length ? <div className="mt-2 flex flex-wrap gap-1.5">{d.pack.skills.map((k) => <span key={k} className="pa-chip mu">{k}</span>)}</div> : null}
+          <p className="pa-cap">Approved documents</p>
+          {d.pack.documents.length ? d.pack.documents.map((n) => <PaSheetRow key={n} title={n} />) : <p className="m-0 text-[14px] text-(--ap-muted)">None shared.</p>}
+          <p className="mt-3 text-[13px] text-(--ap-muted)">Identity and banking details are never shared with the client.</p>
+        </PaSheet>
+        <PaSheet title="Interview and test summary" open={panel === "interview"} onClose={() => setPanel(null)}>
+          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.interviewSummary}</p>
+        </PaSheet>
+        <PaSheet title="Client feedback" open={panel === "feedback"} onClose={() => setPanel(null)}>
+          <div className="flex items-center gap-2 text-[14px] text-(--ap-muted)">Current: <ReviewChip status={d.status} decision={d.decision} /></div>
+          {d.comments.length === 0 ? <p className="mt-3 text-[14px] text-(--ap-muted)">No comments from the client.</p> : d.comments.map((c) => (
+            <div key={c.id} className="mt-3">
+              <p className="m-0 text-[15px] leading-snug">{c.text}</p>
+              <span className="mt-1 block text-[12px] text-(--ap-muted)">{c.source === "recorded-by-hr" ? `Recorded by ${c.by}` : c.by}, {dateTime(c.at)}</span>
+            </div>
+          ))}
+          {d.submissionNote ? <><p className="pa-cap">Note sent with the profile</p><p className="m-0 text-[15px]">{d.submissionNote}</p></> : null}
+        </PaSheet>
+        <PaSheet title="History" open={panel === "history"} onClose={() => setPanel(null)}>
+          <ActivityList items={d.history.map((h) => ({ id: h.id, actor: h.actor, at: h.at, action: h.action, from: h.from, to: h.to, reason: h.note ?? undefined }))} />
+        </PaSheet>
+        {actions.dialog}
+      </div>
+    );
+  }
 
   return (
     <div>
