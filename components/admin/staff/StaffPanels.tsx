@@ -423,14 +423,14 @@ export function LeavePanel({ live, staffId }: { live: Live<StaffLeaveHistory>; s
           )}
           <ul className="m-0 flex list-none flex-col p-0">
             {rows.map((r) => (
-              <li key={r.id} tabIndex={0} role="button" aria-label={`Open ${r.type}, ${dayMonth(r.startDate)}`} onClick={() => setOpenLeave(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenLeave(r); } }} className="-mx-2 flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border-t border-(--ap-line-2) px-2 py-2.5 first:border-t-0 hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
+              <li key={r.id} tabIndex={0} role="button" aria-label={`Open ${r.type}, ${dayMonth(r.startDate)}`} onClick={() => setOpenLeave(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenLeave(r); } }} className="-mx-2 flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 max-[767px]:flex-nowrap max-[767px]:gap-x-3 rounded-xl border-t border-(--ap-line-2) px-2 py-2.5 first:border-t-0 hover:bg-(--ap-tint-soft) focus-visible:outline-2 focus-visible:outline-(--ap-violet)">
                 <span className="min-w-0 flex-1 text-[14px]">
-                  <b className="text-(--ap-ink)">{r.type}</b>
-                  <span className="ml-2 text-(--ap-muted) tabular-nums">
+                  <b className="text-(--ap-ink) max-[767px]:block max-[767px]:truncate max-[767px]:text-[15px]">{r.type}</b>
+                  <span className="ml-2 text-(--ap-muted) tabular-nums max-[767px]:mt-0.5 max-[767px]:ml-0 max-[767px]:block max-[767px]:truncate max-[767px]:text-[13px]">
                     {dayMonth(r.startDate)}{r.endDate !== r.startDate ? ` - ${dayMonth(r.endDate)}` : ""} · {r.days} {r.days === 1 ? "day" : "days"}
                   </span>
                 </span>
-                <LeaveStatusChip status={r.status} />
+                <span className="flex-none"><LeaveStatusChip status={r.status} /></span>
               </li>
             ))}
           </ul>
@@ -545,10 +545,13 @@ export function DocumentsPanel({ s }: { s: StaffDetail }) {
         <>
           <DataTable
             label="Staff documents"
+            status={1}
+            skip={[4]}
             heads={["Document", "Status", "Updated", "Reviewer", ""]}
             cols="@min-[560px]:grid-cols-[1.5fr_120px_1fr_1fr_90px]"
             rows={rows.map((d) => ({
               key: d.id,
+              href: d.state === "missing" ? undefined : documentViewerHref(d.id),
               cells: [
                 <b key="t">{d.type}</b>,
                 <DocStateChip key="s" state={d.state} />,
@@ -588,6 +591,7 @@ export function AgreementsPanel({ s }: { s: StaffDetail }) {
         <>
           <DataTable
             label="Agreements and consents"
+            status={2}
             heads={["Agreement", "Version", "State", "Accepted"]}
             cols="@min-[560px]:grid-cols-[1.6fr_1fr_110px_1fr]"
             rows={rows.map((a) => ({ key: a.id, onOpen: () => setOpenId(a.id), openLabel: `${a.name}, details`, cells: [<b key="n">{a.name}</b>, a.version, <StatusChip key="s" tone={a.state === "Accepted" ? "ok" : "warn"}>{a.state}</StatusChip>, a.at ? formatDateShort(a.at) : dash] }))}
@@ -612,7 +616,7 @@ export function WarningsPanel({ s, live = false }: { s: StaffDetail; live?: bool
       hideTitleOnPhone
       right={
         live ? undefined : (
-          <button type="button" disabled aria-describedby="warn-note" className="ap-btn ap-btn-s ap-btn-sm">
+          <button type="button" disabled aria-describedby="warn-note" className="ap-btn ap-btn-s ap-btn-sm max-[767px]:hidden">
             <Plus className="size-4" aria-hidden="true" /> Issue warning
           </button>
         )
@@ -665,7 +669,7 @@ export function HistoryPanel({ s }: { s: StaffDetail }) {
       <DCard
         title="Assignments"
         right={
-          <Link href={reassignHref(s.id)} className="ap-btn ap-btn-s ap-btn-sm">
+          <Link href={reassignHref(s.id)} className="ap-btn ap-btn-s ap-btn-sm max-[767px]:hidden">
             {awaiting ? "Assign" : "Reassign"}
           </Link>
         }
@@ -676,6 +680,7 @@ export function HistoryPanel({ s }: { s: StaffDetail }) {
           <>
             <DataTable
               label="Assignment history"
+              status={3}
               heads={["Client / outlet", "Role", "Dates", "Status", "Reason"]}
               cols="@min-[560px]:grid-cols-[1.3fr_1fr_1.1fr_90px_1.3fr]"
               rows={assign.rows.map((a) => ({

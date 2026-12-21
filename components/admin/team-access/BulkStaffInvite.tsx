@@ -163,8 +163,8 @@ export function BulkStaffInvite({ onClose }: { onClose: () => void }) {
               <p className="text-[14px] text-(--ap-ink-2)">
                 One person per line, up to {MAX_ROWS}: <b>{COLUMNS.join(", ")}</b>. Paste from a spreadsheet or upload a CSV. Start date is optional (today if empty). Each person gets their own record and invitation, the same as inviting one by one.
               </p>
-              <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} rows={12} aria-label="People to invite" className="ap-input mt-3 w-full font-mono text-[13px]" />
-              <label className="ap-btn ap-btn-s mt-3 inline-flex cursor-pointer">
+              <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} rows={12} aria-label="People to invite" className="ap-input mt-3 w-full font-mono text-[13px] max-[767px]:h-[200px] max-[767px]:rounded-[18px] max-[767px]:font-sans max-[767px]:text-[15px] max-[767px]:leading-snug" />
+              <label className="ap-btn ap-btn-s mt-3 inline-flex cursor-pointer max-[767px]:h-12 max-[767px]:w-full max-[767px]:justify-center">
                 Upload CSV
                 <input type="file" accept=".csv,text/csv,.txt" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
               </label>
@@ -192,7 +192,7 @@ export function BulkStaffInvite({ onClose }: { onClose: () => void }) {
             </>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-(--ap-line) px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-(--ap-line) px-5 py-3 max-[767px]:mx-0! max-[767px]:flex-col-reverse max-[767px]:flex-nowrap max-[767px]:items-stretch max-[767px]:gap-2.5 max-[767px]:px-4 max-[767px]:[&>button]:h-12 max-[767px]:[&>button]:w-full">
           {!rows ? (
             <>
               <button type="button" onClick={onClose} className="ap-btn ap-btn-s">Cancel</button>

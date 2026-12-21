@@ -25,6 +25,10 @@ import type { AssignInput, AssignmentRow, AssignmentsPage } from "@/lib/admin/st
 import { AssignSheet } from "./AssignSheet";
 import { ANY, AdminState, staffHref, useUrlParams, withAny } from "./parts";
 import { explainCaught } from "@/lib/shared/error-messages";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import "@/components/admin/phone/pa.css";
 
 const SORTS = [
   { value: "newest", label: "Newest first" },
@@ -33,6 +37,7 @@ const SORTS = [
 ];
 
 export function AssignmentsView() {
+  const phone = useIsPhone();
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const url = useUrlParams();
   const query = { search: url.get("q"), clientId: url.get("client") };
@@ -96,6 +101,18 @@ export function AssignmentsView() {
   const narrowing = !!(query.search || query.clientId);
   // Compared on the full assignment start timestamp; people awaiting assignment have none and sort last.
   const sorted = [...(page?.rows ?? [])].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : cmpIso(a.current?.start, b.current?.start, sort === "oldest" ? "asc" : "desc")));
+
+  if (phone) {
+    const sheet = page && sheetFor !== null ? <AssignSheet people={page.rows} facets={page.facets} initialStaffId={sheetFor} busy={busy} error={error} onCancel={close} onSubmit={submit} /> : null;
+    return (
+      <>
+        <PageHeading title="Assignments" />
+        <PhoneAssignments page={page} status={live.status} onRetry={live.retry} text={searchText} onSearch={onSearch} rows={sorted} limit={batch.limit} onMore={batch.more}
+          clientId={query.clientId} onClient={(v) => url.set({ client: v || undefined })} sort={sort} onSort={(v) => url.set({ sort: v === "newest" ? undefined : v })} done={done} />
+        {sheet}
+      </>
+    );
+  }
 
   return (
     <AdminState status={page ? "ready" : live.status} title="Assignments" what="assignments" retry={live.retry}>
@@ -340,6 +357,140 @@ export function AssignmentDetailsSheet({ r, onClose, onReassign, page = false }:
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ---------- Stage 3 phone (sheets PA_Assignments / PA_AssignmentDetail). Desktop above is untouched. ---------- */
+
+const sinceMonth = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+
+function PhoneAssignments({ page, status, onRetry, text, onSearch, rows, limit, onMore, clientId, onClient, sort, onSort, done }: {
+  page: AssignmentsPage | null; status: string; onRetry: () => void; text: string; onSearch: (v: string) => void; rows: AssignmentRow[]; limit: number; onMore: () => void;
+  clientId: string; onClient: (v: string) => void; sort: string; onSort: (v: string) => void; done: string | null;
+}) {
+  const [pill, setPill] = useState<"all" | "current" | "awaiting">("all");
+  const [filters, setFilters] = useState(false);
+  const nCur = rows.filter((r) => r.current).length;
+  const shown = rows.filter((r) => (pill === "current" ? r.current : pill === "awaiting" ? !r.current : true));
+  const narrowed = (clientId ? 1 : 0) + (sort !== "newest" ? 1 : 0);
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <div className="flex gap-2">
+        <label className="pa-search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+          <input type="search" aria-label="Search assignments" placeholder="Search name, client or outlet" value={text} onChange={(e) => onSearch(e.target.value)} />
+        </label>
+        <button type="button" className="pa-gbtn flex-none" onClick={() => setFilters(true)} style={narrowed ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : undefined}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          {narrowed ? `Filters · ${narrowed}` : "Filters"}
+        </button>
+      </div>
+      {page && !page.workspaceEmpty ? (
+        <div role="group" aria-label="Show" className="pa-pills">
+          {([["all", `All ${rows.length}`], ["current", `Current ${nCur}`], ["awaiting", `Awaiting ${rows.length - nCur}`]] as const).map(([k, l]) => (
+            <button key={k} type="button" className="pa-pill" aria-pressed={pill === k} onClick={() => setPill(k)}>{l}</button>
+          ))}
+        </div>
+      ) : null}
+      {done ? <p role="status" className="pa-card pa-empty">{done}</p> : null}
+      {status === "error" && !page ? (
+        <div className="pa-card"><p className="pa-empty">Assignments could not load. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={onRetry}>Try again</button></div></div>
+      ) : !page ? (
+        <div className="pa-card" role="status" aria-label="Loading">{[0, 1, 2].map((i) => <div key={i} className="pa-row"><span className="ap-shimmer size-10 rounded-full" /><span className="flex-1"><span className="ap-shimmer block h-3.5 w-2/5 rounded" /><span className="ap-shimmer mt-2 block h-3 w-3/5 rounded" /></span></div>)}</div>
+      ) : page.workspaceEmpty ? (
+        <div className="pa-card"><p className="pa-empty">No assignments yet. Approved staff show here, waiting for a client and outlet.</p></div>
+      ) : shown.length === 0 ? (
+        <div className="pa-card"><p className="pa-empty">Nobody matches. Try another name, client or filter.</p></div>
+      ) : (
+        <>
+          <div className="pa-card overflow-hidden">
+            {shown.slice(0, limit).map((r) => {
+              const c = r.current;
+              return (
+                <Link key={r.staffId} href={`/admin/staff/assignments/${r.staffId}`} className="pa-row">
+                  <AdminAvatar name={r.name} personId={r.staffId} staffReference={r.reference} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="pa-nm block truncate">{r.name}</span>
+                    <span className="pa-sub block truncate">{c ? [c.role, c.client, c.start ? `since ${sinceMonth(c.start)}` : ""].filter(Boolean).join(" · ") : "Not placed with a client yet"}</span>
+                  </span>
+                  <span className={`pa-chip ${c ? "ok" : "wn"} flex-none`}><span className="pa-dot" aria-hidden="true" />{c ? "Current" : "Awaiting"}</span>
+                </Link>
+              );
+            })}
+          </div>
+          {shown.length > limit ? <div className="pa-more"><button type="button" className="pa-gbtn" onClick={onMore}>Show more</button></div> : null}
+        </>
+      )}
+      <PaSheet title="Filters" open={filters} onClose={() => setFilters(false)} foot={<button type="button" className="pa-pbtn" onClick={() => setFilters(false)}>Done</button>}>
+        {page && page.facets.clients.length > 1 ? (<><p className="pa-cap mt-1">Client</p><PaSheetRow title="All clients" selected={!clientId} onClick={() => onClient("")} />{page.facets.clients.map((c) => <PaSheetRow key={c.id} title={c.name} selected={clientId === c.id} onClick={() => onClient(c.id)} />)}</>) : null}
+        <p className="pa-cap mt-4">Sort</p>
+        {SORTS.map((o) => <PaSheetRow key={o.value} title={o.label} selected={sort === o.value} onClick={() => onSort(o.value)} />)}
+      </PaSheet>
+    </div>
+  );
+}
+
+/** Phone Assignment page: approved person header (PaHead), current assignment facts, history as its own page, ONE action at the end. */
+export function PhoneAssignment({ r, role, onReassign }: { r: AssignmentRow; role: string; onReassign: () => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const c = r.current;
+  const past = r.history.filter((h) => !c || h.id !== c.id);
+  const chev = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
+  if (params.get("view") === "history") {
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <div><h1 className="pa-h1 text-[24px]!">Assignment history</h1><p className="pa-sub mt-1">{r.name}</p></div>
+        {past.length === 0 ? <div className="pa-card"><p className="pa-empty">No earlier assignments.</p></div> : (
+          <div className="pa-card overflow-hidden">
+            {past.map((h) => (
+              <div key={h.id} className="pa-row">
+                <span className="min-w-0 flex-1">
+                  <span className="pa-nm block truncate">{h.client}, {h.outlet}</span>
+                  <span className="pa-sub block truncate">{[h.role, `${formatDateShort(h.start)} - ${h.end ? formatDateShort(h.end) : "present"}`, h.reason].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="pa-chip mu flex-none"><span className="pa-dot" aria-hidden="true" />Ended</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+  const facts: [string, string][] = c
+    ? [["Client", c.client || "Not set"], ["Outlet", c.outlet || "Not set"], ["Role", c.role || "Not set"], ["Department", c.department?.trim() || "Not set yet"], ["Started", c.start ? formatDate(c.start) : "Not set"], ...(c.reason ? [["Reason", c.reason] as [string, string]] : [])]
+    : [];
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <div className="pa-card flex items-center gap-3 p-3.5">
+        <span className="flex-none"><AdminAvatar name={r.name} personId={r.staffId} staffReference={r.reference} size={48} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="pa-nm block truncate text-[17px]! leading-tight">{r.name}</span>
+          <span className="pa-sub mt-0.5 block truncate">{role || r.reference}</span>
+        </span>
+        <span className={`pa-chip ${c ? "ok" : "wn"} flex-none`}><span className="pa-dot" aria-hidden="true" />{c ? "Current" : "Awaiting"}</span>
+      </div>
+      {c ? (
+        <>
+          <p className="pa-cap" style={{ marginBottom: -6 }}>Current assignment</p>
+          <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
+        </>
+      ) : <div className="pa-card"><p className="pa-empty">Not placed with a client yet. Assign them to a client and outlet.</p></div>}
+      <div className="pa-card overflow-hidden">
+        <button type="button" className="pa-row w-full text-left" onClick={() => router.push(`${pathname}?view=history`, { scroll: true })}>
+          <span className="pa-tile-ic" aria-hidden="true"><Clock3 className="size-[18px]" /></span>
+          <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Assignment history</span><span className="pa-sub block">{past.length ? `${past.length} earlier ${past.length === 1 ? "placement" : "placements"}` : "No earlier placements"}</span></span>
+          {chev}
+        </button>
+        <Link href={staffHref(r.staffId)} className="pa-row">
+          <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" /></svg></span>
+          <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Staff profile</span><span className="pa-sub block">{r.reference}</span></span>
+          {chev}
+        </Link>
+      </div>
+      <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" onClick={onReassign}>{c ? "Change assignment" : "Assign"}</button></div>
     </div>
   );
 }

@@ -10,6 +10,8 @@
  * Docs: docs/design-references/admin-staff-detail-2026-10-27.md.
  */
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import "@/components/admin/phone/pa.css";
 import { useLiveAgreements, useLiveStaffActivity, useLiveTraining } from "@/lib/admin/staff/live-training";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
@@ -32,7 +34,7 @@ import { lagosDay } from "@/lib/admin/workforce/lagos";
 import { addDays, startOfWeek } from "@/lib/client/format";
 import { formatDate, formatDateShort } from "@/lib/applicant/time";
 import { AdminState, reassignHref, STAFF_DIRECTORY_HREF, useUrlParams } from "./parts";
-import { GlanceCard, Pill, StateChip, StatePhonePill, isAwaiting, metricsOf, stateOf } from "./detail-kit";
+import { GlanceCard, Pill, STATE_LABEL, StateChip, StatePhonePill, isAwaiting, metricsOf, stateOf } from "./detail-kit";
 import { LiveStaffPersonal } from "./LiveStaffPersonal";
 import { AgreementsPanel, assignedHrText, AttendancePanel, DocumentsPanel, HistoryPanel, LeavePanel, nextShiftOf, OverviewPanel, SchedulePanel, TrainingPanel, WarningsPanel, type TabKey } from "./StaffPanels";
 
@@ -50,6 +52,18 @@ const TABS: { key: TabKey; label: string }[] = [
 ];
 /** Links made before the tabs were regrouped still land somewhere sensible. */
 const LEGACY: Record<string, TabKey> = { assignment: "history", recruitment: "history", activity: "history" };
+const SECTION_ICON: Record<TabKey, ReactNode> = {
+  overview: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />,
+  attendance: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" />,
+  schedule: <path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />,
+  leave: <path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5 18 18M6 18l1.5-1.5M16.5 7.5 18 6M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />,
+  payroll: <path d="M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+  training: <path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3" />,
+  documents: <path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />,
+  agreements: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 14l2 2 4-4" />,
+  warnings: <path d="M12 3 2 20h20zM12 10v4M12 17h.01" />,
+  history: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />,
+};
 const asTab = (v: string): TabKey => (TABS.some((t) => t.key === v) ? (v as TabKey) : (LEGACY[v] ?? "overview"));
 
 export function StaffDetailView({ id }: { id: string }) {
@@ -107,8 +121,13 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   const primaryLabel = awaiting ? "Assign" : "Reassign";
 
   /** Opens a section from a card, a chip or a menu, and brings it into view. */
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const rawTab = params.get("tab");
   const open = (k: TabKey) => {
-    if (phone) setOpenKey(k);
+    // Phone (Stage 3): each section is its own page, pushed so the top-bar back returns to the record.
+    if (phone) { router.push(`${pathname}?tab=${k}`, { scroll: true }); return; }
     else setTab(k);
     window.setTimeout(() => sectionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   };
@@ -297,6 +316,69 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
       }
     />
   );
+
+  // Stage 3 phone (sheet PA_StaffRec): photo, name, role · place, status; Call / Email; three numbers; one row per
+  // section, each its own page (?tab=<section>); ONE primary action at the end. Desktop below is untouched.
+  if (phone) {
+    const label = (k: TabKey) => (k === "overview" ? "Contact and employment" : TABS.find((t) => t.key === k)?.label ?? "");
+    const tone = state === "awaiting" ? "mu" : s.status === "active" ? "ok" : s.status === "on-leave" ? "wn" : "ro";
+    const statusChip = <span className={`pa-chip ${tone}`}><span className="pa-dot" aria-hidden="true" />{STATE_LABEL[state]}</span>;
+    if (rawTab && TABS.some((t) => t.key === rawTab)) {
+      const k = rawTab as TabKey;
+      return (
+        <div className="pa pa-body" style={{ gap: 12 }}>
+          <div>
+            <h1 className="pa-h1 text-[24px]!">{label(k)}</h1>
+            <p className="pa-sub mt-1">{s.name}</p>
+          </div>
+          <div className="min-w-0">{panels[k]}</div>
+        </div>
+      );
+    }
+    const attPct = la ? la.pct : m.att.pct;
+    const nums: { k: TabKey; value: ReactNode; label: string }[] = [
+      { k: "attendance", value: attPct !== null && attPct !== undefined ? `${attPct}%` : "—", label: "Attendance" },
+      { k: "leave", value: lv ? `${lv.value}${lv.unit ? ` ${lv.unit}` : ""}` : "—", label: lv?.caption === "leave balance" ? "Leave left" : lv ? "Leave" : "Leave" },
+      { k: "warnings", value: s.warnings.length, label: s.warnings.length === 1 ? "Warning" : "Warnings" },
+    ];
+    const rowSub: Record<TabKey, string> = { ...summary, overview: `Staff ID ${s.reference}` };
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <AdminAvatar name={s.name} personId={s.id} staffReference={s.reference} size={84} viewable />
+          <h1 className="pa-h1 mt-2 text-[24px]!">{s.name}</h1>
+          <span className="text-[14px] text-(--ap-muted)">{[s.role, awaiting ? "Not placed yet" : s.client].filter(Boolean).join(" · ")}</span>
+          <span className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+            {statusChip}
+            {s.warnings.length ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />{s.warnings.length} {s.warnings.length === 1 ? "warning" : "warnings"}</span> : null}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <a href={callHref} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-(--admin-primary)"><Phone className="size-5" aria-hidden="true" />Call</a>
+          <a href={`mailto:${s.email}`} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-(--admin-primary)"><Mail className="size-5" aria-hidden="true" />Email</a>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {nums.map((n) => (
+            <button key={n.k} type="button" onClick={() => open(n.k)} className="pa-card p-3 text-center">
+              <b className="block text-[22px] leading-tight text-(--ap-ink) tabular-nums">{n.value}</b>
+              <span className="pa-sub block whitespace-normal!">{n.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="pa-card overflow-hidden">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" onClick={() => open(t.key)} className="pa-row w-full text-left">
+              <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{SECTION_ICON[t.key]}</svg></span>
+              <span className="min-w-0 flex-1"><span className="pa-nm block truncate text-[15px]!">{label(t.key)}</span><span className="pa-sub block truncate">{rowSub[t.key]}</span></span>
+              {t.key === "warnings" && s.warnings.length > 0 ? <span className="pa-chip ro flex-none"><span className="pa-dot" aria-hidden="true" />{s.warnings.length}</span> : null}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          ))}
+        </div>
+        <div className="pa-foot pa-foot-bare"><Link href={reassignHref(s.id)} className="pa-pbtn flex items-center justify-center">{primaryLabel}</Link></div>
+      </div>
+    );
+  }
 
   return (
     <div>
