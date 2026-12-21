@@ -849,12 +849,19 @@ function pageTitle(pathname: string) {
     if (job[1] === "settings") return "Job settings";
     return job[2] ? "Edit job" : "";
   }
+  const offer = pathname.match(/^\/admin\/recruitment\/offers\/([^/]+)(?:\/(edit|letter))?\/?$/);
+  if (offer) return offer[1] === "new" ? "New offer" : offer[2] === "edit" ? "Edit offer" : offer[2] === "letter" ? "Offer letter" : "Offer";
   if (pathname === "/admin/more") return "More";
   if (pathname === "/admin/add") return "Add";
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   if (/^\/admin\/ops\/approvals\/[^/]+\/?$/.test(pathname)) return "Approval";
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
   if (/^\/admin\/recruitment\/interviews\/[^/]+\/?$/.test(pathname)) return "Interview";
+  if (pathname === "/admin/recruitment/tests") return "Tests and forms";
+  if (pathname === "/admin/recruitment/tests/new") return "New test or form";
+  if (/^\/admin\/recruitment\/tests\/[^/]+\/?$/.test(pathname)) return "Edit test or form";
+  if (/^\/admin\/recruitment\/tests\/[^/]+\/results\/?$/.test(pathname)) return "Results";
+  if (/^\/admin\/recruitment\/tests\/[^/]+\/results\/[^/]+\/?$/.test(pathname)) return "Submission";
   if (/^\/admin\/ops\/hr-coverage\/[^/]+\/?$/.test(pathname)) return "Client HR";
   const tpl = pathname.match(/^\/admin\/lists\/job-templates(?:\/([^/]+))?\/?$/);
   if (tpl) return !tpl[1] ? "Job templates" : tpl[1] === "new" ? "New template" : "Job template";

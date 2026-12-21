@@ -36,7 +36,22 @@ const CSS = `
 .ol-sheet .ol-line { border-top:1px solid var(--ol-ink); padding-top:8px; font-size:13px; color:var(--ol-muted); }
 .ol-sheet .ol-line b { color:var(--ol-ink); display:block; font-size:14px; }
 .ol-sheet footer { margin-top:44px; padding-top:14px; border-top:1px solid var(--ol-line); display:flex; justify-content:space-between; font-size:11.5px; color:var(--ol-muted); }
-@media (max-width:640px) { .ol-sheet { padding:40px 22px; } .ol-sheet .ol-terms > div { grid-template-columns:1fr; gap:2px; } .ol-sheet .ol-sign { grid-template-columns:1fr; gap:24px; } }
+/* Phone: same card language as the phone screens (pa-card / pa-kv): 20px card, soft shadow, no print bar on screen. */
+@media screen and (max-width:767px) {
+  .ol-sheet { font-family:var(--font-phone-sans), Karla, system-ui, sans-serif; padding:20px 18px 18px; border-radius:20px; box-shadow:0 1px 2px rgba(28,18,40,.05),0 8px 24px -14px rgba(28,18,40,.18); font-size:15px; line-height:1.55; }
+  .ol-sheet .ol-bar { display:none; }
+  .ol-sheet header { padding-bottom:16px; }
+  .ol-sheet header img { width:64px; }
+  .ol-sheet .ol-co { font-size:12.5px; }
+  .ol-sheet .ol-meta { margin:16px 0 8px; font-size:12.5px; gap:12px; }
+  .ol-sheet h2 { font-family:var(--font-phone-serif), Lora, Georgia, serif; font-size:24px; margin:14px 0; }
+  .ol-sheet .ol-terms { margin:18px 0; border-radius:16px; }
+  .ol-sheet .ol-terms > div { grid-template-columns:1fr; gap:2px; padding:12px 14px; }
+  .ol-sheet .ol-terms dt { font-size:13px; }
+  .ol-sheet .ol-respond { margin:18px 0; padding:14px; border-left:0; border-radius:16px; }
+  .ol-sheet .ol-sign { grid-template-columns:1fr; gap:22px; margin-top:22px; }
+  .ol-sheet footer { margin-top:28px; flex-direction:column; gap:2px; }
+}
 @media print {
   @page { size:A4; margin:12mm; }
   body * { visibility:hidden !important; }

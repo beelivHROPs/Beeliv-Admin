@@ -9,6 +9,8 @@
  * ErrorPanel, StatusChip (via parts), useUrlParams, formatDateTime.
  */
 import { useIncreaseSound } from "@/lib/admin/use-increase-sound";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneResults } from "./PhoneTests";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { FileText, Search, X } from "@/components/applicant/icons";
@@ -31,6 +33,12 @@ const SORTS: { value: ResultSort; label: string }[] = [
 ];
 
 export function ResultsView({ formId }: { formId: string }) {
+  const phone = useIsPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneResults formId={formId} summary={<SummaryPanel formId={formId} />} /> : <DesktopResults formId={formId} />;
+}
+
+function DesktopResults({ formId }: { formId: string }) {
   const url = useUrlParams();
   const sort: ResultSort = url.get("sort") === "oldest" ? "oldest" : "newest";
   const batch = useBatch([url.get("q"), sort].join("|"));
