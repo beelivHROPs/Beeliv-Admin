@@ -13,12 +13,15 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { OfferLetterSheet } from "@/components/offer-letter/OfferLetterSheet";
 import { getAdminLetter, type AdminLetter } from "@/lib/admin/offers/letter";
 import { RestrictedError } from "@/lib/admin/adapter";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import "@/components/admin/phone/pa.css";
 import { offerHref } from "./meta";
 import { Restricted } from "./parts";
 
 type State = { status: "loading" } | { status: "ready"; data: AdminLetter } | { status: "empty" } | { status: "error" } | { status: "restricted" };
 
 export function OfferLetterView({ id }: { id: string }) {
+  const phone = useIsPhone() === true;
   const [state, setState] = useState<State>({ status: "loading" });
   const load = useCallback(() => {
     getAdminLetter(id).then(
@@ -54,15 +57,17 @@ export function OfferLetterView({ id }: { id: string }) {
   return (
     <div>
       <div className="print:hidden">
-        {back}
-        <PageHeading
-          title="Offer letter"
-          right={
-            <button type="button" onClick={() => window.print()} className="ap-btn ap-btn-p h-11 text-white!">
-              <Download className="size-4" aria-hidden="true" /> Download PDF
-            </button>
-          }
-        />
+        {phone ? null : back}
+        {phone ? null : (
+          <PageHeading
+            title="Offer letter"
+            right={
+              <button type="button" onClick={() => window.print()} className="ap-btn ap-btn-p h-11 text-white!">
+                <Download className="size-4" aria-hidden="true" /> Download PDF
+              </button>
+            }
+          />
+        )}
         {data.editable ? (
           <div role="status" className="ap-card mb-4 rounded-2xl p-3.5 text-[15px] text-(--ap-ink-2)">
             {data.hasSignature ? (
@@ -75,9 +80,14 @@ export function OfferLetterView({ id }: { id: string }) {
             )}
           </div>
         ) : null}
-        <p className="mb-4 text-[13px] text-(--ap-muted)">In the print window, choose &quot;Save as PDF&quot; to download it.</p>
+        {phone ? null : <p className="mb-4 text-[13px] text-(--ap-muted)">In the print window, choose &quot;Save as PDF&quot; to download it.</p>}
       </div>
       <OfferLetterSheet letter={data.letter} />
+      {phone ? (
+        <div className="pa mt-4 print:hidden">
+          <button type="button" className="pa-pbtn" onClick={() => window.print()}>Download PDF</button>
+        </div>
+      ) : null}
     </div>
   );
 }

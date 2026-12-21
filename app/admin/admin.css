@@ -2210,3 +2210,8 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
 /* Dark: the invite "What happens next" panel kept the pale light-mode wash (lead 2026-12-20). */
 html[data-admin-theme="dark"] .ad-inv-next { background: color-mix(in srgb, var(--admin-fill, var(--admin-primary)) 18%, var(--ap-surface, #1c1217)); }
 html[data-admin-theme="dark"] .ad-inv-next li { color: var(--ap-ink-2); }
+
+/* Phone: the top bar already has a back arrow, so hide the in-page "‹ Back" links (one back arrow per page). */
+@media (max-width: 767px) {
+  #applicant-view a:has(> svg:first-child path[d="M15 5l-7 7 7 7"]) { display: none !important; }
+}
