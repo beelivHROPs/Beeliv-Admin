@@ -847,6 +847,11 @@ function pageTitle(pathname: string, search = "") {
     return k === "training" ? "New training" : k === "agreement" ? "New agreement" : "New SOP";
   }
   if (/^\/admin\/sops-training\/[^/]+\/edit\/?$/.test(pathname)) return "Edit";
+  if (/^\/admin\/sops-training\/[^/]+\/?$/.test(pathname)) {
+    const v = new URLSearchParams(search).get("view");
+    const SOP_VIEWS: Record<string, string> = { content: "Content", files: "PDF and video", tracking: "Tracking", versions: "Versions", activity: "Activity", preview: "How staff see this" };
+    if (v && SOP_VIEWS[v]) return SOP_VIEWS[v];
+  }
   if (pathname === "/admin/announcements/new") return "New announcement";
   if (/^\/admin\/announcements\/[^/]+\/edit\/?$/.test(pathname)) return "Edit announcement";
   // Job pages follow the design sheet: PA_Job has no top-bar title (the job title is the page heading).
