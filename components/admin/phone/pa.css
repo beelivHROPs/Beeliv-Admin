@@ -14,6 +14,9 @@
 .pa a { color: var(--admin-primary); text-decoration: none; }
 .pa-body { display: flex; flex-direction: column; gap: 16px; }
 .pa-body > * { flex-shrink: 0; }
+/* A phone-only block must never show on desktop: .pa-body's display:flex outranked Tailwind's
+   min-[768px]:hidden, so Calendar and Reports leaked their phone blocks onto desktop (2026-12-21). */
+@media (min-width: 768px) { .pa-body.min-\[768px\]\:hidden { display: none; } }
 .pa-h1 { font-family: var(--font-phone-serif), Lora, Georgia, serif; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -.01em; margin: 0; }
 .pa-h2 { font-size: 16px; font-weight: 700; margin: 0; }
 .pa-card { background: #fff; border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(28,18,40,.05), 0 12px 26px -14px rgba(28,18,40,.20); }
