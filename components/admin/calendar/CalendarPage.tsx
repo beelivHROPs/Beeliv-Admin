@@ -138,9 +138,9 @@ export function CalendarPage() {
 
   return (
     <div>
-      <PageHeading title="Calendar" right={<><div className="min-[768px]:hidden">{planBtn}</div><div className="max-[767px]:hidden">{scheduleBtn}</div></>} />
+      <PageHeading title="Calendar" right={<div className="max-[767px]:hidden">{scheduleBtn}</div>} />
       {planSheet}
-      <PhoneCalendar today={today} events={data.events} types={data.types} scheduleHref={SCHEDULE_HREF} />
+      <PhoneCalendar today={today} events={data.events} types={data.types} scheduleHref={SCHEDULE_HREF} onAddPlan={addPlan} />
       <div className={`max-[767px]:hidden ${view === "month" ? "grid gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_340px] min-[1200px]:items-start" : view === "week" || view === "day" ? "grid gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_320px] min-[1200px]:items-start" : ""}`}>
       <section aria-label="Calendar" className="ap-card min-w-0 rounded-[20px] p-4.5 min-[768px]:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5">

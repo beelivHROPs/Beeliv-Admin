@@ -6,9 +6,8 @@
  * marked "later" (not built in this phase). Report list is adapter data.
  */
 import Link from "next/link";
-import { Disc } from "@/components/admin/overview/Disc";
 import { Restricted } from "@/components/admin/offers/parts";
-import { ArrowRight, Briefcase, CalendarCheck, ChevronRight, Clock3, FileText, ShieldCheck, Users } from "@/components/applicant/icons";
+import { Briefcase, CalendarCheck, ChevronRight, Clock3, FileText, ShieldCheck, Users } from "@/components/applicant/icons";
 import type { LucideIcon } from "@/components/applicant/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { BoardHeading } from "@/components/admin/BoardHeading";
@@ -17,6 +16,10 @@ import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useReportList } from "@/lib/admin/reports/hooks";
 import type { ReportEntry } from "@/lib/admin/reports/types";
 import { reportHref } from "./meta";
+import { StatusChip } from "@/components/client/StatusChip";
+import { PA_ICON, PaRow, PaTile } from "@/components/admin/phone/PaList";
+
+const PHONE_ICON: Record<string, string> = { vacancy: PA_ICON.doc, pipeline: PA_ICON.people, interview: PA_ICON.calendar, placement: PA_ICON.shield, history: PA_ICON.clock, workforce: PA_ICON.clock, compliance: PA_ICON.shield };
 
 const ICON: Record<string, LucideIcon> = { vacancy: Briefcase, pipeline: Users, interview: CalendarCheck, placement: ShieldCheck, history: FileText, workforce: Clock3, compliance: ShieldCheck };
 
@@ -77,32 +80,26 @@ export function ReportsHub() {
           <Tile key={r.id} r={r} />
         ))}
       </div>
-      {/* Phones: unchanged. */}
-      <div className="min-[768px]:hidden">
-      <Link href="/admin/reports/glance" className="ap-card ap-card-hover mb-6 flex items-center gap-4 rounded-2xl p-4.5">
-        <Disc icon={BarChart3} tone="brand" />
-        <div className="min-w-0 flex-1">
-          <b className="block text-[17px] leading-tight">Business at a glance</b>
-          <p className="mt-1 text-[14px] leading-snug text-(--ap-muted)">The main numbers in one view: placements, open jobs, client requests and your clients.</p>
+      {/* Stage 3 phone (PA_Reports): ONE card of report rows (tile, title, grey line, arrow); reports not built yet sit under "Coming later" with a quiet badge. */}
+      <div className="pa pa-body min-[768px]:hidden" style={{ gap: 12 }}>
+        <div className="pa-card overflow-hidden">
+          <PaRow href="/admin/reports/glance" lead={<PaTile d={PA_ICON.chart} />} title="Business at a glance" sub="Key numbers in one view" />
+          {rec.map((r) => (r.availability === "available" && r.report ? <PaRow key={r.id} href={reportHref(r.report)} lead={<PaTile d={PHONE_ICON[r.id] ?? PA_ICON.chart} />} title={r.title} sub={r.description} /> : null))}
         </div>
-        <ArrowRight className="size-4 text-(--ap-violet)" aria-hidden="true" />
-      </Link>
-      <h2 className="ap-serif mb-3 text-[18px] leading-tight">Recruitment reports</h2>
-      <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1280px]:grid-cols-3">
-        {rec.map((r) => (
-          <Card key={r.id} r={r} />
-        ))}
-      </div>
-      {later.length ? (
-        <>
-          <h2 className="ap-serif mt-8 mb-3 text-[18px] leading-tight">Coming later</h2>
-          <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1280px]:grid-cols-3">
-            {later.map((r) => (
-              <Card key={r.id} r={r} />
-            ))}
-          </div>
-        </>
-      ) : null}
+        {later.length ? (
+          <>
+            <div className="pa-cap" style={{ marginBottom: -6 }}>Coming later</div>
+            <div className="pa-card overflow-hidden">
+              {later.map((r) => (
+                <div key={r.id} className="pa-row">
+                  <PaTile d={PHONE_ICON[r.id] ?? PA_ICON.chart} />
+                  <span className="min-w-0 flex-1"><span className="pa-nm block truncate">{r.title}</span><span className="pa-sub block truncate">{r.description}</span></span>
+                  <StatusChip tone="mute">Later</StatusChip>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -127,34 +124,5 @@ function Tile({ r }: { r: ReportEntry }) {
     <Link href={reportHref(r.report!)} className="ad-rtile">{body}</Link>
   ) : (
     <div className="ad-rtile" data-later="" aria-disabled="true">{body}</div>
-  );
-}
-
-function Card({ r }: { r: ReportEntry }) {
-  const body = (
-    <>
-      <Disc icon={ICON[r.id] ?? BarChart3} tone={r.availability === "later" ? "info" : "brand"} />
-      <div className="min-w-0 flex-1">
-        <b className="block text-[17px] leading-tight">{r.title}</b>
-        <p className="mt-1 text-[14px] leading-snug text-(--ap-muted)">{r.description}</p>
-        {r.availability === "later" ? (
-          <span className="mt-2 inline-flex h-6 items-center rounded-full bg-(--ap-line-2) px-2.5 text-[12px] font-bold text-(--ap-muted)">Later</span>
-        ) : (
-          <span className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-(--ap-violet)">
-            Open report <ArrowRight className="size-3.5" aria-hidden="true" />
-          </span>
-        )}
-      </div>
-    </>
-  );
-  const cls = "ap-card flex items-start gap-4 rounded-2xl p-4.5";
-  return r.availability === "available" && r.report ? (
-    <Link href={reportHref(r.report)} className={`${cls} ap-card-hover`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={`${cls} opacity-80`} aria-disabled="true">
-      {body}
-    </div>
   );
 }
