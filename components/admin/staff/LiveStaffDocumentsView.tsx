@@ -380,7 +380,9 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
             <button type="button" className="ap-btn ap-btn-s flex-1" onClick={() => void reopen()}>Reopen review</button>
           </div>
         ) : row.canDecide ? (
-          <div className="flex gap-2.5 border-t border-(--ap-line) px-4 py-3">
+          // Phone: the shared dialog-footer rule pulls footers 20px past each side; this drawer's edge is 16px, so the
+          // button ran off screen. Stack instead: Save decision full width, Cancel under it (lead 2026-12-21).
+          <div className="flex gap-2.5 border-t border-(--ap-line) px-4 py-3 max-[767px]:mx-0! max-[767px]:flex-col-reverse max-[767px]:[&>button]:w-full max-[767px]:[&>button]:flex-none">
             <button type="button" className="ap-btn ap-btn-s flex-1" disabled={busy} onClick={onClose}>Cancel</button>
             <button type="button" className="ap-btn ap-btn-p flex-1" disabled={busy || !ready} onClick={() => void save()}>{busy ? "Saving…" : "Save decision"}</button>
           </div>
