@@ -35,7 +35,7 @@ import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
 import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 
 const PHONE_TONE: Record<ContentStatus, ChipTone> = { published: "ok", draft: "warn", archived: "mute" };
-import { PA_ICON, PaAddLink, PaEmpty, PaMore, PaPills, PaRow, PaSearch, PaTile } from "@/components/admin/phone/PaList";
+import { PA_ICON, PaAddLink, PaEmpty, PaMore, PaPills, PaRow, PaSearch, PaSeg, PaTile } from "@/components/admin/phone/PaList";
 
 /** Topic tile glyphs (same bold tiles as the Staff SOPs screen). Categories without a match keep the clipboard mark. */
 function topicGlyph(name: string): GlyphName {
@@ -147,13 +147,13 @@ export function ContentList() {
   ) : undefined;
 
   if (phone) {
-    // Stage 3 phone (PA_Sops): kind pills, status pills, search, ONE card of rows (badge right), "New ..." at the end.
+    // Stage 3 phone (PA_Sops): ONE sliding type bar (Jobs pattern) + ONE status pill row, search, ONE card of rows (badge right), "New ..." at the end.
     const fmt = (r: ContentRow) => (r.hasVideo ? "video" : r.hasPdf ? "PDF" : "link");
     const progress = (r: ContentRow) =>
       r.status !== "published" ? (r.kind === "training" ? dateText(r).toLowerCase() : `${r.version}`) : `${r.counts.done} of ${r.counts.assigned} ${r.kind === "agreement" ? "accepted" : r.kind === "training" ? "done" : "read"}${r.counts.overdue ? ` · ${r.counts.overdue} overdue` : ""}`;
     return (
       <div className="pa pa-body" style={{ gap: 12 }}>
-        <PaPills label="Type" value={kind} onChange={chooseKind} options={KINDS.map((k): [ContentKind, string, number] => [k, KIND_TAB_LABEL[k], page.kindCounts[k]])} />
+        <PaSeg label="Type" value={kind} onChange={chooseKind} options={KINDS.map((k): [ContentKind, string, number] => [k, KIND_TAB_LABEL[k], page.kindCounts[k]])} />
         <PaPills
           label="Status"
           value={(query.status || "all") as ContentStatus | "all"}

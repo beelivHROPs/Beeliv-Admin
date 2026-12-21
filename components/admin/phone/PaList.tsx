@@ -51,6 +51,20 @@ export function PaPills<K extends string>({ label, value, onChange, options }: {
   );
 }
 
+/** THE phone tab control (Jobs pattern, locked 2026-12-21): ONE segmented row of 3 (max 4) short options.
+ *  Under it, at most ONE pill row (PaPills) if needed. Never two pill rows. */
+export function PaSeg<K extends string>({ label, value, onChange, options }: { label: string; value: K; onChange: (k: K) => void; options: [K, string, number?][] }) {
+  return (
+    <div className="pa-seg" role="group" aria-label={label}>
+      {options.map(([k, l, n]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
+          {l}{n ? ` ${n}` : ""}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PaSearch({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
   return (
     <label className="pa-search">
