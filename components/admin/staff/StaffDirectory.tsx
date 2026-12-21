@@ -17,6 +17,7 @@ import { useIsPhone } from "@/components/applicant/motion";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { PhoneHero } from "@/components/admin/PhoneHero";
+import "@/components/admin/phone/pa.css";
 import { ChevronRight, IdCard, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
@@ -82,6 +83,44 @@ export function StaffDirectory() {
   const clearFilters = () => url.set({ client: undefined, outlet: undefined, dept: undefined, role: undefined, status: undefined });
   const appliedChips: ActiveChip[] = [...(query.status && page ? [{ key: "__status", label: "Status", text: STAFF_STATUS_OPTIONS.find((o) => o.key === query.status)?.label ?? query.status, onRemove: () => url.set({ status: undefined }) }] : []), ...activeFilterChips(filterDefs)];
   const narrowing = !!(query.search || query.clientId || query.outletId || query.department || query.role || query.status);
+
+  // Stage 3 phone (sheet PA_StaffDir): search + filters, status pills, one card of rows. Desktop below is untouched.
+  if (phone) {
+    const filters = page ? (
+      <FiltersButton active={appliedChips.length} resultCount={page.total} onClear={clearFilters} triggerClassName={`ap-hit relative inline-flex size-12 flex-none items-center justify-center rounded-full border bg-(--ap-surface) ${appliedChips.length ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink)"}`}>
+        {({ sheet }) => (
+          <>
+            {filterDefs.map((f) => (
+              <FilterSection key={f.key} title={f.label} inline>
+                <FilterField f={f} sheet={sheet} />
+              </FilterSection>
+            ))}
+            <FilterSection title="Sort" inline>
+              <FilterField f={sortDef} sheet={sheet} />
+            </FilterSection>
+          </>
+        )}
+      </FiltersButton>
+    ) : null;
+    return (
+      <>
+        <PageHeading title="Staff directory" />
+        <PhoneStaffList
+          page={page}
+          status={page ? "ready" : live.status}
+          onRetry={live.retry}
+          text={searchText}
+          onSearch={onSearch}
+          filters={filters}
+          active={query.status || ""}
+          onPill={(k) => url.set({ status: k || undefined })}
+          narrowing={narrowing}
+          onClear={clearAll}
+          more={page ? <ShowMore shown={page.rows.length} total={page.total} onMore={batch.more} onClear={null} /> : null}
+        />
+      </>
+    );
+  }
 
   return (
     <>
@@ -167,6 +206,75 @@ export function StaffDirectory() {
       )}
     </AdminState>
     </>
+  );
+}
+
+const PA_TONE: Record<StaffStatus, string> = { active: "ok", "on-leave": "wn", suspended: "ro" };
+
+function PhoneStaffList({ page, status, onRetry, text, onSearch, filters, active, onPill, narrowing, onClear, more }: {
+  page: StaffPage | null;
+  status: string;
+  onRetry?: () => void;
+  text: string;
+  onSearch: (v: string) => void;
+  filters: React.ReactNode;
+  active: string;
+  onPill: (k: string) => void;
+  narrowing: boolean;
+  onClear: () => void;
+  more: React.ReactNode;
+}) {
+  return (
+    <div className="pa pa-body" style={{ gap: 12 }}>
+      <div className="flex items-center gap-2">
+        <label className="pa-search min-w-0 flex-1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+          <input type="search" aria-label="Search staff" placeholder="Search name, role or client" value={text} onChange={(e) => onSearch(e.target.value)} />
+        </label>
+        {filters}
+      </div>
+      {page && !page.workspaceEmpty ? (
+        <div role="group" aria-label="Status" className="pa-pills">
+          {STAFF_STATUS_OPTIONS.map((o) => (
+            <button key={o.key || "all"} type="button" className="pa-pill" aria-pressed={active === o.key} onClick={() => onPill(o.key)}>{o.label} {page.statusCounts[o.key || "all"] ?? 0}</button>
+          ))}
+        </div>
+      ) : null}
+      {status === "error" && !page ? (
+        <div className="pa-card">
+          <p className="pa-empty">The staff directory could not load. Check your connection and try again.</p>
+          {onRetry ? <div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={onRetry}>Try again</button></div> : null}
+        </div>
+      ) : !page ? (
+        <div className="pa-card" role="status" aria-label="Loading">
+          {[0, 1, 2].map((i) => <div key={i} className="pa-row"><span className="ap-shimmer size-10 rounded-full" /><span className="flex-1"><span className="ap-shimmer block h-3.5 w-2/5 rounded" /><span className="ap-shimmer mt-2 block h-3 w-3/5 rounded" /></span></div>)}
+        </div>
+      ) : page.workspaceEmpty ? (
+        <div className="pa-card"><p className="pa-empty">No staff in your clients yet. People show here once they are assigned to one of your clients or outlets.</p></div>
+      ) : page.total === 0 ? (
+        <div className="pa-card">
+          <p className="pa-empty">{text ? "No staff match your search. Try a name, role or client." : "No staff match these filters."}</p>
+          {narrowing ? <div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={onClear}>Clear search and filters</button></div> : null}
+        </div>
+      ) : (
+        <>
+          <p className="pa-cap" style={{ margin: "4px 4px 0" }}>{page.total} {page.total === 1 ? "person" : "people"}</p>
+          <div className={`pa-card overflow-hidden ${status === "loading" ? "bv-refreshing" : ""}`}>
+            {page.rows.map((r) => (
+              <Link key={r.id} href={staffHref(r.id)} className="pa-row">
+                <AdminAvatar name={r.name} personId={r.id} staffReference={r.reference} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="pa-nm block truncate">{r.name}</span>
+                  <span className="pa-sub block truncate">{[r.role, r.client || r.department].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className={`pa-chip ${PA_TONE[r.status] ?? "mu"} flex-none`}><span className="pa-dot" aria-hidden="true" />{STAFF_STATUS_OPTIONS.find((o) => o.key === r.status)?.label ?? r.status}</span>
+              </Link>
+            ))}
+          </div>
+          {more}
+        </>
+      )}
+    </div>
   );
 }
 
