@@ -10,6 +10,7 @@
 const REAL_PREFIXES = [
   "/admin/people", // Live People: real Applicants (submitted applications) and the real Staff directory only.
   "/admin/recruitment/applicants", // Applicant 360 on a real submitted application (lib/admin/applicants/live.ts)
+  "/admin/recruitment/shortlisting", // live: the page itself redirects to Applicants "Shortlisted" (real data); never sample
   "/admin/workforce/scheduling", // weekly rosters (workforce-shifts-attendance.sql, lib/admin/workforce/live.ts)
   "/admin/workforce/attendance", // check-ins against published shifts
   "/admin/workforce/leave", // leave requests and decisions (workforce-leave.sql)
