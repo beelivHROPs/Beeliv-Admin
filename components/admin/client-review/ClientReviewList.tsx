@@ -31,11 +31,19 @@ import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 import { ArrowRight, ChevronRight } from "@/components/applicant/icons";
 import { useIsPhone } from "@/components/applicant/motion";
 import { newOfferForApplicantHref } from "@/components/admin/offers/meta";
+import { useIsPhone as usePaPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneClientReviews } from "./PhoneClientReviews";
 
 const isTab = (v: string): v is ReviewTab => ([...TAB_ORDER, "all"] as string[]).includes(v);
 const withAny = (label: string, opts: { value: string; label: string }[]) => [{ value: ANY, label }, ...opts];
 
 export function ClientReviewList() {
+  const phone = usePaPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneClientReviews /> : <DesktopClientReviews />;
+}
+
+function DesktopClientReviews() {
   const url = useUrlParams();
   const phone = useIsPhone();
   const rawTab = url.get("tab");
