@@ -242,4 +242,5 @@ html[data-admin-theme="dark"] .pa .pa-seg button[aria-pressed="true"] { backgrou
 html[data-admin-theme="dark"] .pa :is(.pa-sec, .pa-a) { color: var(--ap-ink); }
 html[data-admin-theme="dark"] .pa :is(.pa-q, .pa-q-note, .pa-ans-mute) { color: var(--ap-muted); }
 html[data-admin-theme="dark"] .pa .pa-qa { border-top-color: var(--ap-line); }
-.pa .pa-inline-view .ap-btn { height: 34px; min-height: 34px; padding: 0 14px; font-size: 13.5px; border-radius: 17px; }
+/* Multi-line boxes on phone pages (Client review summary, Notes). */
+.pa textarea.pa-input { height: auto; min-height: 104px; padding-top: 12px; padding-bottom: 12px; border-radius: 18px; line-height: 1.45; resize: vertical; }

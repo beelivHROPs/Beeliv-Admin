@@ -39,37 +39,27 @@ export function LiveClientReview({ applicationId, clientName }: { applicationId:
   return teamAccessMode() === "live" ? <Body applicationId={applicationId} clientName={clientName} /> : null;
 }
 
-function Body({ applicationId, clientName }: { applicationId: string; clientName: string }) {
+/** Shared by the desktop card and the phone page: load, share, stop sharing. */
+export function useCandidateShare(applicationId: string, clientName: string) {
   const [data, setData] = useState<{ item: Item | null; canShare: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [profile, setProfile] = useState("");
-  const [interview, setInterview] = useState("");
   const load = useCallback(() => {
     call("get", { applicationId }).then((j) => { setFailed(false); setData({ item: toItem(j.item), canShare: j.canShare === true }); }, () => setFailed(true));
   }, [applicationId]);
   useEffect(() => load(), [load]);
-
   const item = data?.item ?? null;
   const shared = !!item && !item.withdrawn;
-  function open() {
-    setProfile(item?.profile ?? "");
-    setInterview(item?.interview ?? "");
-    setError(null);
-    setEditing(true);
-  }
-  async function share() {
+  /** Returns an error message, or null when saved. */
+  async function share(profile: string, interview: string): Promise<string | null> {
     setBusy(true);
-    setError(null);
     try {
       const j = await call("share", { applicationId, profile: profile.trim(), interview: interview.trim() });
       setData((d) => ({ item: toItem(j.item), canShare: d?.canShare ?? true }));
-      setEditing(false);
       toast.add({ title: shared ? "Saved" : `Shared with ${clientName}`, type: "success" });
+      return null;
     } catch (e) {
-      setError(message(e));
+      return message(e);
     } finally {
       setBusy(false);
     }
@@ -87,6 +77,30 @@ function Body({ applicationId, clientName }: { applicationId: string; clientName
     } finally {
       setBusy(false);
     }
+  }
+  return { data, failed, busy, load, item, shared, share, withdraw };
+}
+export type { Item as SharedCandidate };
+export { ANSWER as CLIENT_ANSWER };
+
+function Body({ applicationId, clientName }: { applicationId: string; clientName: string }) {
+  const { data, failed, busy, load, item, share: save, withdraw } = useCandidateShare(applicationId, clientName);
+  const shared = !!item && !item.withdrawn;
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState("");
+  const [interview, setInterview] = useState("");
+  function open() {
+    setProfile(item?.profile ?? "");
+    setInterview(item?.interview ?? "");
+    setError(null);
+    setEditing(true);
+  }
+  async function share() {
+    setError(null);
+    const err = await save(profile, interview);
+    if (err) setError(err);
+    else setEditing(false);
   }
 
   return (

@@ -12,7 +12,10 @@
  * Reused: Section / Facts / ActivityList / Restricted (vacancies parts),
  * AdminAvatar, Client StatusChip, RowMenu, EmptyState, ErrorPanel.
  */
+import { PaHead } from "@/components/admin/phone/PaHead";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Group } from "@/components/admin/applicants/PhoneApplicantSection";
 import { useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
@@ -40,7 +43,13 @@ const BACK = <BackLink href={LIST_HREF} label="Client Review" />;
 export function ClientReviewDetailView({ id }: { id: string }) {
   const live = useClientReview(id);
   const phone = useIsPhone() === true;
-  const [panel, setPanel] = useState<null | "menu" | "pack" | "interview" | "feedback" | "history">(null);
+  // Phone: the content panels are their own pages (`?view=<key>`, pushed so the top-bar back returns here). Lead 2026-12-21.
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const rawView = params.get("view");
+  const view = rawView === "pack" || rawView === "interview" || rawView === "feedback" || rawView === "history" ? rawView : null;
+  const [panel, setPanel] = useState<null | "menu">(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const actions = useReviewActions({
     onDone: (d, text) => {
@@ -118,13 +127,65 @@ export function ClientReviewDetailView({ id }: { id: string }) {
     const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none text-[#8a828c]"><path d="M9 6l6 6-6 6" /></svg>;
     const tile = (path: React.ReactNode) => <span className="pa-tile-ic soft" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{path}</svg></span>;
     const row = (key: "pack" | "interview" | "feedback" | "history", title: string, sub: string | null, icon: React.ReactNode) => (
-      <button type="button" aria-haspopup="dialog" onClick={() => setPanel(key)} className="pa-row w-full text-left">
+      <button type="button" onClick={() => router.push(`${pathname}?view=${key}`, { scroll: true })} className="pa-row w-full text-left">
         {tile(icon)}
         <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">{title}</span>{sub ? <span className="pa-sub block">{sub}</span> : null}</span>
         {CH}
       </button>
     );
     const lastComment = d.comments[d.comments.length - 1];
+    if (view) {
+      const TITLE = { pack: "What the client sees", interview: "Interview and test summary", feedback: "Client feedback", history: "History" } as const;
+      return (
+        <div className="pa pa-body" style={{ gap: 12 }}>
+          <div className="px-1">
+            <h1 className="pa-h1 text-[24px]!">{TITLE[view]}</h1>
+            <p className="pa-sub m-0 mt-1 whitespace-normal!">{d.candidateName} · {d.vacancy}</p>
+          </div>
+          {view === "pack" ? (
+            <>
+              <Group title="Profile summary"><p className="pa-a m-0 p-3.5 font-normal! leading-relaxed whitespace-pre-line">{d.pack.profileSummary}</p></Group>
+              <Group title="Experience and skills">
+                <div className="flex flex-col gap-3 p-3.5">
+                  <p className="pa-a m-0 font-normal! leading-relaxed whitespace-pre-line">{d.pack.experienceSummary}</p>
+                  {d.pack.skills.length ? <div className="flex flex-wrap gap-1.5">{d.pack.skills.map((k) => <span key={k} className="pa-chip mu">{k}</span>)}</div> : null}
+                </div>
+              </Group>
+              <Group title="Approved documents" count={d.pack.documents.length ? String(d.pack.documents.length) : undefined}>
+                {d.pack.documents.length ? d.pack.documents.map((n) => (
+                  <div key={n} className="pa-row">{tile(<><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5V8h4" /></>)}<span className="pa-nm min-w-0 flex-1 text-[15px]!">{n}</span></div>
+                )) : <p className="pa-empty">None shared.</p>}
+              </Group>
+              <p className="pa-sub m-0 px-1 whitespace-normal!">Identity and banking details are never shared with the client.</p>
+            </>
+          ) : view === "interview" ? (
+            <Group title="Summary sent to the client"><p className="pa-a m-0 p-3.5 font-normal! leading-relaxed whitespace-pre-line">{d.pack.interviewSummary}</p></Group>
+          ) : view === "feedback" ? (
+            <>
+              <Group title="Client's answer">
+                <div className="pa-qa"><span className="pa-q">Current answer</span><span className="pa-a"><ReviewChip status={d.status} decision={d.decision} /></span></div>
+              </Group>
+              <Group title="Comments" count={d.comments.length ? String(d.comments.length) : undefined}>
+                {d.comments.length === 0 ? <p className="pa-empty">No comments from the client.</p> : d.comments.map((c) => (
+                  <div key={c.id} className="pa-qa"><span className="pa-q">{c.source === "recorded-by-hr" ? `Recorded by ${c.by}` : c.by} · {dateTime(c.at)}</span><span className="pa-a whitespace-pre-line">{c.text}</span></div>
+                ))}
+              </Group>
+              {d.submissionNote ? <Group title="Note sent with the profile"><p className="pa-a m-0 p-3.5 font-normal! leading-relaxed whitespace-pre-line">{d.submissionNote}</p></Group> : null}
+            </>
+          ) : (
+            <Group title="What happened">
+              {d.history.length === 0 ? <p className="pa-empty">Nothing has happened yet.</p> : [...d.history].reverse().map((h) => (
+                <div key={h.id} className="pa-qa">
+                  <span className="pa-a">{h.action}</span>
+                  <span className="pa-q">{h.actor} · {dateTime(h.at)}{h.from || h.to ? ` · ${h.from ?? "None"} to ${h.to ?? "None"}` : ""}</span>
+                  {h.note ? <span className="pa-q-note">{h.note}</span> : null}
+                </div>
+              ))}
+            </Group>
+          )}
+        </div>
+      );
+    }
     return (
       <div className="pa pa-body" style={{ gap: 12 }}>
         {menu.length > 0 || pool ? (
@@ -134,14 +195,7 @@ export function ClientReviewDetailView({ id }: { id: string }) {
             </button>
           </TopbarMenu>
         ) : null}
-        <div className="pa-card flex items-center gap-3 p-3.5">
-          <AdminAvatar name={d.candidateName} photoUrl={d.photoUrl} placementId={d.applicantId} size={52} />
-          <span className="min-w-0 flex-1">
-            <span className="pa-nm block text-[17px]! whitespace-normal!">{d.candidateName}</span>
-            <span className="pa-sub mt-0.5 line-clamp-2 whitespace-normal!">{d.vacancy} · {d.status === "ready" ? d.client : `sent to ${d.client}${when}`}</span>
-          </span>
-          {(() => { const [label, tone] = chip(d); return <span className={`pa-chip ${tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{label}</span>; })()}
-        </div>
+        <PaHead avatar={<AdminAvatar name={d.candidateName} photoUrl={d.photoUrl} placementId={d.applicantId} size={48} />} name={d.candidateName} sub={`${d.vacancy} · ${d.status === "ready" ? d.client : `sent to ${d.client}${when}`}`} chip={chip(d)} />
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
         <div className="pa-card overflow-hidden">
           {row("pack", "What the client sees", "Profile, experience, approved documents", <><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>)}
@@ -167,32 +221,6 @@ export function ClientReviewDetailView({ id }: { id: string }) {
         <PaSheet title="More actions" open={panel === "menu"} onClose={() => setPanel(null)}>
           {menu.map((a) => <PaSheetRow key={a} title={<span className={a === "withdraw" ? "text-[#b4233c]" : undefined}>{ACTION_LABEL[a]}</span>} onClick={() => { setPanel(null); actions.start(target, a); }} />)}
           {pool ? <PaSheetRow title="Move to Talent Pool" onClick={() => { setPanel(null); void moveToPool(d.candidateName, d.applicantId); }} /> : null}
-        </PaSheet>
-        <PaSheet title="What the client sees" open={panel === "pack"} onClose={() => setPanel(null)}>
-          <p className="pa-cap">Profile summary</p>
-          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.profileSummary}</p>
-          <p className="pa-cap">Experience and skills</p>
-          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.experienceSummary}</p>
-          {d.pack.skills.length ? <div className="mt-2 flex flex-wrap gap-1.5">{d.pack.skills.map((k) => <span key={k} className="pa-chip mu">{k}</span>)}</div> : null}
-          <p className="pa-cap">Approved documents</p>
-          {d.pack.documents.length ? d.pack.documents.map((n) => <PaSheetRow key={n} title={n} />) : <p className="m-0 text-[14px] text-(--ap-muted)">None shared.</p>}
-          <p className="mt-3 text-[13px] text-(--ap-muted)">Identity and banking details are never shared with the client.</p>
-        </PaSheet>
-        <PaSheet title="Interview and test summary" open={panel === "interview"} onClose={() => setPanel(null)}>
-          <p className="m-0 text-[15px] leading-[1.6]">{d.pack.interviewSummary}</p>
-        </PaSheet>
-        <PaSheet title="Client feedback" open={panel === "feedback"} onClose={() => setPanel(null)}>
-          <div className="flex items-center gap-2 text-[14px] text-(--ap-muted)">Current: <ReviewChip status={d.status} decision={d.decision} /></div>
-          {d.comments.length === 0 ? <p className="mt-3 text-[14px] text-(--ap-muted)">No comments from the client.</p> : d.comments.map((c) => (
-            <div key={c.id} className="mt-3">
-              <p className="m-0 text-[15px] leading-snug">{c.text}</p>
-              <span className="mt-1 block text-[12px] text-(--ap-muted)">{c.source === "recorded-by-hr" ? `Recorded by ${c.by}` : c.by}, {dateTime(c.at)}</span>
-            </div>
-          ))}
-          {d.submissionNote ? <><p className="pa-cap">Note sent with the profile</p><p className="m-0 text-[15px]">{d.submissionNote}</p></> : null}
-        </PaSheet>
-        <PaSheet title="History" open={panel === "history"} onClose={() => setPanel(null)}>
-          <ActivityList items={d.history.map((h) => ({ id: h.id, actor: h.actor, at: h.at, action: h.action, from: h.from, to: h.to, reason: h.note ?? undefined }))} />
         </PaSheet>
         {actions.dialog}
       </div>

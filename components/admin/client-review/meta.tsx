@@ -2,7 +2,8 @@ import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 import { DECISION_LABEL, STATUS_LABEL, type ClientDecision, type SubmissionStatus } from "@/lib/admin/client-review/types";
 
 /** Live rows ("app:<application id>") open the applicant page, where sharing and the client's answer live. */
-export const clientReviewHref = (id: string) => (id.startsWith("app:") ? `/admin/recruitment/applicants/${id.slice(4)}` : `/admin/recruitment/client-review/${id}`);
+/** Live rows open the applicant straight at their Client review tab (lead 2026-12-21). */
+export const clientReviewHref = (id: string) => (id.startsWith("app:") ? `/admin/recruitment/applicants/${id.slice(4)}?tab=client-review` : `/admin/recruitment/client-review/${id}`);
 export const LIST_HREF = "/admin/recruitment/client-review";
 
 /** Tones match the Client app's FeedbackChip (components/client/recruitment/meta.tsx): awaiting = plum, interested = ok, interview = info, not suitable = mute. */

@@ -29,7 +29,7 @@ import { InterviewDialogs } from "@/components/admin/interviews/InterviewDialogs
 import type { InterviewRow } from "@/lib/admin/interviews/types";
 import type { ApplicantDetail, RecruitmentAction } from "@/lib/admin/applicants/types";
 import { NoteSheet, type NoteSheetConfig } from "./NoteSheet";
-import { LiveClientReview } from "./LiveClientReview";
+import { ClientReviewPanel } from "./ClientReviewPanel";
 import { ActivityPanel, ApplicationPanel, DocumentsPanel, InterviewsPanel, NotesPanel, OverviewPanel, ScreeningPanel } from "./Panels";
 import { InitialsAvatar, StageChip, StagePill } from "./parts";
 import { COVER_ROUND, PD_CTA, PhoneAction, PhoneDetailHead, PhoneFacts, PhoneMore, PhoneStickyAction } from "@/components/admin/PhoneDetail";
@@ -45,6 +45,7 @@ const TABS = [
   { key: "application", label: "Application" },
   { key: "documents", label: "Documents" },
   { key: "interviews", label: "Interviews" },
+  { key: "client-review", label: "Client review" },
   { key: "notes", label: "Notes" },
   { key: "history", label: "History" },
 ] as const;
@@ -173,7 +174,6 @@ export function ApplicantDetailView({ id }: { id: string }) {
       <div className="flex flex-col gap-4">
         <InterviewsPanel a={a} kind="interview" />
         <InterviewsPanel a={a} kind="assessment" />
-        <LiveClientReview applicationId={a.id} clientName={a.client || "the client"} />
       </div>
     );
   const panel = {
@@ -181,6 +181,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
     application: panel_application,
     documents: <DocumentsPanel a={a} />,
     interviews: panel_interviews,
+    "client-review": <ClientReviewPanel a={a} />,
     notes: <NotesPanel a={a} onAdd={addNote} />,
     history: <ActivityPanel a={a} />,
   }[tab];

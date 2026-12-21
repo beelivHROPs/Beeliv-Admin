@@ -12,7 +12,6 @@ import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import "@/components/admin/phone/pa.css";
 import { useClientReviews } from "@/lib/admin/client-review/hooks";
 import type { ClientReviewQuery, ClientReviewRow, ReviewTab } from "@/lib/admin/client-review/types";
-import { clientReviewHref } from "./meta";
 
 const STEP = 30;
 const TABS: ReviewTab[] = ["all", "ready", "awaiting", "feedback", "closed"];
@@ -76,7 +75,7 @@ export function PhoneClientReviews() {
               {page.rows.slice(0, limit).map((r) => {
                 const [label, tone] = chip(r);
                 return (
-                  <Link key={r.id} href={clientReviewHref(r.id)} className="pa-row">
+                  <Link key={r.id} href={`/admin/recruitment/applicants/${r.id.startsWith("app:") ? r.id.slice(4) : r.applicantId}?tab=client-review`} className="pa-row">
                     <AdminAvatar name={r.candidateName} photoUrl={r.photoUrl} placementId={r.applicantId} size={40} />
                     <span className="min-w-0 flex-1">
                       <span className="pa-nm block">{r.candidateName}</span>

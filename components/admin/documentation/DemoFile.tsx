@@ -136,14 +136,15 @@ export function AdminFilePreview({ fileKey, fallback, ...access }: Access & { fi
 }
 
 /** A "View" button for a list row (Applicant 360 documents); opens the preview dialog after the reveal rules are met. */
-export function AdminFileViewButton({ fileKey, title, ...access }: Access & { fileKey: string | null; title: string }) {
+/** `row` (phone only): the whole row is the button instead of a "View" pill; with no file it renders as a plain row. */
+export function AdminFileViewButton({ fileKey, title, row, ...access }: Access & { fileKey: string | null; title: string; row?: { className: string; children: ReactNode; openMark?: ReactNode } }) {
   const meta = useDemoFileMeta(fileKey);
   const a = useFileAccess(access);
   const [dialog, setDialog] = useState(false);
   // A revealed sensitive file closes again when its 30 seconds end (a.open turns false).
   const showDialog = dialog && a.open;
 
-  if (!fileKey || !meta) return null;
+  if (!fileKey || !meta) return row ? <div className={row.className}>{row.children}</div> : null;
 
   function onView() {
     if (!a.ready) return;
@@ -159,10 +160,17 @@ export function AdminFileViewButton({ fileKey, title, ...access }: Access & { fi
 
   return (
     <>
-      <button type="button" onClick={onView} aria-label={`View ${title}`} className="ap-btn ap-btn-s ap-btn-sm">
-        {a.sensitive && !a.open ? <LockKeyhole className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
-        View
-      </button>
+      {row ? (
+        <button type="button" onClick={onView} aria-label={`View ${title}`} className={row.className}>
+          {row.children}
+          {a.sensitive && !a.open ? <LockKeyhole className="size-4 flex-none self-center text-(--ap-muted)" aria-hidden="true" /> : row.openMark}
+        </button>
+      ) : (
+        <button type="button" onClick={onView} aria-label={`View ${title}`} className="ap-btn ap-btn-s ap-btn-sm">
+          {a.sensitive && !a.open ? <LockKeyhole className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+          View
+        </button>
+      )}
       {showDialog ? <DocumentPreviewDialog fileKey={fileKey} title={title} onClose={() => { setDialog(false); a.hide(); }} /> : null}
       {a.asking ? <ReasonDialog label={access.sensitiveLabel ?? "File"} record={`${access.sensitiveLabel}, ${access.ownerName}`} onCancel={a.cancel} onConfirm={(reason) => { a.confirm(reason); setDialog(true); }} /> : null}
     </>

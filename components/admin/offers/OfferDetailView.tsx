@@ -11,6 +11,7 @@
  * Reused: DETAIL_TITLE / EmptyState, confirmAction, ErrorPanel, RowMenu, Disc,
  * AdminAvatar, AttentionBadge, Vacancies Section / Facts / ActivityList.
  */
+import { PaHead } from "@/components/admin/phone/PaHead";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
@@ -206,14 +207,7 @@ export function OfferDetailView({ id }: { id: string }) {
             </button>
           </TopbarMenu>
         ) : null}
-        <div className="pa-card flex items-center gap-3 p-3.5">
-          <AdminAvatar name={o.applicant.name} photoUrl={o.applicant.photoUrl} placementId={o.applicant.id} size={48} />
-          <span className="min-w-0 flex-1">
-            <span className="pa-nm block text-[17px]! leading-tight">{o.applicant.name}</span>
-            <span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{o.role} · {o.client}</span>
-          </span>
-          <span className={`pa-chip ${TONE[o.status]} flex-none`}><span className="pa-dot" aria-hidden="true" />{o.status === "pending-approval" ? "Waiting approval" : STATUS_TEXT[o.status]}</span>
-        </div>
+        <PaHead avatar={<AdminAvatar name={o.applicant.name} photoUrl={o.applicant.photoUrl} placementId={o.applicant.id} size={48} />} name={o.applicant.name} sub={`${o.role} · ${o.client}`} chip={[o.status === "pending-approval" ? "Waiting approval" : STATUS_TEXT[o.status], TONE[o.status]]} />
         {notice ? (
           <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}>
             <span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span>

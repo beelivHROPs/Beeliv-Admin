@@ -8,6 +8,7 @@
  *
  * Reused: AdminAvatar (viewable), SelectMenu, DETAIL_TITLE, EmptyState, ErrorPanel, StatusChip (via parts), Section.
  */
+import { PaHead } from "@/components/admin/phone/PaHead";
 import Link from "next/link";
 import { useState } from "react";
 import { FileText } from "@/components/applicant/icons";
@@ -127,14 +128,7 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
     const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
     return (
       <div className="pa pa-body" style={{ gap: 12, paddingBottom: isTest ? 96 : 24 }}>
-        <div className="pa-card flex items-center gap-3 p-3.5">
-          <AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />
-          <span className="min-w-0 flex-1">
-            <span className="pa-nm block text-[17px]! leading-tight">{s.takerName}</span>
-            <span className="pa-sub mt-0.5 block whitespace-normal! leading-snug">{form.title}{isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}</span>
-          </span>
-          <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
-        </div>
+        <PaHead avatar={<AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />} name={s.takerName} sub={`${form.title}${isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}`} chip={[chip.text, chip.tone]} />
         {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}><span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span><button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button></div> : null}
         {isTest && d.score ? <p className="pa-sub whitespace-normal! text-[13px]!">{d.score.markedCount} of {d.score.markableCount} marked, {d.score.awaitingMarking} waiting. {pass === null ? "Pass mark: Beeliv to confirm." : `Pass mark ${pass}%, for guidance only.`}</p> : null}
         <p className="pa-cap" style={{ marginBottom: -6 }}>Answers</p>
