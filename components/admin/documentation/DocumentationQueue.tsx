@@ -29,6 +29,8 @@ import { useDocumentQueue } from "@/lib/admin/documentation/hooks";
 import { documentHref } from "@/lib/admin/documentation/links";
 import { DOCUMENT_SORTS, type DocumentQuery, type DocumentQueuePage, type DocumentRow, type DocumentTab } from "@/lib/admin/documentation/types";
 import { DocStatusChip } from "./parts";
+import { PhoneDocumentation } from "./PhoneDocumentation";
+import { useIsPhone as usePaPhone } from "@/components/admin/phone/useIsPhone";
 
 const ANY = "__any";
 const withAny = (label: string, opts: string[]) => [{ value: ANY, label }, ...opts.map((o) => ({ value: o, label: o }))];
@@ -47,7 +49,14 @@ const EMPTY_BY_TAB: Record<DocumentTab, { title: string; description: string }> 
   verified: { title: "No verified documents yet", description: "Documents HR has verified show here." },
 };
 
+/** Phone gets the PA_Documentation list; desktop keeps the board below unchanged. */
 export function DocumentationQueue() {
+  const phone = usePaPhone();
+  if (phone === null) return null;
+  return phone ? <PhoneDocumentation /> : <DesktopDocumentationQueue />;
+}
+
+function DesktopDocumentationQueue() {
   const params = useSearchParams();
   const phone = useIsPhone();
   const [filters, setQuery] = useState<Omit<DocumentQuery, "pageSize">>({

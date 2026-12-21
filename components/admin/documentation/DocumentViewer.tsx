@@ -33,6 +33,8 @@ import { AdminFilePreview } from "./DemoFile";
 import { DocStatusChip, docTypeIcon, formatSize } from "./parts";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
 import { ReasonSheet } from "./ReasonSheet";
+import { PhoneDocumentView } from "./PhoneDocumentView";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
 type Notice = { kind: "ok" | "error"; text: string };
 const CARD = "ap-card rounded-[20px] p-5 min-[768px]:p-6";
@@ -47,11 +49,12 @@ export function DocumentViewer({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const demoKey = live.data ? adminFileKey(live.data.owner.id, live.data.docType, !!live.data.filename) : null;
   const demoMeta = useDemoFileMeta(demoKey);
+  const phone = useIsPhone() === true;
 
   if (live.status === "error" || live.status === "restricted") {
     return (
       <>
-        <Back />
+        {phone ? null : <Back />}
         <ErrorPanel title={live.status === "restricted" ? "This document is not available for this account" : "We could not load this document"} retry={live.retry} />
       </>
     );
@@ -59,7 +62,7 @@ export function DocumentViewer({ id }: { id: string }) {
   if (live.status === "empty") {
     return (
       <>
-        <Back />
+        {phone ? null : <Back />}
         <div className={CARD}>
           <EmptyState icon={FileText} title="Document not found" description="This document does not exist or is outside your access." />
         </div>
@@ -119,6 +122,35 @@ export function DocumentViewer({ id }: { id: string }) {
       confirmLabel: doc.versions.length ? "Add new version" : "Upload",
       onConfirm: () => run(() => replaceDocument(doc.id), "A new version was added.", "We could not add the version. Nothing was changed. Please try again."),
     });
+  }
+
+  const reasonSheet = sheet ? (
+    <ReasonSheet
+      title={`Request resubmission from ${doc.owner.name}`}
+      description="Tell the person what is wrong with this document and what to upload instead."
+      confirmLabel="Continue"
+      onCancel={() => setSheet(false)}
+      onSubmit={(reason) => void onResubmission(reason)}
+    />
+  ) : null;
+
+  if (phone) {
+    return (
+      <>
+        <PhoneDocumentView
+          doc={doc}
+          demoKey={demoKey}
+          personHref={personHref}
+          busy={busy}
+          notice={notice}
+          onDismiss={() => setNotice(null)}
+          onVerify={() => void onVerify()}
+          onReupload={() => setSheet(true)}
+          onReplace={() => void onReplace()}
+        />
+        {reasonSheet}
+      </>
+    );
   }
 
   return (
@@ -301,15 +333,7 @@ export function DocumentViewer({ id }: { id: string }) {
         </aside>
       </div>
 
-      {sheet ? (
-        <ReasonSheet
-          title={`Request resubmission from ${doc.owner.name}`}
-          description="Tell the person what is wrong with this document and what to upload instead."
-          confirmLabel="Continue"
-          onCancel={() => setSheet(false)}
-          onSubmit={(reason) => void onResubmission(reason)}
-        />
-      ) : null}
+      {reasonSheet}
     </div>
   );
 }
