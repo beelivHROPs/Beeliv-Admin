@@ -14,6 +14,10 @@ import { useAdminAccount } from "@/lib/admin/settings/hooks";
 import { getLiveAdminProfile, hasLiveAdminIdentity } from "@/lib/admin/ops/identity";
 import type { AdminAccountSettings } from "@/lib/admin/settings/types";
 import { canSeeSettingsSection, useAccessRole } from "@/lib/admin/role-access";
+import { PhoneAccount, PhoneSettings, SET_ICON, type PhoneSettingsRow } from "./PhoneSettings";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
+import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { AccessSection, AppearanceSection, BrandingSection, NotificationsSection, PrivacySection, ProfileSection, SecuritySection, WorkspaceSection } from "./sections";
 
 /**
@@ -56,6 +60,7 @@ function SampleSettingsBody() {
   // Local edits layered over the loaded data so saved values stay on screen.
   const [edits, setEdits] = useState<Partial<AdminAccountSettings>>({});
   const ready = Boolean(live.data);
+  const phone = useIsPhone();
 
   useEffect(() => {
     if (!ready) return;
@@ -71,7 +76,7 @@ function SampleSettingsBody() {
     return () => io.disconnect();
   }, [ready, SECTIONS]);
 
-  if (live.status === "loading") return <SettingsSkeleton />;
+  if (live.status === "loading") return phone ? <PaSkeleton kind="detail" label="Loading settings" /> : <SettingsSkeleton />;
   if (!live.data) {
     return (
       <div>
@@ -88,6 +93,31 @@ function SampleSettingsBody() {
   const d: AdminAccountSettings = liveMode
     ? { ...merged, profile: { ...merged.profile, fullName: me?.fullName ?? "", phone: me?.phone ?? "", email: me?.email || null, jobTitle: merged.profile.roleLabel, employeeId: null, avatarUrl: null } }
     : merged;
+
+  if (phone) {
+    const onProfile = (p: { fullName: string; jobTitle: string; phone: string }) => setEdits((e) => ({ ...e, profile: { ...d.profile, ...p } }));
+    const pages: Record<string, PhoneSettingsRow> = {
+      "s-profile": { key: "account", label: "Account and profile", sub: "Name, photo, phone", icon: SET_ICON.user, page: liveMode ? (
+        <PhoneAccount avatar={<AdminAvatar name={d.profile.fullName} size={72} />} photoControl={null} facts={[["Full name", d.profile.fullName], ["Phone number", d.profile.phone || "Not added"], ["Email", d.profile.email ?? "Not added"]]} note="Managed by your Beeliv sign-in." />
+      ) : <ProfileSection profile={d.profile} onSaved={onProfile} /> },
+      "s-security": { key: "security", label: "Password and security", sub: "Password, signed-in devices", icon: SET_ICON.lock, page: <SecuritySection sessions={d.sessions} onChanged={(ids) => setEdits((e) => ({ ...e, sessions: d.sessions.filter((s) => !ids.includes(s.id)) }))} onSignOut={() => void signOut()} /> },
+      "s-notif": { key: "notifications", label: "Notifications", sub: "Email and in-app", icon: SET_ICON.bell, page: <NotificationsSection prefs={d.notifications} onSaved={(n) => setEdits((e) => ({ ...e, notifications: n }))} /> },
+      "s-workspace": { key: "workspace", label: "Workspace", sub: "Your role and scope", icon: SET_ICON.gear, page: <WorkspaceSection profile={d.profile} options={d.options} /> },
+      "s-appearance": { key: "appearance", label: "Appearance", sub: "Theme, motion, sounds", icon: SET_ICON.eye, page: <AppearanceSection /> },
+      "s-branding": { key: "branding", label: "Branding", icon: SET_ICON.image, page: <BrandingSection /> },
+      "s-access": { key: "access", label: "Access and organisation", icon: SET_ICON.org, page: <AccessSection profile={d.profile} capabilities={d.capabilities} /> },
+      "s-privacy": { key: "privacy", label: "Privacy and agreements", icon: SET_ICON.doc, page: <PrivacySection agreements={d.agreements} /> },
+    };
+    const rows = SECTIONS.map(([id]) => pages[id]).filter(Boolean);
+    rows.splice(2, 0, { key: "signature", label: "My signature", sub: "For offer letters", icon: SET_ICON.pen, page: <OfferLetterSettings /> });
+    return (
+      <PhoneSettings
+        head={{ avatar: <AdminAvatar name={d.profile.fullName} size={48} />, name: d.profile.fullName, sub: [d.profile.roleLabel, d.profile.email].filter(Boolean).join(" · ") }}
+        rows={rows}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
 
   const jump = (id: string) => {
     setActive(id);

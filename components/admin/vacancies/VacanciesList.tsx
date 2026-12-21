@@ -18,7 +18,7 @@
  */
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Briefcase, ChevronRight, Clock3, MapPin, Plus, Search } from "@/components/applicant/icons";
+import { Briefcase, ChevronRight, Clock3, MapPin, Plus, Search, Settings } from "@/components/applicant/icons";
 import { NotchCard } from "@/components/shared/premium/NotchCard";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
@@ -56,8 +56,8 @@ function JobsHeading({ action }: { action?: React.ReactNode }) {
       right={
         <div className="flex flex-wrap items-center gap-3">
           {SETTINGS_LINK ? (
-            <Link href="/admin/recruitment/vacancies/settings" className="ap-btn">
-              Job settings
+            <Link href="/admin/recruitment/vacancies/settings" aria-label="Job settings" title="Job settings" className="flex size-11 items-center justify-center rounded-full border border-(--ap-line) bg-(--ap-surface) text-(--ap-ink) hover:bg-(--ap-line-2)">
+              <Settings className="size-5" aria-hidden="true" />
             </Link>
           ) : null}
           {action}

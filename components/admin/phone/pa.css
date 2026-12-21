@@ -266,3 +266,11 @@ html[data-admin-theme="dark"] .pa [data-pa-tone="bad"] { background: rgba(225,29
 html[data-admin-theme="dark"] .pa [data-pa-tone="info"], html[data-admin-theme="dark"] .pa [data-pa-tone="plum"] { background: color-mix(in srgb, var(--admin-fill, #8b2252) 30%, transparent); color: #f5c2d8; }
 html[data-admin-theme="dark"] .pa [data-pa-tone="mute"] { background: rgba(255,255,255,.08); color: #d4cfdb; }
 .pa [data-pa-card] > :has(> [role="list"]) { padding-inline: 0; }
+
+/* Settings pages on phone (PhoneSettings): an existing SectionCard sits under the page's own pa-h1, so its
+   serif title row is hidden and the card takes the pa-card look. Phone only (.pa ancestor). */
+.pa.pa-sec section.ap-card { border: 0; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(28,18,40,.05), 0 12px 26px -14px rgba(28,18,40,.20); padding: 16px; }
+html[data-admin-theme="dark"] .pa.pa-sec section.ap-card { background: var(--ap-surface); box-shadow: none; }
+.pa.pa-sec section.ap-card > div:first-child > h2.ap-serif:only-child { display: none; }
+.pa.pa-sec section.ap-card > div:first-child:has(> h2.ap-serif:only-child) { display: none; }
+.pa.pa-sec section.ap-card > div:first-child > h2.ap-serif:not(:only-child) { font-family: inherit; font-size: 16px; font-weight: 700; }
