@@ -28,7 +28,7 @@ import { DESK_TAB_LABEL, DESK_TAB_ORDER, TAB_LABEL, TAB_ORDER, type ClientReview
 import { applicantHref } from "@/lib/admin/links";
 import { clientReviewHref, daysText, ReviewChip, submittedOn } from "./meta";
 import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
-import { ArrowRight, ChevronRight } from "@/components/applicant/icons";
+import { ChevronRight } from "@/components/applicant/icons";
 import { useIsPhone } from "@/components/applicant/motion";
 import { newOfferForApplicantHref } from "@/components/admin/offers/meta";
 import { useIsPhone as usePaPhone } from "@/components/admin/phone/useIsPhone";
@@ -264,17 +264,8 @@ function detailText(r: ClientReviewRow): string {
   return `${sent}${r.recordedByHr ? " · recorded by HR" : ""}`;
 }
 
-/** One inline action, as on the board. Each opens the page where the real action and its checks live. */
+/** One inline action, as on the board. Lead 2026-12-21: no "Send to client" button; the row itself opens the review. */
 function RowAction({ r }: { r: ClientReviewRow }) {
-  if (r.status === "ready")
-    return (
-      <Link href={clientReviewHref(r.id)} className="ap-btn ap-btn-p ap-btn-sm h-11 gap-2 pr-1.5 pl-5 text-[15px] font-semibold whitespace-nowrap text-white!">
-        Send to client
-        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-white/15">
-          <ArrowRight className="size-4" />
-        </span>
-      </Link>
-    );
   if (r.status === "submitted" && r.decision === "interested")
     return (
       <Link href={newOfferForApplicantHref(r.applicantId)} className="ap-btn ap-btn-s ap-btn-sm h-10 px-4 text-[14px] font-semibold whitespace-nowrap">
