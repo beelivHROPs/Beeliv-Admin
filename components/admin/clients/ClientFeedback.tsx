@@ -156,3 +156,43 @@ export function ClientFeedback({ load, periodLabel }: { load: Load; periodLabel:
     </div>
   );
 }
+
+/** The average overall rating for the tile row on phones ("–" when there is none). */
+export function ratingText(load: Load): string {
+  if (load.status !== "ready") return "–";
+  const people = latestPerPerson(load.items);
+  return people.length ? (people.reduce((n, r) => n + r.overall, 0) / people.length).toFixed(1) : "–";
+}
+
+/** Stage 3 phone: the same feedback in the approved pieces (pa-kv rows, pa-row with the badge on the right). */
+export function PhoneFeedback({ load, periodLabel }: { load: Load; periodLabel: string }) {
+  if (load.status === "loading") return <div className="ap-shimmer h-[160px] rounded-[20px]" role="status" aria-busy="true" aria-label="Loading client feedback" />;
+  if (load.status !== "ready") return <div className="pa-card"><p className="pa-empty">{load.status === "restricted" ? "Your account cannot see this client's feedback." : "We could not load the client's ratings. Please try again."}</p></div>;
+  const people = latestPerPerson(load.items);
+  if (!people.length) return <div className="pa-card"><p className="pa-empty">No ratings for {periodLabel.toLowerCase()} yet. The client rates their staff once a month in the Client app.</p></div>;
+  return (
+    <>
+      <div className="pa-cap mt-2" style={{ marginBottom: -4 }}>Client feedback · {people.length} staff rated</div>
+      <div className="pa-card overflow-hidden">
+        {AREAS.map((a) => {
+          const c = { great: 0, good: 0, needs_work: 0 } as Record<Level, number>;
+          for (const r of people) c[r[a.key]] += 1;
+          return <div key={a.key} className="pa-kv"><span>{a.label}</span><b>{c.great} great · {c.good} good · {c.needs_work} needs work</b></div>;
+        })}
+      </div>
+      <div className="pa-cap mt-2" style={{ marginBottom: -4 }}>Staff ratings · {periodLabel}</div>
+      <div className="pa-card overflow-hidden">
+        {people.map((r) => (
+          <Link key={r.personId} href={r.personId.startsWith("sample-") ? "#" : staffHref(r.personId)} className="pa-row">
+            <AdminAvatar name={r.name} personId={r.personId} size={40} />
+            <span className="min-w-0 flex-1">
+              <span className="pa-nm block truncate">{r.name}</span>
+              <span className="pa-sub block truncate">{[r.outletName, r.note ? `“${r.note}”` : ""].filter(Boolean).join(" · ")}</span>
+            </span>
+            <span className={`pa-chip ${r.overall >= 4 ? "ok" : r.overall >= 3 ? "wn" : "ro"}`}><span className="pa-dot" aria-hidden="true" />{r.overall} / 5</span>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}

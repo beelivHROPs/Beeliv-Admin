@@ -20,7 +20,9 @@ import { addDays, toISODate, todayISO } from "@/lib/client/format";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow } from "@/lib/admin/workforce/types";
 import { staffHref } from "@/components/admin/workforce/parts";
-import { ClientFeedback, RatingStat, useClientRatings } from "./ClientFeedback";
+import { ClientFeedback, PhoneFeedback, RatingStat, ratingText, useClientRatings } from "./ClientFeedback";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import "@/components/admin/phone/pa.css";
 
 type Period = "this-month" | "last-month" | "three-months";
 const PERIODS: { key: Period; label: string }[] = [
@@ -67,8 +69,17 @@ export function ClientPerformance({ clientId }: { clientId: string }) {
   const periodLabel = PERIODS.find((p) => p.key === period)?.label ?? "";
   const live = useAttendance({ search: "", tab: "all", from, to, clientId, outletId: "", pageSize: 2000 });
   const page = live.data;
+  const phone = useIsPhone();
 
-  const picker = (
+  const picker = phone ? (
+    <div role="group" aria-label="Period" className="pa-pills">
+      {PERIODS.map((p) => (
+        <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)} className="pa-pill">
+          {p.label}
+        </button>
+      ))}
+    </div>
+  ) : (
     <div role="radiogroup" aria-label="Period" className="flex flex-wrap gap-2">
       {PERIODS.map((p) => (
         <button
@@ -109,6 +120,57 @@ export function ClientPerformance({ clientId }: { clientId: string }) {
   const people = byPerson(page?.rows ?? []);
   const leftEarly = people.reduce((n, p) => n + p.leftEarly, 0);
   const rate = pct(onTime, due);
+
+  // Stage 3 phone: period pills, three number tiles, the rating, feedback, then one row per person (badge-style % on the right).
+  if (phone) {
+    return (
+      <div className="flex flex-col gap-3">
+        {picker}
+        {due === 0 ? (
+          <div className="pa-card"><p className="pa-empty">No attendance in this period. Punctuality shows here once this client&apos;s staff sign in and out of their shifts.</p></div>
+        ) : (
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: "On time", value: rate === null ? "–" : `${rate}%` },
+              { label: "Late", value: String(late) },
+              { label: "Absent", value: String(absent) },
+              { label: "Rating", value: ratingText(ratings) },
+            ].map((t) => (
+              <div key={t.label} className="pa-card px-1 py-3 text-center">
+                <b className="block text-[22px] leading-tight text-(--ap-ink) tabular-nums">{t.value}</b>
+                <span className="pa-sub block">{t.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <PhoneFeedback load={ratings} periodLabel={periodLabel} />
+        {due > 0 ? (
+          <>
+            <div className="pa-cap mt-2" style={{ marginBottom: -4 }}>Punctuality by staff · {people.length}</div>
+            <div className="pa-card overflow-hidden">
+              {people.map((p) => {
+                const r = pct(p.onTime, p.shifts);
+                return (
+                  <Link key={p.id} href={staffHref(p.id)} className="pa-row">
+                    <AdminAvatar name={p.name} photoUrl={p.photoUrl} personId={p.id} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="pa-nm block truncate">{p.name}</span>
+                      <span className="pa-sub block truncate">{p.shifts} shifts · {p.late} late · {p.absent} absent</span>
+                    </span>
+                    <span className={`pa-chip ${r === null ? "mu" : r >= 90 ? "ok" : r >= 75 ? "wn" : "ro"}`}><span className="pa-dot" aria-hidden="true" />{r === null ? "–" : `${r}% on time`}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </>
+        ) : null}
+        <Link href="/admin/workforce/attendance" className="pa-card pa-row">
+          <span className="min-w-0 flex-1"><span className="pa-nm block truncate">All attendance</span><span className="pa-sub block truncate">Every shift in Workforce</span></span>
+          <ChevronRight className="size-4 text-(--ap-muted)" aria-hidden="true" />
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div>

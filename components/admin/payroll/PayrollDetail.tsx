@@ -25,6 +25,8 @@ import { dueLine, HISTORY_LABEL, longDay, PayrollChip, shortAt, stampAt } from "
 import { PayrollBankCell } from "./PayrollBankCell";
 import { PayrollSheet } from "./PayrollSheet";
 import { PayrollEditSheet } from "./PayrollSheets";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhonePayPeriod } from "./PhonePayroll";
 
 export const PAYROLL_HREF = "/admin/clients/payroll";
 export const payrollDetailHref = (id: string) => `${PAYROLL_HREF}/${encodeURIComponent(id)}`;
@@ -38,6 +40,7 @@ const BANK_MISSING = "Bank details are not available here yet. They will show on
 export function PayrollDetail({ id }: { id: string }) {
   const live = usePayrollLoad(() => getPayrollPeriod(id), `payroll-detail:${id}`);
   const [editing, setEditing] = useState(false);
+  const phone = useIsPhone();
   const period = live.data?.period ?? null;
   const ids = period ? period.lines.map((l) => l.personId).join(",") : "";
   const bank = usePayrollLoad(() => payrollBankDetails(ids ? ids.split(",") : []), `payroll-bank:${ids}`, !!period);
@@ -60,11 +63,22 @@ export function PayrollDetail({ id }: { id: string }) {
   const banks: Map<string, PayrollBankDetail> | "none" | null = bank.status === "ready" ? (bank.data ?? "none") : bank.status === "loading" ? null : "none";
   const where = p.outletName ?? "All outlets";
   const cancelled = p.status === "cancelled";
+  const editSheet = editing ? <PayrollEditSheet period={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); live.retry(); }} /> : null;
+
+  // Stage 3 phone (sheet PA_PayPeriod): amount card, staff rows, summary, section rows, one main action. Desktop below is untouched.
+  if (phone) {
+    return (
+      <>
+        {editSheet}
+        <PhonePayPeriod p={p} canManage={!!live.data?.canManage} canRemind={!!live.data?.canRemind} banks={banks} bankNote={BANK_MISSING} onEdit={() => setEditing(true)} onChanged={live.retry} />
+      </>
+    );
+  }
 
   return (
     <div>
       <Back />
-      {editing ? <PayrollEditSheet period={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); live.retry(); }} /> : null}
+      {editSheet}
 
       {/* Phones: cover, status, the key numbers, then the staff list below. */}
       <PhoneDetailHead backHref={PAYROLL_HREF} backLabel="Payroll" visual={{ kind: "icon", icon: <Wallet /> }} title={p.clientName} status={<PayrollChip p={p} />} line={`${p.label} · ${where}`} />

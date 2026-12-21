@@ -15,7 +15,9 @@ import { useOnboardingLabel } from "@/components/admin/team-access/ClientsNotInv
 import { useLiveActivity, useLiveCompliance, useLiveContacts, useLiveOpenJobs } from "./ClientLiveTabs";
 import { Can } from "@/components/admin/Can";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ClientAvatar } from "@/components/client/ClientAvatar";
+import "@/components/admin/phone/pa.css";
 import { useId } from "react";
 import { useIsPhone } from "@/components/applicant/motion";
 import { ActionsMenu } from "@/components/admin/applicants/ActionsMenu";
@@ -35,6 +37,7 @@ import { formatDateTime } from "@/lib/admin/sort";
 import { useClient } from "@/lib/admin/clients/hooks";
 import type { ClientDetail } from "@/lib/admin/clients/types";
 import { AssignHrButton, ClientHrProvider, hrOf, hrPeople, useHrCoverage } from "./ClientHr";
+import { PhoneBusiness, PhoneCompliance, PhoneContacts, PhoneOutlets, PhoneRequests } from "./PhonePanels";
 import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel } from "./OrgPanels";
 import { CLIENTS_HREF, CLIENT_REQUESTS_HREF, clientVacanciesHref, createVacancyForHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletHref } from "./parts";
 
@@ -110,6 +113,86 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
     compliance: <Compliance c={c} />,
     activity: <ClientActivity c={c} />,
   }[tab];
+  const params = useSearchParams();
+  const pathname = usePathname();
+  // Stage 3 phone (sheet PA_Client): logo, name, type · city, ONE status; three numbers; one row per section, each its
+  // own page (?tab=<section>); ONE primary action at the end. Desktop below is untouched.
+  if (phone) {
+    const label: Record<TabKey, string> = { overview: "Business details", outlets: "Outlets", staff: "Staff", performance: "Performance", vacancies: "Jobs", requests: "Requests", contacts: "Contacts", compliance: "Compliance", activity: "Activity" };
+    const rawTab = params.get("tab");
+    const open = (k: TabKey) => router.push(`${pathname}?tab=${k}`, { scroll: true });
+    if (rawTab && TABS.some((t) => t.key === rawTab)) {
+      const phonePanel: Partial<Record<TabKey, React.ReactNode>> = { overview: <PhoneBusiness c={c} />, outlets: <PhoneOutlets c={c} />, requests: <PhoneRequests c={c} />, contacts: <PhoneContacts c={c} />, compliance: <PhoneCompliance c={c} /> };
+      return (
+        <div className="pa pa-body" style={{ gap: 12 }}>
+          <div><h1 className="pa-h1 text-[24px]!">{label[rawTab as TabKey]}</h1><p className="pa-sub mt-1">{c.name}</p></div>
+          <div className="min-w-0">{phonePanel[rawTab as TabKey] ?? panel}</div>
+        </div>
+      );
+    }
+    const sub: Record<TabKey, string> = {
+      overview: [c.business.type, c.business.city, c.reference].filter(Boolean).join(" · "),
+      outlets: c.outlets.length ? c.outlets.map((o) => o.name).join(", ") : "No outlets yet",
+      staff: `${c.activeStaff} placed`,
+      performance: "Attendance and client feedback",
+      vacancies: `${c.openVacancies} open`,
+      requests: "Staff requests from this client",
+      contacts: c.contacts.length ? `${c.contacts.length} ${c.contacts.length === 1 ? "person" : "people"}` : "None yet",
+      compliance: c.compliance ? `${c.compliance.verified} of ${c.compliance.total} documents verified` : "Agreements and sign-in",
+      activity: c.activity.length ? `${c.activity.length} updates` : "No activity yet",
+    };
+    const ICON: Record<TabKey, React.ReactNode> = {
+      overview: <path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" />,
+      outlets: <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />,
+      staff: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6" />,
+      performance: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+      vacancies: <path d="M4 8h16v12H4zM9 8V5h6v3" />,
+      requests: <path d="M4 6h16v12H4zM4 7l8 6 8-6" />,
+      contacts: <path d="M5 4h14v16H5zM12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17a4 4 0 0 1 8 0" />,
+      compliance: <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" />,
+      activity: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />,
+    };
+    const nums: { k: TabKey; value: number; label: string }[] = [
+      { k: "outlets", value: c.outletsCount, label: c.outletsCount === 1 ? "Outlet" : "Outlets" },
+      { k: "staff", value: c.activeStaff, label: "Staff" },
+      { k: "vacancies", value: c.openVacancies, label: c.openVacancies === 1 ? "Open job" : "Open jobs" },
+    ];
+    const tone = c.status === "active" ? "ok" : c.status === "onboarding" || c.status === "invited" ? "wn" : "mu";
+    return (
+      <div className="pa pa-body" style={{ gap: 12 }}>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <ClientAvatar name={c.name} size={84} />
+          <h1 className="pa-h1 mt-2 text-[24px]!">{c.name}</h1>
+          <span className="text-[14px] text-(--ap-muted)">{[c.business.type, c.business.city, sinceText(c.createdAt)].filter(Boolean).join(" · ")}</span>
+          <span className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+            <span className={`pa-chip ${tone}`}><span className="pa-dot" aria-hidden="true" />{statusLabel ?? (c.status.charAt(0).toUpperCase() + c.status.slice(1))}</span>
+            {!c.assignedHr.primary ? <span className="pa-chip ro"><span className="pa-dot" aria-hidden="true" />No HR</span> : null}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {nums.map((n) => (
+            <button key={n.k} type="button" onClick={() => open(n.k)} className="pa-card p-3 text-center">
+              <b className="block text-[22px] leading-tight text-(--ap-ink) tabular-nums">{n.value}</b>
+              <span className="pa-sub block whitespace-normal!">{n.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="pa-card overflow-hidden">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" onClick={() => open(t.key)} className="pa-row w-full text-left">
+              <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICON[t.key]}</svg></span>
+              <span className="min-w-0 flex-1"><span className="pa-nm block truncate text-[15px]!">{label[t.key]}</span><span className="pa-sub block truncate">{sub[t.key]}</span></span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          ))}
+        </div>
+        <Can cap="vacancy.create">
+          <div className="pa-foot pa-foot-bare"><Link href={createVacancyForHref(c.id)} className="pa-pbtn flex items-center justify-center">New job</Link></div>
+        </Can>
+      </div>
+    );
+  }
+
   return (
     <div>
       {/* Phones: cover, one status, Requests / Vacancies, a short counted list, ONE sticky primary action. */}
