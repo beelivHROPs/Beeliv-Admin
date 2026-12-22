@@ -22,6 +22,7 @@ import { AssignHrButton, useClientHr } from "./ClientHr";
 import { useLiveCompliance } from "./ClientLiveTabs";
 import { CLIENT_REQUESTS_HREF, clientVacanciesHref, createVacancyForHref, NO_HR_LINE, OrgStatusChip, outletHref, vacancyHref } from "./parts";
 import { WhoCanSignIn } from "./WhoCanSignIn";
+import { PaSeg } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
 
 export function Arrow() {
@@ -88,10 +89,10 @@ export function PhoneStaff({ staff, outlets }: { staff: ClientStaffRow[]; outlet
   const statuses = STAFF_STATUS_OPTIONS.filter((o) => !o.key || inOutlet.some((s) => s.status === o.key));
   return (
     <div className="flex flex-col gap-3">
-      <label className="pa-search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
-        <input type="search" aria-label="Search staff" placeholder="Search name, role or reference" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
+      {/* Status = the sliding bar, outlet = the ONE pill row under it (locked 2026-12-21: never two pill rows). */}
+      {statuses.length > 2 ? (
+        <PaSeg label="Status" value={status} onChange={setStatus} options={statuses.map((o): [string, string, number] => [o.key, o.label, o.key ? inOutlet.filter((s) => s.status === o.key).length : inOutlet.length])} />
+      ) : null}
       {outlets && outlets.length > 1 ? (
         <div role="group" aria-label="Outlet" className="pa-pills">
           <button type="button" className="pa-pill" aria-pressed={!outletId} onClick={() => setOutletId("")}>All outlets {staff.length}</button>
@@ -100,13 +101,10 @@ export function PhoneStaff({ staff, outlets }: { staff: ClientStaffRow[]; outlet
           ))}
         </div>
       ) : null}
-      {statuses.length > 2 ? (
-        <div role="group" aria-label="Status" className="pa-pills">
-          {statuses.map((o) => (
-            <button key={o.key || "all"} type="button" className="pa-pill" aria-pressed={status === o.key} onClick={() => setStatus(o.key)}>{o.label} {o.key ? inOutlet.filter((s) => s.status === o.key).length : inOutlet.length}</button>
-          ))}
-        </div>
-      ) : null}
+      <label className="pa-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+        <input type="search" aria-label="Search staff" placeholder="Search name, role or reference" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
       {rows.length === 0 ? (
         <Empty>No staff match. Try a different name, outlet or status.</Empty>
       ) : (
