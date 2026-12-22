@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { uploadOwnPhoto } from "@/components/shared/ProfilePhotoControl";
 import { AccountSetup } from "@/components/shared/setup/AccountSetup";
 import { createClientSetupService } from "@/lib/client/setup-service";
 import type { AuthMode } from "@/lib/auth/mode";
@@ -19,5 +20,5 @@ const CLIENT_PROFILE_STEPS = [
 
 export function SetupBody({ mode }: { mode: AuthMode }) {
   const service = useMemo(() => createClientSetupService(mode), [mode]);
-  return <AccountSetup portal="client" mode={mode} service={service} brand="Beeliv Client" what="Your client workspace" home="/client" supportHref="/client/support" profileSteps={CLIENT_PROFILE_STEPS} />;
+  return <AccountSetup portal="client" mode={mode} service={service} brand="Beeliv Client" what="Your client workspace" home="/client" supportHref="/client/support" profileSteps={CLIENT_PROFILE_STEPS} uploadPhoto={(f) => uploadOwnPhoto("client", f)} />;
 }

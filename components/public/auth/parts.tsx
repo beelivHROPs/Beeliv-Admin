@@ -58,18 +58,23 @@ export function IconTile({
   children,
   delay = 0.1,
   slot,
+  phoneHide = false,
 }: {
   children: ReactNode;
   delay?: number;
   slot?: IllustrationKey;
+  /** Hide on phones (under 768px): the approved phone sheet has no tile on this screen. */
+  phoneHide?: boolean;
 }) {
   const cfg = slot ? IMAGE_SLOTS[slot] : null;
   const art = cfg?.src ?? null;
   return (
     <motion.div
       data-ps-reveal
+      data-art={art ? "" : undefined}
+      data-phone-hide={phoneHide ? "" : undefined}
       className={cn(
-        "flex items-center justify-center text-(--beeliv-purple)",
+        "au-tile flex items-center justify-center text-(--beeliv-purple)",
         art
           ? "relative h-24 w-24 wf-d:h-14 wf-d:w-14 wf-d:rounded-[18px] wf-d:bg-[rgba(91,8,123,.08)]"
           : "h-14 w-14 rounded-[18px] bg-[rgba(91,8,123,.08)]",

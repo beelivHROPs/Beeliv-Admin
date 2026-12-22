@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { ADMIN_THEME } from "@/components/admin/AdminShell";
 import { AccountSetup } from "@/components/shared/setup/AccountSetup";
+import { uploadOwnPhoto } from "@/components/shared/ProfilePhotoControl";
 import { createAdminSetupService } from "@/lib/admin/setup/service";
 import type { AuthMode } from "@/lib/auth/mode";
 import { MfaPanel } from "./MfaPanel";
@@ -23,6 +24,7 @@ export function SetupBody({ mode }: { mode: AuthMode }) {
       what="The admin workspace"
       home="/admin"
       themeClass={ADMIN_THEME}
+      uploadPhoto={(f) => uploadOwnPhoto("admin", f)}
       renderSecurity={({ onVerified, preview }) => <MfaPanel onVerified={onVerified} service={service} preview={preview} embedded />}
     />
   );

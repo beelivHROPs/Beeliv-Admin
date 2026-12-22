@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -72,6 +73,11 @@ export type AccountSetupProps = {
   renderSecurity?: (ctx: { onVerified: () => void; preview: boolean }) => ReactNode;
   /** The non-blocking "Complete your profile" steps this app will offer on Home. Empty for Admin. */
   profileSteps?: ProfileStepPreview[];
+  /**
+   * Optional photo (lead 2026-12-22: "the photo is optional", "make it save it"). Phones offer it on Your details. The
+   * server only takes a photo once the account is active, so it is held here and sent right after setup finishes.
+   */
+  uploadPhoto?: (file: File) => Promise<void>;
 };
 
 export function AccountSetup(props: AccountSetupProps) {
@@ -163,9 +169,9 @@ function stepInfo(id: StepId, d: AdminSetup): { title: string; why: string; glyp
 
 const CARD = "rounded-[22px] border border-(--ap-line) bg-(--ap-surface,#fff) shadow-[0_1px_2px_rgba(0,0,0,.04),0_14px_28px_-16px_rgba(0,0,0,.18)]";
 // The hero pill reads dark text on the light dark-mode fill (Staff and Client dark mode).
-const DARK_BTN = "[html[data-staff-theme=dark]_&_.au-btn]:!text-[#1c1740] [html[data-client-theme=dark]_&_.au-btn]:!text-[#1c1740] [html[data-staff-theme=dark]_&_.au-btn:hover]:!bg-(--ap-violet-2) [html[data-client-theme=dark]_&_.au-btn:hover]:!bg-(--ap-violet-2)";
+const DARK_BTN = "max-[767px]:[html[data-admin-theme=dark]_&_.au-btn]:!bg-[#8b2252] max-[767px]:[html[data-admin-theme=dark]_&_.au-btn]:!text-white [html[data-staff-theme=dark]_&_.au-btn]:!text-[#1c1740] [html[data-client-theme=dark]_&_.au-btn]:!text-[#1c1740] [html[data-staff-theme=dark]_&_.au-btn:hover]:!bg-(--ap-violet-2) [html[data-client-theme=dark]_&_.au-btn:hover]:!bg-(--ap-violet-2)";
 
-function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, home, supportHref, themeClass, renderSecurity, profileSteps = [] }: AccountSetupProps & { data: AdminSetup; setData: (d: AdminSetup) => void; reload: () => void }) {
+function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, home, supportHref, themeClass, renderSecurity, profileSteps = [], uploadPhoto }: AccountSetupProps & { data: AdminSetup; setData: (d: AdminSetup) => void; reload: () => void }) {
   const router = useRouter();
   const signInHref = authPaths(portal).loginPath;
   const preview = mode === "preview" && process.env.NODE_ENV !== "production";
@@ -198,6 +204,8 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
   const [attempted, setAttempted] = useState(false);
   const [saved, setSaved] = useState("");
   const autoStarted = useRef(false);
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
 
   const nameErr = name.trim() ? undefined : "Enter your full name.";
   const phoneErr = phoneError(phone) ?? undefined;
@@ -298,6 +306,8 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
     try {
       const res = await service.finish();
       if (res.ok && res.setup.state === "active") {
+        // The optional photo goes up now the account is active. Never blocks getting in.
+        if (photo && uploadPhoto && !preview) await uploadPhoto(photo.file).catch(() => toast.add({ title: "Your photo was not saved", description: "Add it again from Settings.", type: "error" }));
         // Navigate ONLY after the server confirmed completion.
         router.replace(home);
         return;
@@ -440,7 +450,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
   /** The footer of the step card: Back on the left, ONE primary action on the right. Below 1024px it is a sticky bottom bar. */
   const actionBar = (primary: ReactNode, secondary?: ReactNode) =>
     primary || secondary || back ? (
-      <div className="z-30 flex items-center gap-2 max-[1023px]:fixed max-[1023px]:inset-x-0 max-[1023px]:bottom-0 max-[1023px]:border-t max-[1023px]:border-(--ap-line) max-[1023px]:bg-(--ap-surface,#fff) max-[1023px]:px-4 max-[1023px]:pt-3 max-[1023px]:pb-[calc(12px+env(safe-area-inset-bottom))] max-[1023px]:shadow-[0_-10px_24px_-18px_rgba(0,0,0,.35)] min-[1024px]:mt-8 min-[1024px]:border-t min-[1024px]:border-(--ap-line-2) min-[1024px]:pt-5">
+      <div className="z-30 flex items-center gap-2 max-[1023px]:fixed max-[1023px]:inset-x-0 max-[1023px]:bottom-0 max-[1023px]:border-t max-[1023px]:border-(--ap-line) max-[1023px]:bg-(--ap-surface,#fff) max-[767px]:border-t-0 max-[767px]:!bg-(--ap-bg) max-[767px]:!shadow-none max-[1023px]:px-4 max-[1023px]:pt-3 max-[1023px]:pb-[calc(12px+env(safe-area-inset-bottom))] max-[1023px]:shadow-[0_-10px_24px_-18px_rgba(0,0,0,.35)] min-[1024px]:mt-8 min-[1024px]:border-t min-[1024px]:border-(--ap-line-2) min-[1024px]:pt-5">
         {back ?? (nextOpen ? <span className="text-[14.5px] text-(--ap-ink-2) max-[1023px]:hidden">Next: {stepInfo(nextOpen, data).title}</span> : null)}
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 min-[1024px]:flex-none">
           {secondary}
@@ -487,6 +497,38 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       return {
         content: (
           <div className="flex flex-col gap-5 min-[1024px]:grid min-[1024px]:grid-cols-2 min-[1024px]:gap-4">
+            {/* Phone (sheet PX setup): optional photo first. Desktop unchanged. */}
+            {uploadPhoto ? (
+              <div className="flex items-center gap-3.5 min-[768px]:hidden">
+                <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--ap-tint-soft) text-(--ap-violet)" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob:) of the chosen photo */}
+                  {photo ? <img src={photo.url} alt="" className="size-full object-cover" /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>}
+                </span>
+                <button type="button" onClick={() => photoInput.current?.click()} className={`h-10 rounded-full border border-(--ap-line) bg-(--ap-surface,#fff) px-4 text-[14px] font-bold text-(--ap-ink) ${FOCUS}`}>
+                  {photo ? "Change photo" : "Add photo"}
+                </button>
+                <span className="text-[13px] text-(--ap-muted)">Optional</span>
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-label="Choose a profile photo"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return void toast.add({ title: "Choose a JPG, PNG or WebP picture", type: "error" });
+                    if (f.size > 5 * 1024 * 1024) return void toast.add({ title: "That picture is over 5 MB", description: "Choose a smaller one.", type: "error" });
+                    setPhoto((old) => {
+                      if (old) URL.revokeObjectURL(old.url);
+                      return { file: f, url: URL.createObjectURL(f) };
+                    });
+                  }}
+                />
+              </div>
+            ) : null}
             <div className="flex flex-col gap-2">
               <label htmlFor="setup-name" className="text-[15px] font-semibold text-(--ap-ink)">
                 Full name
@@ -513,7 +555,23 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
               <PhoneInput quiet id="setup-phone" value={phone} onChange={setPhone} invalid={tried && Boolean(phoneErr)} />
               <FieldError id="setup-phone-err">{tried ? phoneErr : undefined}</FieldError>
             </div>
-            <p className="text-[14px] leading-snug text-(--ap-muted) min-[1024px]:col-span-2">Your email is the one your invite came to. Each phone number can be used on one account only.</p>
+            <p className="text-[14px] leading-snug text-(--ap-muted) max-[767px]:hidden min-[1024px]:col-span-2">Your email is the one your invite came to. Each phone number can be used on one account only.</p>
+            {/* Phone: the email as a locked field, then the job title HR set (read only until Beeliv lets people edit it). */}
+            <div className="flex flex-col gap-2 min-[768px]:hidden">
+              <span className="text-[15px] font-semibold text-(--ap-ink)">Email</span>
+              <span className="flex h-12 items-center gap-2 rounded-xl bg-(--ap-tint-soft) px-3.5 text-[15px] text-(--ap-ink-2)">
+                <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">{data.email}</span>
+              </span>
+              <span className="text-[13px] leading-snug text-(--ap-muted)">Your email is the one your invitation came to. Each phone number can be used on one account only.</span>
+            </div>
+            {portal === "admin" && data.invite?.title ? (
+              <div className="flex flex-col gap-2 min-[768px]:hidden">
+                <span className="text-[15px] font-semibold text-(--ap-ink)">Job title</span>
+                <span className="flex h-12 items-center rounded-xl border border-(--ap-line) bg-(--ap-surface,#fff) px-3.5 text-[15px] text-(--ap-ink)">{data.invite.title}</span>
+                <span className="text-[13px] text-(--ap-muted)">Set by Beeliv on your invitation.</span>
+              </div>
+            ) : null}
           </div>
         ),
         bar: actionBar(<SubmitButton label="Continue" pendingLabel="Saving..." pending={busy} />),
@@ -574,8 +632,14 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       <ConfirmHost />
       {/* Prototype DK_Setup_* / DK_Setup_phone: BEELIV wordmark; desktop has help + Sign out top right; phones show the step bar. */}
       <div className="flex items-center justify-between gap-3">
-        <span className="font-[Lora,Georgia,serif] text-[21px] font-semibold tracking-[0.06em] text-(--ap-violet) uppercase" aria-label={brand}>
+        <span className="font-[Lora,Georgia,serif] text-[21px] font-semibold tracking-[0.06em] text-(--ap-violet) uppercase max-[767px]:hidden" aria-label={brand}>
           Beeliv
+        </span>
+        <span className="flex items-center gap-2.5 min-[768px]:hidden">
+          <span className="flex size-11 items-center justify-center rounded-xl shadow-[0_1px_2px_rgba(28,18,40,.08)]" style={{ background: "#fff" }}>
+            <Image src="/beeliv-logo-mark-v2.png" alt="Beeliv Hospitality" width={214} height={223} className="h-auto w-9" priority />
+          </span>
+          <b className="text-[15px] font-bold text-(--ap-ink)">{brand}</b>
         </span>
         <span className="text-[14px] text-(--ap-muted) tabular-nums min-[1024px]:hidden">{position}</span>
         <span className="flex items-center gap-4 max-[1023px]:hidden">
@@ -604,7 +668,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       <div className="flex flex-col gap-5 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-8">
         {/* Left: welcome + progress, sticky on desktop. Below 1024px only the compact welcome shows here. */}
         <aside aria-label="Your progress" className="flex min-w-0 flex-col gap-5 min-[1024px]:sticky min-[1024px]:top-6">
-          <section aria-labelledby="journey-title" className={`${heroSurface(portal)} p-5 min-[1024px]:p-6`}>
+          <section aria-labelledby="journey-title" className={`${heroSurface(portal)} p-5 max-[767px]:hidden min-[1024px]:p-6`}>
             <JourneyHeroDeco />
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -662,7 +726,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
           {unknown ? <OutcomeUnknownNotice onCheck={() => void checkCompletion()} checking={checking} onRetry={canRetry ? retryUnknown : undefined} resultMessage={checkMsg} supportRef={unknown.supportRef} /> : null}
 
           {doneElsewhere.length > 0 ? (
-            <ul aria-label="Done" className={`${CARD} flex flex-col divide-y divide-(--ap-line-2) min-[1024px]:hidden`}>
+            <ul aria-label="Done" className={`${CARD} flex flex-col divide-y divide-(--ap-line-2) max-[767px]:hidden min-[1024px]:hidden`}>
               {doneElsewhere.map((id) => {
                 const s = stepInfo(id, data);
                 return (
@@ -683,7 +747,7 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
             </ul>
           ) : null}
 
-          <section aria-labelledby="su-step-title" className={`${CARD} p-5 min-[768px]:p-7 min-[1024px]:flex min-[1024px]:min-h-[460px] min-[1024px]:flex-col min-[1024px]:p-9`}>
+          <section aria-labelledby="su-step-title" className={`${CARD} p-5 max-[767px]:rounded-none max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0 max-[767px]:shadow-none min-[768px]:p-7 min-[1024px]:flex min-[1024px]:min-h-[460px] min-[1024px]:flex-col min-[1024px]:p-9`}>
             <form
               noValidate
               className="flex flex-1 flex-col"
@@ -695,10 +759,10 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
               <div key={shown ?? "finish"} className="ap-step-fwd flex flex-col gap-6">
                 <div>
                   <p className="ap-eb mb-2 tabular-nums max-[1023px]:hidden">{position}</p>
-                  <h2 id="su-step-title" tabIndex={-1} className="text-[24px] leading-tight font-bold text-(--ap-ink) outline-none min-[1024px]:text-[30px]">
+                  <h2 id="su-step-title" tabIndex={-1} className="text-[24px] leading-tight font-bold text-(--ap-ink) outline-none max-[767px]:font-(family-name:--font-phone-serif) max-[767px]:text-[28px] max-[767px]:font-semibold min-[1024px]:text-[30px]">
                     {info ? info.title : working ? "Setting up your account" : blocked ? "Almost there" : "Finishing your setup"}
                   </h2>
-                  <p className="mt-2 max-w-[56ch] text-[16px] leading-normal text-(--ap-ink-2)">{info ? info.why : working ? "One moment. We'll take you in as soon as Beeliv confirms it." : blocked ? "Beeliv could not finish your setup yet. Here is why." : "Your steps are done. We're checking your setup with Beeliv."}</p>
+                  <p className="mt-2 max-w-[56ch] text-[16px] leading-normal text-(--ap-ink-2) max-[767px]:text-[14.5px] max-[767px]:text-(--ap-muted)">{info ? info.why : working ? "One moment. We'll take you in as soon as Beeliv confirms it." : blocked ? "Beeliv could not finish your setup yet. Here is why." : "Your steps are done. We're checking your setup with Beeliv."}</p>
                 </div>
                 {body.content}
               </div>
@@ -734,7 +798,7 @@ function AgreementsList({ list, ticks, hint, themeClass, onTick }: { list: Setup
           return (
             <li key={a.id} className={`flex items-start gap-3 px-4 py-3.5 ${missing ? "bg-(--ap-tint-soft)" : ""}`}>
               {/* Custom box: filled with the app's primary colour when ticked (also when already accepted), white tick. */}
-              <span className="relative mt-0.5 inline-flex size-5 shrink-0">
+              <span className={`relative mt-0.5 inline-flex size-5 shrink-0 ${a.required || a.body === null ? "" : "max-[767px]:hidden"}`}>
                 <input
                   id={`agr-${a.id}`}
                   type="checkbox"
@@ -758,6 +822,15 @@ function AgreementsList({ list, ticks, hint, themeClass, onTick }: { list: Setup
                   ) : (
                     <ReadButton title={a.title} version={a.version} body={a.body} themeClass={themeClass} onRead={() => {}} onAccept={locked ? undefined : () => onTick(a.id, true)} label="Read the full text" asLink />
                   )}
+                  {!a.required && a.body !== null ? (
+                    <span className="mt-1.5 flex w-full gap-2 min-[768px]:hidden" role="group" aria-label={`${a.title}: your answer`}>
+                      {([[true, "Accept"], [false, "No thanks"]] as const).map(([v, word]) => (
+                        <button key={word} type="button" aria-pressed={(ticks[a.id] === true) === v} onClick={() => onTick(a.id, v)} className={`h-10 flex-1 rounded-full border text-[14px] font-bold ${(ticks[a.id] === true) === v ? "border-transparent bg-(--su-btn) text-white" : "border-(--ap-line) bg-(--ap-surface,#fff) text-(--ap-ink)"}`} style={{ ["--su-btn" as string]: "var(--staff-fill, var(--client-fill, var(--admin-fill, var(--ap-violet, #5b087b))))" }}>
+                          {word}
+                        </button>
+                      ))}
+                    </span>
+                  ) : null}
                   {locked ? (
                     <span className="inline-flex items-center gap-1 font-semibold text-(--ap-ok)">
                       <Check className="size-3.5" aria-hidden="true" /> Accepted

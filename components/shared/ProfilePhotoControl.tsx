@@ -44,6 +44,18 @@ async function post(app: "admin" | "client", action: string, body: Record<string
   return ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 }
 
+/** Upload the signed-in person's own photo (used by account setup right after it finishes). Throws on failure. */
+export async function uploadOwnPhoto(app: "admin" | "client", file: File): Promise<void> {
+  const blob = await squareJpeg(file);
+  const begin = await post(app, "begin", { ext: "jpg" });
+  if (begin.ok !== true || typeof begin.uploadUrl !== "string") throw new Error("begin");
+  const put = await fetch(begin.uploadUrl, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+  if (!put.ok) throw new Error("upload");
+  const saved = await post(app, "save", { key: begin.key });
+  if (saved.ok !== true) throw new Error("save");
+  await refreshOwnPhoto(app);
+}
+
 export function ProfilePhotoControl({ app, live, hasPhoto }: { app: "admin" | "client"; live: boolean; hasPhoto: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
