@@ -28,6 +28,8 @@ import type { ReportData, ReportId, ReportQuery } from "@/lib/admin/reports/type
 import { daysAgoIso, PERIODS, REPORTS_HREF, isoDay } from "./meta";
 import { ReportChartPanel } from "./ReportCharts";
 import dynamic from "next/dynamic";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneReport } from "./PhoneReport";
 
 const TrendLine = dynamic(() => import("@/components/shared/charts/TrendLine").then((m) => m.TrendLine), { ssr: false, loading: () => <div className="h-[120px]" /> });
 
@@ -54,6 +56,19 @@ export function ReportView({ report }: { report: ReportId }) {
   const narrowed = !!(query.clientId || query.vacancyId) || preset.value !== "90";
   const clear = () => url.set({ client: undefined, vacancy: undefined, period: undefined, from: undefined, to: undefined });
   const vacOptions = (facets?.vacancies ?? []).filter((v) => !query.clientId || v.clientId === query.clientId);
+  const phone = useIsPhone() === true;
+  // Phones: the sheet page (PA_Report). Same query and URL filters; desktop below is unchanged.
+  if (phone)
+    return (
+      <PhoneReport
+        data={data} status={live.status} retry={live.retry} facets={facets}
+        period={preset.value} onPeriod={(v) => url.set({ period: v === "90" ? undefined : v, from: undefined, to: undefined })}
+        clientId={query.clientId} onClient={(v) => url.set({ client: v === ANY ? undefined : v, vacancy: undefined })}
+        vacancyId={query.vacancyId} onVacancy={(v) => set("vacancy", v)}
+        from={from} to={to} today={today} onFrom={(v) => url.set({ from: v })} onTo={(v) => url.set({ to: v })} badRange={badRange}
+        limit={limit} onMore={more} narrowed={narrowed} onClear={clear}
+      />
+    );
 
   const defs: FilterDef[] = [
     { key: "period", label: "Period", value: preset.value, control: "chips", onChange: (v) => url.set({ period: v === "90" ? undefined : v, from: undefined, to: undefined }), options: PERIODS.map((p) => ({ value: p.value, label: p.label })) },

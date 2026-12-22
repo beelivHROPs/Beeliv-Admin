@@ -59,7 +59,7 @@ export function BeelivArea({ points, name, unit = "", summary, height = 200, per
             </filter>
           </defs>
           <CartesianGrid stroke={c.grid} strokeDasharray="2 6" strokeOpacity={0.7} vertical={false} />
-          <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} tickMargin={8} interval={0} />
+          <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} tickMargin={8} interval={points.length > 7 ? Math.ceil(points.length / 4) - 1 : 0} />
           <YAxis domain={[lo, hi]} ticks={[lo, mid, hi]} tickFormatter={(n) => `${n}${unit}`} tick={axis} tickLine={false} axisLine={false} width={44} />
           <Tooltip
             cursor={{ stroke: c.line, strokeOpacity: 0.35, strokeWidth: 1.5, strokeDasharray: "4 4" }}
