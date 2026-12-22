@@ -330,9 +330,17 @@ export function LoginForm({
             className="-mt-1 flex items-center justify-between"
           >
             <CheckField id="li-r" checked={remember} onChange={setRemember}>
-              {portal === "admin" ? "Remember me for 30 days" : LOGIN_COPY.remember}
+              {portal === "admin" ? (
+                <>
+                  {/* Phones: same short label as the other apps, so "Forgot password?" stays on one line. */}
+                  <span className="max-[767px]:hidden">Remember me for 30 days</span>
+                  <span className="min-[768px]:hidden">{LOGIN_COPY.remember}</span>
+                </>
+              ) : (
+                LOGIN_COPY.remember
+              )}
             </CheckField>
-            <Link href={paths.forgotPath} className="py-2.5 text-sm font-medium">
+            <Link href={paths.forgotPath} className="py-2.5 text-sm font-medium max-[767px]:whitespace-nowrap">
               <T>{LOGIN_COPY.forgot}</T>
             </Link>
           </Reveal>

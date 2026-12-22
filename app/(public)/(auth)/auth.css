@@ -577,6 +577,11 @@
   .au-shell .au-brandname {
     display: block;
   }
+  /* "Resend the link" reads as a link (underlined), never a second button. */
+  .au-shell .au-resend {
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+  }
 }
 .au-brandname {
   display: none;

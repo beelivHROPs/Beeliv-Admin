@@ -116,7 +116,7 @@ export function SentPanel({
   return (
     <AuthFrame screen="sent" skeleton={skeleton} portal={portal === "talent" ? undefined : portal}>
       <AuthBody as="div" logo={false}>
-        <IconTile>
+        <IconTile phoneHide>
           <MailDrawIcon still={skeleton} />
         </IconTile>
 
@@ -164,13 +164,13 @@ export function SentPanel({
                 type="button"
                 onClick={onResend}
                 aria-disabled={!canResend}
-                className="inline cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-sm font-medium text-(--beeliv-purple) transition-colors duration-300 hover:text-(--deep-plum) aria-disabled:cursor-default aria-disabled:text-(--muted-text) aria-disabled:hover:text-(--muted-text)"
+                className="inline cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-sm font-medium text-(--beeliv-purple) au-resend transition-colors duration-300 hover:text-(--deep-plum) aria-disabled:cursor-default aria-disabled:text-(--muted-text) aria-disabled:hover:text-(--muted-text)"
               >
                 <T>{waiting ? AUTH_MESSAGES.resendWait(remaining) : SENT_COPY.resend}</T>
               </button>
             ) : (
               // Opened without an address in the URL: nothing to resend to.
-              <Link href={paths.forgotPath} className="font-medium">
+              <Link href={paths.forgotPath} className="au-resend font-medium">
                 <T>{SENT_COPY.resend}</T>
               </Link>
             )}
