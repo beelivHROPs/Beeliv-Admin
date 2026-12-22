@@ -170,7 +170,7 @@ export function SentPanel({
               </button>
             ) : (
               // Opened without an address in the URL: nothing to resend to.
-              <Link href={paths.forgotPath} className="font-medium">
+              <Link href={paths.forgotPath} className="au-resend font-medium">
                 <T>{SENT_COPY.resend}</T>
               </Link>
             )}
