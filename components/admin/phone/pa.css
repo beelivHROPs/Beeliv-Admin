@@ -249,6 +249,8 @@ html[data-admin-theme="dark"] .pa :is(.pa-q, .pa-q-note, .pa-ans-mute) { color: 
 html[data-admin-theme="dark"] .pa .pa-qa { border-top-color: var(--ap-line); }
 /* Multi-line boxes on phone pages (Client review summary, Notes). */
 .pa textarea.pa-input { height: auto; min-height: 104px; padding-top: 12px; padding-bottom: 12px; border-radius: 18px; line-height: 1.45; resize: vertical; }
+/* Reply box in a thread footer: the sheet's 46px pill (PA_Thread), grows with the text up to 132px. */
+.pa textarea#pa-reply.pa-input { min-height: 46px; max-height: 132px; padding: 11px 16px; border-radius: 23px; line-height: 1.4; resize: none; }
 
 /* Staff record sections on phone (Stage 3): the shared desktop pieces take the approved phone look inside .pa only.
    StatusChip / Pill carry data-pa-tone, DCard carries data-pa-card; desktop never has a .pa ancestor, so it is unchanged. */

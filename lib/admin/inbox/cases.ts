@@ -26,7 +26,20 @@ export type CaseSource = {
   kind: "enquiry" | "request"; name: string; email: string; phone: string; jobTitle: string; bestTime: string; business: string; outlet: string; location: string; needs: string[];
   recruitment: { roles: string; headcount: string; location: string; startDate: string } | null; training: { topics: string; teamSize: string } | null; message: string;
   role: string; headcount: string; department: string; startDate: string; reason: string; progress: string;
+  /** Staff requests only (inbox_source): used to open the job form pre-filled and link the job back. */
+  requestId: string; clientId: string; outletId: string;
 };
+
+/** "Create job from this request": the job form opens pre-filled and the saved job is linked to the request
+ *  (VacancyForm reads ?fromRequest=). Null when it does not apply (not a request, closed, or jobs not live). */
+export function createJobHref(s: CaseSource | null, outletName: string): string | null {
+  if (!s || s.kind !== "request" || !s.requestId || !s.clientId || s.progress === "closed") return null;
+  if (process.env.NEXT_PUBLIC_VACANCIES_BACKEND_ENABLED !== "true" && process.env.NODE_ENV === "production") return null;
+  const q = new URLSearchParams({ client: s.clientId, title: s.role, department: s.department, openings: /^\d{1,3}$/.test(s.headcount) ? s.headcount : "1", fromRequest: s.requestId });
+  if (s.outletId) q.set("outlet", s.outletId);
+  if (outletName) q.set("outletName", outletName);
+  return `/admin/recruitment/vacancies/new?${q}`;
+}
 export type CaseFull = { row: CaseRow; messages: CaseMessage[]; people: Person[]; earlier: number };
 
 type Rec = Record<string, unknown>;
@@ -146,6 +159,7 @@ export async function caseSource(id: string): Promise<CaseSource | null> {
       recruitment: j.recruitment ? { roles: str(r.roles), headcount: any(r.headcount), location: str(r.location), startDate: str(r.startDate) } : null,
       training: j.training ? { topics: str(t.topics), teamSize: any(t.teamSize) } : null, message: str(j.message),
       role: str(j.role), headcount: any(j.headcount), department: str(j.department), startDate: str(j.startDate), reason: str(j.reason), progress: str(j.progress),
+      requestId: str(j.requestId), clientId: str(j.clientId), outletId: str(j.outletId),
     };
   } catch {
     return null;
