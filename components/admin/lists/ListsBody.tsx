@@ -2,7 +2,9 @@
 
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PhoneLists } from "./PhoneLists";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
 import { ChevronRight } from "@/components/applicant/icons";
 import { PageHeading } from "@/components/applicant/primitives";
@@ -23,6 +25,7 @@ export function ListsBody() {
   const d = useListsData();
   const [active, setActive] = useState(SECTIONS[0].key);
   const cur = SECTIONS.find((s) => s.key === active) ?? SECTIONS[0];
+  const phone = useIsPhone();
 
   if (load.status === "loading") return <ListsSkeleton />;
   if (load.status === "error" || load.status === "restricted") {
@@ -33,6 +36,9 @@ export function ListsBody() {
       </div>
     );
   }
+
+  if (phone === null) return null;
+  if (phone) return <Suspense fallback={null}><PhoneLists /></Suspense>;
 
   const countOf = (key: (typeof SECTIONS)[number]["key"]) => (d[key] as { active: boolean }[]).filter((x) => x.active).length;
   const glyph = (Icon: (typeof SECTIONS)[number]["icon"]) => <Icon className="size-[18px] shrink-0 text-(--ap-violet)" aria-hidden="true" />;
