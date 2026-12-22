@@ -70,6 +70,13 @@ export async function submitInvitation(input: InviteInput, mode: AuthMode, demo?
   if (mode === "live") return acceptLive(input);
 
   // ---- development fixtures ----
+  // Like live: a new account first gets a 6-digit code by email, then submits again with it.
+  if (input.profile && !input.code) {
+    const view = await previewFixture(input.token);
+    if (view.state === "valid-new-account") {
+      return { ok: true, status: "code_sent", kind: view.kind === "admin" ? "internal" : view.kind, emailMasked: view.emailMasked };
+    }
+  }
   const res = await acceptFixture(
     { token: input.token, password: input.password, email: input.email, profile: input.profile },
     demo,

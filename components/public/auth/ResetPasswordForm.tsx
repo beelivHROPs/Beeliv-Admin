@@ -36,6 +36,7 @@ import {
   useFieldRefs,
 } from "./fields";
 import { AuthFoot, AuthHeading, IconTile } from "./parts";
+import { CodeBoxes } from "@/components/shared/auth/CodeBoxes";
 
 type Field = "password" | "confirm";
 const ORDER: readonly Field[] = ["password", "confirm"];
@@ -73,6 +74,8 @@ export function ResetPasswordForm({
   const [completionWarning, setCompletionWarning] = useState(false);
   const [needsMfa, setNeedsMfa] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
+  // Authenticator users: passwords first, then the code on its own step.
+  const [mfaStep, setMfaStep] = useState(false);
   const paths = authPaths(portal);
   const framePortal = portal === "talent" ? undefined : portal;
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -143,6 +146,11 @@ export function ResetPasswordForm({
       focusFirstInvalid(ORDER, next);
       return;
     }
+    if (needsMfa && !mfaStep) {
+      setMfaStep(true);
+      return;
+    }
+    if (needsMfa && mfaCode.length !== 6) return;
 
     setPending(true);
     const res = await updatePassword({ password, mfaCode }, portal);
@@ -222,12 +230,13 @@ export function ResetPasswordForm({
         </IconTile>
         <AuthHeading
           headingRef={headingRef}
-          lead={RESET_COPY.headLead}
-          accent={RESET_COPY.headAccent}
-          sub={RESET_COPY.sub}
+          lead={mfaStep ? "Enter your " : RESET_COPY.headLead}
+          accent={mfaStep ? "code." : RESET_COPY.headAccent}
+          sub={mfaStep ? "Open your authenticator app and enter the 6-digit code to save your new password." : RESET_COPY.sub}
           delay={0.22}
         />
 
+        <div className={mfaStep ? "hidden" : "contents"}>
         <Reveal when="mount" y={16} delay={stagger(4, 0.1)}>
           <PasswordField
             id="rp-p"
@@ -248,14 +257,6 @@ export function ResetPasswordForm({
             }}
           />
         </Reveal>
-
-        {needsMfa && (
-          <label className="block space-y-2 text-sm">
-            <span>Authenticator code</span>
-            <input aria-label="Authenticator code" className="w-full rounded-xl border px-4 py-3" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required value={mfaCode} onChange={e => setMfaCode(e.target.value.replace(/\D/g,""))} />
-            <span className="block text-xs">Use the current six-digit code from your authenticator app.</span>
-          </label>
-        )}
 
         <Reveal when="mount" y={16} delay={stagger(5, 0.1)}>
           <PasswordField
@@ -279,13 +280,29 @@ export function ResetPasswordForm({
           />
         </Reveal>
 
+        </div>
+
+        {mfaStep && (
+          <CodeBoxes id="rp-mfa" value={mfaCode} onChange={setMfaCode} label="Six-digit code from your authenticator app" hint="" disabled={pending} />
+        )}
+
         <Reveal when="mount" y={16} delay={stagger(6, 0.1)}>
           <SubmitButton
-            label={RESET_COPY.submit}
+            label={needsMfa && !mfaStep ? "Continue" : RESET_COPY.submit}
             pendingLabel={RESET_COPY.submitting}
             pending={pending || status === "checking"}
+            blocked={mfaStep && mfaCode.length !== 6}
           />
         </Reveal>
+
+        {mfaStep && (
+          <p className="-mt-1 text-center text-[13px] text-(--muted-text)">
+            Want to change the password?{" "}
+            <button type="button" className="font-semibold text-(--beeliv-purple) no-underline" disabled={pending} onClick={() => { setMfaStep(false); setMfaCode(""); }}>
+              Go back
+            </button>
+          </p>
+        )}
 
         <FormAlert>{failure}</FormAlert>
 
