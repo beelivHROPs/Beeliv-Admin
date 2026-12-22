@@ -91,14 +91,13 @@ export function PhoneLeave(p: Props) {
 
   return (
     <div className="pa pa-body" style={{ gap: 12 }}>
-      {/* ONE segmented tab (Jobs pattern, locked 2026-12-21). */}
-      <div role="group" aria-label="Leave view" className="pa-seg">
+      <div role="group" aria-label="Leave view" className="pa-pills">
         {pills.map(([k, label, n]) => (
-          <button key={k} type="button" aria-pressed={!off && p.tab === k} onClick={() => { setOff(false); p.onTab(k); }}>
-            {label}{n ? ` ${n}` : ""}
+          <button key={k} type="button" className="pa-pill" aria-pressed={!off && p.tab === k} onClick={() => { setOff(false); p.onTab(k); }}>
+            {label} {n}
           </button>
         ))}
-        <button type="button" aria-pressed={off} onClick={() => setOff(true)}>Who&rsquo;s off</button>
+        <button type="button" className="pa-pill" aria-pressed={off} onClick={() => setOff(true)}>Who&rsquo;s off</button>
       </div>
 
       {off ? (
