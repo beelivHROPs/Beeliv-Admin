@@ -69,7 +69,6 @@ export function PhoneScheduling({
   busy,
   refreshing,
   onWeek,
-  onClient,
   onOutlet,
   onAdd,
   onEdit,
@@ -101,8 +100,6 @@ export function PhoneScheduling({
   const weekEnd = addDays(roster.weekStart, 6);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(roster.weekStart, i));
   const byDay = (d: string) => roster.shifts.filter((s) => s.date === d).sort((a, b) => a.start.localeCompare(b.start) || a.staff.name.localeCompare(b.staff.name));
-  const clientId = facets.outlets.find((o) => o.id === roster.outletId)?.clientId ?? "";
-  const outletOptions = facets.outlets.filter((o) => o.clientId === clientId);
   const canAdd = roster.canCreateSchedule;
   const addDate = today >= roster.weekStart && today <= weekEnd ? today : roster.weekStart;
   const showPublish = roster.canPublishSchedule && roster.unpublishedCount > 0;
@@ -221,18 +218,15 @@ export function PhoneScheduling({
 
   return (
     <div data-sched-phone="" className={`pa pa-body ${refreshing ? "bv-refreshing" : ""}`} style={{ gap: 12 }} aria-busy={refreshing}>
-      {facets.clients.length > 1 ? (
-        <div role="group" aria-label="Client" className="pa-pills">
-          {facets.clients.map((c) => (
-            <button key={c.id} type="button" className="pa-pill" aria-pressed={c.id === clientId} onClick={() => onClient(c.id)}>{c.name}</button>
-          ))}
-        </div>
-      ) : null}
-      {outletOptions.length > 1 ? (
-        <div role="group" aria-label="Outlet" className="pa-pills">
-          {outletOptions.map((o) => (
-            <button key={o.id} type="button" className="pa-pill" aria-pressed={o.id === roster.outletId} onClick={() => onOutlet(o.id)}>{o.name}</button>
-          ))}
+      {/* ONE pill row for client and outlet together (lead 2026-12-22: never two stacked pill rows; clients and outlets can be
+          more than 3, so pills, not a sliding bar). A client with one outlet shows just its name. */}
+      {facets.outlets.length > 1 ? (
+        <div role="group" aria-label="Client and outlet" className="pa-pills">
+          {facets.outlets.map((o) => {
+            const client = facets.clients.find((c) => c.id === o.clientId)?.name ?? "";
+            const many = facets.outlets.filter((x) => x.clientId === o.clientId).length > 1;
+            return <button key={o.id} type="button" className="pa-pill" aria-pressed={o.id === roster.outletId} onClick={() => onOutlet(o.id)}>{many ? `${client} · ${o.name}` : client || o.name}</button>;
+          })}
         </div>
       ) : null}
       <div className="flex items-center gap-2">
