@@ -12,6 +12,8 @@
  * Reused: PageHeading, FilterTabs, Disc, ErrorPanel, SelectMenu, listKit.
  */
 import { useState, useSyncExternalStore } from "react";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import "@/components/admin/phone/pa.css";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
 import { Disc } from "@/components/admin/overview/Disc";
@@ -36,6 +38,8 @@ import { Restricted } from "@/components/admin/offers/parts";
 const TAB_INVITE: Partial<Record<TeamTab, InvitationKind>> = { internal: "internal", clients: "client", accounts: "staff" };
 /** Desktop board wording for the invite buttons (DK_XTeam). */
 const BOARD_INVITE: Record<InvitationKind, string> = { internal: "Invite team member", client: "Invite client", staff: "Invite staff" };
+/** Phone pill labels (short so the row reads at a glance). */
+const PHONE_TAB: Record<TeamTab, string> = { internal: "Team", clients: "Clients", accounts: "Accounts", invitations: "Invitations", roles: "Roles" };
 const LEAD = "Who on the Beeliv team can sign in, and what they can see.";
 
 export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
@@ -50,6 +54,9 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   const [inviting, setInviting] = useState<InvitationKind | null>(null);
   const [inviteClientId, setInviteClientId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // Phone (Stage 3, PA_Team): no invite buttons, one pill row, and a person / invitation is its own page.
+  const phone = useIsPhone() === true;
+  const subPage = phone && (url.get("person") !== "" || url.get("invite") !== "");
 
   const heading = (right?: React.ReactNode, boardRight?: React.ReactNode) => <BoardHeading title="Team & Access" lead={LEAD} phoneRight={right} right={boardRight ?? right} />;
   if (caps.status === "error") return (<>{heading()}<ErrorPanel title="We could not load Team & Access" retry={caps.retry} /></>);
@@ -95,8 +102,8 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   );
 
   return (
-    <div>
-      {heading(buttons, boardButtons)}
+    <div className={phone ? "pa" : undefined}>
+      {phone ? null : heading(buttons, boardButtons)}
 
       {!liveMode && (!c.canInviteInternal || !c.canChangeState) ? (
         <div className="mb-4 flex flex-col gap-2">
@@ -117,6 +124,17 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
         </div>
       ) : null}
 
+      {phone ? (
+        subPage ? null : (
+          <div role="group" aria-label="Team and access sections" className="pa-pills mb-3">
+            {TAB_ORDER.map((t) => (
+              <button key={t} type="button" className="pa-pill" aria-pressed={tab === t} onClick={() => url.set({ tab: t, person: undefined, invite: undefined })}>
+                {PHONE_TAB[t]}
+              </button>
+            ))}
+          </div>
+        )
+      ) : (
       <FilterTabs
         label="Team and access sections"
         className="mb-4"
@@ -124,10 +142,11 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
         value={tab}
         onChange={(k: TeamTab) => url.set({ tab: k })}
       />
+      )}
 
       {tab === "internal" ? <PeopleList key="internal" list="internal" caps={c} onNotice={setNotice} /> : null}
       {tab === "clients" ? <PeopleList key="clients" list="clients" caps={c} onNotice={setNotice} /> : null}
-      {tab === "clients" ? <ClientsNotInvited canInvite={c.canInviteClient} onInvite={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
+      {tab === "clients" && !phone ? <ClientsNotInvited canInvite={c.canInviteClient} onInvite={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
       {tab === "accounts" ? <PeopleList key="accounts" list="accounts" caps={c} onNotice={setNotice} /> : null}
       {/* Live (team-access-read.sql): Internal team, Client users, Accounts and Roles show REAL people and permissions. */}
       {tab === "invitations" ? <InvitationsList caps={c} onNotice={setNotice} onInviteClient={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}

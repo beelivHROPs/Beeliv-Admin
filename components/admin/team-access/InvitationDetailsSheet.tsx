@@ -25,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function InvitationDetailsSheet({ invitation, onClose, actions }: { invitation: Invitation; onClose: () => void; actions?: ReactNode }) {
+export function InvitationDetailsSheet({ invitation, onClose, actions, inline = false }: { invitation: Invitation; onClose: () => void; actions?: ReactNode; /** Phone: the same details as a page, no drawer. Desktop never sets it. */ inline?: boolean }) {
   const live = teamAccessMode() === "live";
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ attempt: number; item: Invitation | null } | null>(null);
@@ -39,10 +39,11 @@ export function InvitationDetailsSheet({ invitation, onClose, actions }: { invit
     return () => { cancelled = true; };
   }, [live, invitation.id, invitation.revision, attempt]);
   useEffect(() => {
+    if (inline) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, inline]);
   const current = result?.attempt === attempt ? result : null;
   const item = live && current?.item ? current.item : invitation;
   const loading = live && !current;
@@ -57,19 +58,8 @@ export function InvitationDetailsSheet({ invitation, onClose, actions }: { invit
     { icon: Mail, text: "Invitation created", when: [invitationCreator(item).replace(/^Created by /, ""), created].filter(Boolean).join(" - ") },
   ];
 
-  return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Invitation details">
-      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
-      <div className="absolute inset-y-0 right-0 flex w-[min(380px,100vw)] flex-col bg-white shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl max-[719px]:pb-[env(safe-area-inset-bottom,0px)]">
-        <span className="mx-auto mt-2 hidden h-1 w-10 rounded-full bg-(--ap-line) max-[719px]:block" aria-hidden="true" />
-        <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
-          <h2 className="m-0 text-[17px] font-extrabold">Invitation details</h2>
-          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="flex flex-col gap-5 p-4">
+  const body = (
+          <div className={inline ? "pa-card flex flex-col gap-5 p-4" : "flex flex-col gap-5 p-4"}>
             {loading ? <p role="status" className="m-0 text-sm text-(--ap-muted)">Checking current details...</p> : null}
             {failed ? (
               <div role="alert" className="text-sm text-(--ap-rose)">
@@ -117,6 +107,21 @@ export function InvitationDetailsSheet({ invitation, onClose, actions }: { invit
               </ol>
             </section>
           </div>
+  );
+  if (inline) return body;
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Invitation details">
+      <button type="button" aria-label="Close details" onClick={onClose} className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-y-0 right-0 flex w-[min(380px,100vw)] flex-col bg-white shadow-2xl max-[719px]:inset-x-0 max-[719px]:top-auto max-[719px]:max-h-[85dvh] max-[719px]:w-full max-[719px]:rounded-t-2xl max-[719px]:pb-[env(safe-area-inset-bottom,0px)]">
+        <span className="mx-auto mt-2 hidden h-1 w-10 rounded-full bg-(--ap-line) max-[719px]:block" aria-hidden="true" />
+        <div className="flex items-center justify-between border-b border-(--ap-line) px-4 py-3">
+          <h2 className="m-0 text-[17px] font-extrabold">Invitation details</h2>
+          <button type="button" autoFocus onClick={onClose} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-(--ap-line-2)" aria-label="Close details">
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {body}
         </div>
       </div>
     </div>

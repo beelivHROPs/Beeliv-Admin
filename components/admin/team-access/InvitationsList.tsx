@@ -15,7 +15,12 @@
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { playAdminSound } from "@/lib/admin/sound";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaArrow } from "@/components/admin/phone/PaList";
+import { StatusChip } from "@/components/client/StatusChip";
+import "@/components/admin/phone/pa.css";
 import { EMPTY_CARD, ListCard, ListToolbar, useBatch } from "@/components/admin/listKit";
 import { Restricted } from "@/components/admin/offers/parts";
 import { CancelButton, FIELD_LABEL, PrimaryButton, ReasonSheet, SheetFrame } from "@/components/admin/offers/Sheet";
@@ -41,7 +46,7 @@ const TYPE_TABS: { key: InvitationKind | "all"; label: string }[] = [
 import { InvitationDetailsSheet } from "./InvitationDetailsSheet";
 import { getInvitationDetails, createAccessLink, replaceInvitation, resendInvitation, revokeInvitation, sendInvitation, updateInvitationEmail, useInvitations } from "@/lib/admin/team-access/hooks";
 import type { AccessLink, Invitation, InvitationKind, InvitationStatus, TeamCapabilities } from "@/lib/admin/team-access/types";
-import { INVITE_LABEL, INVITE_ORDER, KIND_LABEL, TEAM_HREF } from "./meta";
+import { INVITE_LABEL, INVITE_ORDER, INVITE_TONE, KIND_LABEL, TEAM_HREF } from "./meta";
 import { explainCaught } from "@/lib/shared/error-messages";
 
 const MANAGE_TAB: Record<InvitationKind, string> = { internal: "internal", client: "clients", staff: "accounts" };
@@ -86,6 +91,8 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   const [busy, setBusy] = useState(false);
   const [unknownLinks, setUnknownLinks] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const phone = useIsPhone() === true;
+  const sp = useSearchParams();
   const now = useNow(!!page?.rows.some((r) => r.delivery.retryAt));
   const narrowed = !!search || !!kind || status !== "all";
   const clear = () => {
@@ -321,6 +328,83 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   const dates = invitationTiming;
   const tabRows = status === "all" ? page.rows : page.rows.filter((r) => r.status === status);
   const shown = tabRows.slice(0, limit);
+  const sheets = (
+    <>
+      {shownLink ? <AccessLinkSheet name={shownLink.name} link={shownLink.link} onClose={() => setShownLink(null)} /> : null}
+      {editing ? <EmailSheet inv={editing} busy={busy} error={err} onCancel={() => setEditing(null)} onSubmit={saveEmail} /> : null}
+      {revoking ? (
+        <ReasonSheet
+          title={`Revoke the invitation to ${revoking.name}`}
+          description="The link stops working. You can issue a replacement later."
+          label="Reason for revoking"
+          confirmLabel="Revoke invitation"
+          danger
+          busy={busy}
+          error={err}
+          onCancel={() => setRevoking(null)}
+          onSubmit={revoke}
+        />
+      ) : null}
+    </>
+  );
+
+  if (phone) {
+    // Phone (Stage 3, PA_Team): rows with the status badge on the right; an invitation opens on its own page (?invite=).
+    const inviteId = sp.get("invite");
+    if (inviteId) {
+      const inv = page.rows.find((x) => x.id === inviteId) ?? null;
+      return (
+        <>
+          {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} onClose={() => window.history.back()} actions={actionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
+          {sheets}
+        </>
+      );
+    }
+    const open = (id: string) => {
+      const q = new URLSearchParams(window.location.search);
+      q.set("invite", id);
+      window.history.pushState(null, "", `${window.location.pathname}?${q}`);
+    };
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2">
+          <label className="pa-search min-w-0 flex-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label="Search invitations" />
+          </label>
+          <label className="pa-search relative w-[38%] shrink-0">
+            <span className="sr-only">Status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value as InvitationStatus | "all")} className="min-w-0 flex-1 appearance-none truncate border-0 bg-transparent pr-6 text-[15px] font-semibold text-(--ap-ink) outline-none">
+              {INVITE_ORDER.map((st) => <option key={st} value={st}>{st === "all" ? "All" : INVITE_LABEL[st]} {page.statusCounts[st] ?? 0}</option>)}
+            </select>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3.5 text-(--ap-muted)"><path d="M6 9l6 6 6-6" /></svg>
+          </label>
+        </div>
+        {tabRows.length === 0 ? (
+          <div className="pa-card"><p className="pa-empty">{narrowed ? "No invitations match." : "No invitations to show."}</p></div>
+        ) : (
+          <div className="pa-card overflow-hidden">
+            {shown.map((i) => {
+              const who = i.name && i.name !== i.email ? i.name : i.email;
+              return (
+                <button key={i.id} type="button" className="pa-row w-full text-left" onClick={() => open(i.id)}>
+                  <AdminAvatar name={who} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="pa-nm block truncate">{who}</span>
+                    <span className={`pa-sub block truncate ${i.delivery.status === "failed" ? "text-(--ap-rose)!" : ""}`}>{i.delivery.status === "failed" ? "Email not delivered" : `${KIND_LABEL[i.kind]} · ${dates(i)}`}</span>
+                  </span>
+                  <StatusChip tone={INVITE_TONE[i.status]}>{INVITE_LABEL[i.status]}</StatusChip>
+                  <PaArrow />
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {tabRows.length > limit ? <button type="button" className="pa-gbtn w-full justify-center" onClick={more}>Show more</button> : null}
+        {sheets}
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -415,21 +499,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       </ListCard>
 
       {details ? <InvitationDetailsSheet key={`${details.id}:${details.revision}`} invitation={details} onClose={() => setDetails(null)} actions={actionsFor(details)} /> : null}
-      {shownLink ? <AccessLinkSheet name={shownLink.name} link={shownLink.link} onClose={() => setShownLink(null)} /> : null}
-      {editing ? <EmailSheet inv={editing} busy={busy} error={err} onCancel={() => setEditing(null)} onSubmit={saveEmail} /> : null}
-      {revoking ? (
-        <ReasonSheet
-          title={`Revoke the invitation to ${revoking.name}`}
-          description="The link stops working. You can issue a replacement later."
-          label="Reason for revoking"
-          confirmLabel="Revoke invitation"
-          danger
-          busy={busy}
-          error={err}
-          onCancel={() => setRevoking(null)}
-          onSubmit={revoke}
-        />
-      ) : null}
+      {sheets}
       {/* Client type: businesses nobody has been invited for yet (same list as Client users), so a link can be created. */}
       {kind === "client" && onInviteClient ? <ClientsNotInvited canInvite={caps.canInviteClient} onInvite={onInviteClient} /> : null}
     </div>
