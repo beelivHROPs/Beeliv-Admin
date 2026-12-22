@@ -15,6 +15,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PaArrow, PaEmpty } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
+import { PaPicker } from "@/components/admin/phone/PaPicker";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { PhoneChart } from "@/components/admin/glance/PhoneGlance";
 import type { ReportData, ReportFacets } from "@/lib/admin/reports/types";
@@ -24,15 +25,7 @@ const SEG_LABEL: Record<string, string> = { "30": "30 days", "90": "90 days", "1
 const ANY = "__any";
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
-  return (
-    <label className="pa-search relative min-w-0 flex-1">
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-w-0 flex-1 appearance-none truncate border-0 bg-transparent pr-6 text-[15px] font-semibold text-(--ap-ink) outline-none">
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3.5 text-(--ap-muted)"><path d="M6 9l6 6 6-6" /></svg>
-    </label>
-  );
+  return <PaPicker label={label} value={value} onChange={onChange} options={options} />;
 }
 
 export function PhoneReport({ data, status, retry, facets, period, onPeriod, clientId, onClient, vacancyId, onVacancy, from, to, today, onFrom, onTo, badRange, limit, onMore, narrowed, onClear }: {

@@ -155,11 +155,11 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
       </div>
 
       {canManage ? (
-        <form className="pa-foot" style={mode === "note" ? { background: "#fff7de", borderTopColor: "#e2c46b" } : undefined} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(false); }}>
-          {!r.canReply ? <p className="m-0 text-[13px] text-[#4a434c]">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p> : null}
+        <form className={`pa-foot${mode === "note" ? " pa-foot-note" : ""}`} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(false); }}>
+          {!r.canReply ? <p className="pa-foot-help m-0 text-[13px]">Website visitors have no account. Call or email them using the details above, then note what was agreed.</p> : null}
           {mode === "note" ? (
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[12.5px] font-bold text-[#8a6100]">Internal note · only Beeliv sees this</span>
+              <span className="pa-note-label text-[12.5px] font-bold">Internal note · only Beeliv sees this</span>
               {r.canReply ? <button type="button" className="pa-link-btn" style={{ minHeight: 32 }} onClick={() => setMode("reply")}>Cancel</button> : null}
             </div>
           ) : null}

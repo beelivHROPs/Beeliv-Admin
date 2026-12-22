@@ -204,6 +204,13 @@ html[data-admin-theme="dark"] .pa .pa-more-out { color: #f08a9c; }
 html[data-admin-theme="dark"] .pa.pa-dk-page { background: var(--ap-bg) !important; color: var(--ap-ink); }
 html[data-admin-theme="dark"] .pa .pa-dk-late { color: #f08a9c !important; }
 html[data-admin-theme="dark"] .pa.pa-dk-page .pa-tt { color: var(--ap-ink) !important; }
+/* Thread footer while writing an internal note: light amber; dark keeps the dark surface with an amber edge (lead 2026-12-22) */
+.pa .pa-foot.pa-foot-note { background: #fff7de; border-top-color: #e2c46b; }
+.pa .pa-foot-help { color: #4a434c; }
+.pa .pa-note-label { color: #8a6100; }
+html[data-admin-theme="dark"] .pa .pa-foot.pa-foot-note { background: color-mix(in srgb, #e2c46b 10%, var(--ap-surface, #1c1519)); border-top-color: color-mix(in srgb, #e2c46b 45%, transparent); }
+html[data-admin-theme="dark"] .pa .pa-foot-help { color: var(--ap-ink-2); }
+html[data-admin-theme="dark"] .pa .pa-note-label { color: #e8c46b; }
 
 /* Phone invite (sheet PA_Invite) */
 .ad-pinv { background: #fff; color: #1f1a20; font-family: var(--font-phone-sans), Karla, system-ui, sans-serif; }

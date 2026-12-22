@@ -78,10 +78,14 @@ export function AccountSetup(props: AccountSetupProps) {
   const { portal, mode, service } = props;
   const live = useSetup(service);
   const paths = authPaths(portal);
+  const router = useRouter();
+  // Setup already finished: go straight in. No "Your account is active" stop on every sign-in.
+  const alreadyActive = live.status !== "loading" && live.data?.state === "active";
+  useEffect(() => { if (alreadyActive) router.replace(props.home); }, [alreadyActive, router, props.home]);
   const ready = live.status !== "loading" && live.data && live.data.state === "pending-setup";
   return (
     <div className={`mx-auto min-h-dvh w-full px-4 pt-4 pb-6 min-[768px]:px-8 min-[768px]:pt-8 min-[1024px]:pb-16 ${ready ? "max-w-[1120px]" : "max-w-[640px]"}`}>
-      {live.status === "loading" ? (
+      {live.status === "loading" || alreadyActive ? (
         <div role="status" aria-busy="true" aria-label="Loading account setup" className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-12 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-8">
           <h1 className="sr-only">Account setup</h1>
           <div className="flex flex-col gap-5">

@@ -18,6 +18,7 @@
  * PROTOTYPE: the "value" is a fictional sample. Real reveal is a server call that
  * checks the grant, records the audit event and returns the value.
  */
+import { orgRecordsMode } from "@/lib/admin/org-records/mode";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
 import { Eye, LockKeyhole } from "@/components/applicant/icons";
@@ -106,6 +107,16 @@ export function SensitiveValue({
     setLeft(REVEAL_SECONDS);
     setAsking(false);
   };
+
+  // Live site: this component only has made-up sample values, so it never shows them there. It shows the
+  // server's masked text instead. Real full values come from the server (StaffPanels passes them as `full`).
+  if (orgRecordsMode() === "live") {
+    return (
+      <span className={`inline-flex items-center gap-1.5 font-mono text-[15px] tracking-wider break-all text-(--ap-ink) ${className}`} aria-label={`${label}: ${masked ? "masked" : "not added"}`}>
+        {masked || "Not added"}
+      </span>
+    );
+  }
 
   if (direct) {
     return (
