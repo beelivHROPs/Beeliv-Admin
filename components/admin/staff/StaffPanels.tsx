@@ -130,9 +130,10 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
             </ul>
           </DCard>
 
-          {s.profile && s.profile.personal.length > 0 ? (
+          {s.profile ? (
             <DCard title="Personal details">
-              <Rows rows={s.profile.personal.map((r) => ({ label: r.label, value: <span className="break-words">{r.value}</span> }))} />
+              {s.profile.personal.length === 0 ? <p className="m-0 text-[14px] text-(--ap-muted)">Not filled in yet. The staff member adds these in their Beeliv profile.</p> : null}
+              {s.profile.personal.length > 0 ? <Rows rows={s.profile.personal.map((r) => ({ label: r.label, value: <span className="break-words">{r.value}</span> }))} /> : null}
             </DCard>
           ) : null}
           {s.profile ? (
