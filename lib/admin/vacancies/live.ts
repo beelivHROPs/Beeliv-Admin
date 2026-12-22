@@ -58,7 +58,7 @@ export function createLiveVacancyAdapter(fetcher: typeof fetch = fetch): Vacancy
   async getConfig(){
    const result=await read({mode:'config'});if(result.mode!=='config')throw new Error('Vacancy settings could not be loaded.');
    const config=result.configuration;
-   return {departments:config?.departments.filter(d=>d.active).map(d=>d.name)??[],employmentTypes:config?.employmentTypes??[],benefitKinds:config?.benefitKinds??[],clients:result.clients,recruiters:[],defaultRecruitmentProcess:[],defaultRequiredDocuments:config?.defaultRequiredDocuments??{atApplication:[],afterSelection:[]},capabilities:result.capabilities};
+   return {departments:config?.departments.filter(d=>d.active).map(d=>d.name)??[],employmentTypes:config?.employmentTypes??[],benefitKinds:config?.benefitKinds??[],clients:result.clients,recruiters:result.recruiters,defaultRecruitmentProcess:[],defaultRequiredDocuments:config?.defaultRequiredDocuments??{atApplication:[],afterSelection:[]},capabilities:result.capabilities};
   },
   createVacancy(input,intent){return write({kind:'create',input,intent},null);},
   updateVacancy(id,input,intent,revision){return write({kind:'update',input,intent},{id,revision:revision??0});},

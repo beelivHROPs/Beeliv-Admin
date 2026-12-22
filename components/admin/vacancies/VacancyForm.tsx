@@ -117,6 +117,14 @@ function BackLink({ href }: { href: string }) {
   );
 }
 
+/** A recruiter can take this job when they cover all clients, or have a scope on its client (the whole client, or exactly the chosen outlet).
+ *  The prototype's recruiters carry no scopes and cover every job. The server checks this again on save. */
+function coversJob(r: VacancyConfig["recruiters"][number], clientId: string, outletId: string): boolean {
+  if (!r.scopes || r.allClients) return true;
+  if (!clientId) return false;
+  return r.scopes.some((sc) => sc.clientId === clientId && (sc.outletId === null || sc.outletId === outletId));
+}
+
 function FormBody({ config, existing, back, title }: { config: VacancyConfig; existing: VacancyDetail | null; back: string; title: string }) {
   const router = useRouter();
   // Phones: the design sheet's 5 steps (PA_JobNew). Desktop keeps its sections.
@@ -323,7 +331,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
                 <NumberStepper id="vf-openings" value={s.openings} onChange={(v) => set("openings", v)} error={err("openings") ?? null} max={999} />
               </Field>
               <Field id="vf-recruiter" label="Assigned recruiter" hint="Optional. Leave unassigned if not decided." className="min-[768px]:order-8">
-                {sel("vf-recruiter", "recruiterId", [{ value: "", label: "Unassigned" }, ...config.recruiters.map((r) => ({ value: r.id, label: r.name }))], "Unassigned")}
+                {sel("vf-recruiter", "recruiterId", [{ value: "", label: "Unassigned" }, ...config.recruiters.filter((r) => r.id === s.recruiterId || coversJob(r, s.clientId, s.outletId)).map((r) => ({ value: r.id, label: r.name }))], "Unassigned")}
               </Field>
               <Field id="vf-resume" label="Expected resumption date" className="min-[768px]:order-10">
                 <DatePicker id="vf-resume" title="Expected resumption" value={s.expectedResumption} min={todayYmd()} onChange={(v) => set("expectedResumption", v)} />

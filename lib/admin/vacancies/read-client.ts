@@ -1,5 +1,5 @@
 /** Browser transport for protected Admin vacancy reads. It never uses sample data. */
-import type { VacancyCapabilities, VacancyDetail, VacancyRow, VacancyStatus, VacancyTab } from "./types";
+import type { VacancyCapabilities, VacancyDetail, VacancyRecruiter, VacancyRow, VacancyStatus, VacancyTab } from "./types";
 
 const PATH = "/api/admin/vacancies/read";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -19,7 +19,7 @@ export type VacancyReadConfiguration = { departments: { id: string; name: string
 export type VacancyReadResult =
   | { ok: true; mode: "list"; rows: VacancyReadRow[]; total: number; page: number; pageSize: number; tabCounts: Record<VacancyTab, number>; facets: { departments: string[]; clients: { id: string; name: string }[]; recruiters: { id: string; name: string }[] }; workspaceEmpty: boolean; capabilities: VacancyCapabilities; asOf: string }
   | { ok: true; mode: "detail"; record: VacancyReadDetail | null; capabilities: VacancyCapabilities; asOf: string }
-  | { ok: true; mode: "config"; configRevision: number; configurationReady: boolean; configuration: VacancyReadConfiguration | null; clients: { id: string; name: string; outlets: { id: string; name: string }[] }[]; capabilities: VacancyCapabilities; asOf: string }
+  | { ok: true; mode: "config"; configRevision: number; configurationReady: boolean; configuration: VacancyReadConfiguration | null; clients: { id: string; name: string; outlets: { id: string; name: string }[] }[]; recruiters: VacancyRecruiter[]; capabilities: VacancyCapabilities; asOf: string }
   | { ok: false; code: VacancyReadCode };
 
 function fail(): never { throw new Error("Invalid vacancy read envelope."); }
@@ -154,7 +154,8 @@ function selected(envelope: unknown, query: ReadQuery): Exclude<VacancyReadResul
     const config = r.configuration === null ? null : configuration(r.configuration);
     if (configRevision === 0 ? config !== null || configurationReady : config === null || config.documentDefaultsReviewed !== configurationReady) return fail();
     const clients = list(r.clients, 10000, item => { const c = object(item); return { ...named(c), outlets: list(c.outlets, 10000, named) }; });
-    return { ok: true, mode: "config", configRevision, configurationReady, configuration: config, clients, capabilities: allowed, asOf };
+    const recruiters = r.recruiters === undefined || r.recruiters === null ? [] : list(r.recruiters, 1000, item => { const p = object(item); return { ...named(p), allClients: boolean(p.allClients), scopes: list(p.scopes, 1000, x => { const sc = object(x); return { clientId: uuid(sc.clientId), outletId: sc.outletId === null ? null : uuid(sc.outletId) }; }) }; });
+    return { ok: true, mode: "config", configRevision, configurationReady, configuration: config, clients, recruiters, capabilities: allowed, asOf };
   }
   const rows = list(r.rows, query.pageSize, baseRow), total = integer(r.total, rows.length, Number.MAX_SAFE_INTEGER);
   const page = integer(r.page, 1, 9999), pageSize = integer(r.pageSize, 1, 50);
