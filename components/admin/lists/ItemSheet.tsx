@@ -79,8 +79,11 @@ export function ItemSheet({
   onClose,
   onSave,
   onRemove,
+  inline = false,
 }: {
   target: SheetTarget;
+  /** Phone (Stage 3): the same form on its own page, no sheet. Desktop never sets it. */
+  inline?: boolean;
   onClose: () => void;
   onSave: (draft: AnyDraft) => Promise<SaveResult>;
   onRemove: () => Promise<SaveResult>;
@@ -100,12 +103,13 @@ export function ItemSheet({
   };
 
   useEffect(() => {
+    if (inline) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, []);
+  }, [inline]);
 
   if (!isClient) return null;
   const itemId = (item as { id: string } | null)?.id ?? null;
@@ -129,28 +133,25 @@ export function ItemSheet({
   const formats = (draft.formats as DocFormat[] | undefined) ?? [];
   const heading = `${item ? "Edit" : "Add"} ${target.noun}`;
 
-  return createPortal(
-    <div
-      className={`applicant-shell ${newsreader.variable} fixed inset-0 z-[130] flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
-      style={{ background: "rgba(17,17,27,.5)" }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
-      }}
-    >
+  const form = (
       <form
-        ref={dialogRef} tabIndex={-1} role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
+        ref={inline ? undefined : dialogRef} tabIndex={-1} role={inline ? undefined : "dialog"}
+        aria-modal={inline ? undefined : true}
+        aria-labelledby={inline ? undefined : titleId}
+        aria-label={inline ? heading : undefined}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
-        className="outline-none max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-(--ap-surface) px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] min-[768px]:w-[520px] min-[768px]:rounded-[22px] min-[768px]:p-7"
+        className={inline ? "pa-card outline-none" : "outline-none max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-(--ap-surface) px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] min-[768px]:w-[520px] min-[768px]:rounded-[22px] min-[768px]:p-7"}
+        style={inline ? { padding: "4px 16px 16px" } : undefined}
       >
+        {inline ? null : (
         <h2 id={titleId} className="ap-serif text-[18px] leading-[1.15] text-(--ap-ink)">
           {heading}
         </h2>
+        )}
         {item && used > 0 ? (
           <p className="mt-2 text-[13px] text-(--ap-muted)">
             Used in {used} {used === 1 ? "place" : "places"}. Renaming it changes how it reads wherever it is picked.
@@ -268,6 +269,17 @@ export function ItemSheet({
           </button>
         </div>
       </form>
+  );
+  if (inline) return form;
+  return createPortal(
+    <div
+      className={`applicant-shell ${newsreader.variable} fixed inset-0 z-[130] flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
+      style={{ background: "rgba(17,17,27,.5)" }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
+    >
+      {form}
     </div>,
     document.body,
   );

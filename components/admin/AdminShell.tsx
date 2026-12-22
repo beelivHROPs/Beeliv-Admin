@@ -852,6 +852,19 @@ function pageTitle(pathname: string, search = "") {
     const SOP_VIEWS: Record<string, string> = { content: "Content", files: "PDF and video", tracking: "Tracking", versions: "Versions", activity: "Activity", preview: "How staff see this" };
     if (v && SOP_VIEWS[v]) return SOP_VIEWS[v];
   }
+  if (pathname === "/admin/team-access") {
+    const q = new URLSearchParams(search);
+    if (q.has("person")) return "Person";
+    if (q.has("invite")) return "Invitation";
+  }
+  if (pathname === "/admin/lists") {
+    // Phone Lists & Rules (PA_Lists): one route, each page its own ?view= (sections.tsx names).
+    const q = new URLSearchParams(search);
+    const LISTS: Record<string, [string, string]> = { departments: ["Departments", "department"], roles: ["Roles", "role"], leaveTypes: ["Leave types", "leave type"], interviewStages: ["Interview stages", "interview stage"], scoringCriteria: ["Scoring criteria", "criterion"], warningTypes: ["Warning types", "warning type"], warningLevels: ["Warning levels", "warning level"], requiredDocuments: ["Required documents", "document rule"] };
+    const l = LISTS[q.get("view") ?? ""];
+    if (l) { const it = q.get("item"); return it ? `${it === "new" ? "Add" : "Edit"} ${l[1]}` : l[0]; }
+    return "Lists and rules";
+  }
   if (pathname === "/admin/reports/glance") return "Business at a glance";
   const rep = pathname.match(/^\/admin\/reports\/(vacancy|pipeline|interview|placement|history)\/?$/);
   if (rep) return ({ vacancy: "Vacancy report", pipeline: "Applicant pipeline", interview: "Interview report", placement: "Placement report", history: "Recruitment history" } as Record<string, string>)[rep[1]];
@@ -891,7 +904,10 @@ function MobileTopbar({ unread, pathname, session }: { unread: number; pathname:
   const router = useRouter();
   const search = useSyncExternalStore(subscribeLocation, () => window.location.search, () => "");
   const full = session ? `${session.user.firstName} ${session.user.lastName}` : "Admin";
-  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : PHONE_BAR_PAGES.has(pathname) || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
+  // A list's own page (Lists & Rules ?view=) is a sub-page: back arrow + centred title.
+  const listSub = pathname === "/admin/lists" && new URLSearchParams(search).has("view");
+  const teamSub = pathname === "/admin/team-access" && (new URLSearchParams(search).has("person") || new URLSearchParams(search).has("invite"));
+  const kind = pathname === "/admin" || pathname === "/admin/ops" ? "home" : listSub || teamSub ? "detail" : PHONE_BAR_PAGES.has(pathname) || (MOBILE_PRIMARY_HREFS as readonly string[]).includes(pathname) || HR_NAV_ITEMS.some((i) => i.href === pathname) || OPS_COMMAND_ITEMS.some((i) => i.href === pathname) ? "tab" : "detail";
   return (
     <PhoneTopbar
       kind={kind}

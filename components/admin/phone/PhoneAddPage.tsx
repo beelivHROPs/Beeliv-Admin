@@ -10,6 +10,7 @@ import { Can } from "@/components/admin/Can";
 import { InviteSheet } from "@/components/admin/team-access/InviteSheets";
 import { BulkStaffInvite } from "@/components/admin/team-access/BulkStaffInvite";
 import { useCan } from "@/lib/admin/role-access";
+import { useTeamCapabilities } from "@/lib/admin/team-access/hooks";
 import { orgRecordsWritesAvailable } from "@/lib/admin/org-records/mode";
 import "@/components/admin/phone/pa.css";
 import { PhoneMoreContext } from "./PhoneMorePage";
@@ -36,7 +37,9 @@ const CLIENTS: [string, string] = ["#f5ecd8", "#7a5d1e"];
 export function PhoneAddPage() {
   const data = useContext(PhoneMoreContext);
   const can = data?.canOpen ?? (() => false);
-  const [invite, setInvite] = useState<"staff" | "client" | "many" | null>(null);
+  const [invite, setInvite] = useState<"staff" | "client" | "internal" | "many" | null>(null);
+  // Lead 2026-12-22: Team & Access has no invite buttons on phone; inviting a team member lives here with the other invites.
+  const canInternal = useTeamCapabilities().data?.canInviteInternal === true;
   // Same rule as the desktop "Invite many" button (StaffDirectory BulkInviteButton).
   const canBulk = useCan("staff.create") && orgRecordsWritesAvailable();
   const recruitment = [
@@ -57,6 +60,7 @@ export function PhoneAddPage() {
         <div className="pa-card overflow-hidden">
           <Row onClick={() => setInvite("staff")} icon={I(<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />)} tile={PEOPLE} title="Invite staff" sub="Existing staff join by invitation" />
           {canBulk ? <Row onClick={() => setInvite("many")} icon={I(<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6" />)} tile={PEOPLE} title="Invite many" sub="Several staff at once" /> : null}
+          {canInternal ? <Row onClick={() => setInvite("internal")} icon={I(<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4" />)} tile={PEOPLE} title="Invite team member" sub="Someone on the Beeliv team" /> : null}
           <Row onClick={() => setInvite("client")} icon={I(<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" />)} tile={CLIENTS} title="Invite client" sub="A business joins by invitation" />
         </div>
       </Can>

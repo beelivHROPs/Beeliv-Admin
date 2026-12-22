@@ -10,7 +10,12 @@
  * Reused: listKit, ShowMore, SearchField + FilterSelect, FilterTabs, StatusChip,
  * RowMenu, AdminAvatar, EmptyState, ErrorPanel, confirmAction.
  */
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { PaArrow } from "@/components/admin/phone/PaList";
+import "@/components/admin/phone/pa.css";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { ANY, BODY_ROW, CARD_ITEM, CARD_LIST, EMPTY_CARD, HEAD_ROW, ListCard, ListToolbar, NoResults, TABLE_CARD, TH, useBatch, type FilterDef } from "@/components/admin/listKit";
@@ -65,6 +70,8 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const phone = useIsPhone() === true;
+  const sp = useSearchParams();
 
   const facetOptions =
     list === "internal"
@@ -188,6 +195,81 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
   const shown = page.rows.slice(0, limit);
   const refreshing = live.status === "loading";
   const counts = page.statusCounts;
+  const sheets = (
+    <>
+      {reasonFor ? (
+        <ReasonSheet
+          title={STATE_COPY[reasonFor.action].title(reasonFor.row.name).replace("?", "")}
+          description={STATE_COPY[reasonFor.action].description}
+          label={`Reason for ${reasonFor.action === "reactivate" ? "reactivating" : reasonFor.action === "suspend" ? "suspending" : "deactivating"}`}
+          confirmLabel="Continue"
+          danger={STATE_COPY[reasonFor.action].danger}
+          busy={busy}
+          error={sheetError}
+          onCancel={() => setReasonFor(null)}
+          onSubmit={submitState}
+        />
+      ) : null}
+      {accessFor ? <AccessSheet row={accessFor} busy={busy} error={sheetError} onCancel={() => setAccessFor(null)} onSubmit={submitAccess} /> : null}
+      {historyFor ? <HistorySheet id={historyFor.id} name={historyFor.name} onClose={() => setHistoryFor(null)} /> : null}
+    </>
+  );
+
+  if (phone) {
+    // Phone (Stage 3, PA_Team): rows with the status badge on the right; a person opens on their own page (?person=).
+    const personId = sp.get("person");
+    if (personId) {
+      const r = page.rows.find((x) => x.id === personId) ?? null;
+      return (
+        <>
+          {r ? <PhonePerson r={r} roleHead={copy.roleHead} scopeHead={copy.scopeHead} actions={itemsFor(r)} /> : <div className="pa-card"><p className="pa-empty">This person is no longer in this list.</p></div>}
+          {sheets}
+        </>
+      );
+    }
+    const open = (id: string) => {
+      const q = new URLSearchParams(window.location.search);
+      q.set("person", id);
+      window.history.pushState(null, "", `${window.location.pathname}?${q}`);
+    };
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2">
+          <label className="pa-search min-w-0 flex-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label={`Search ${copy.what}`} />
+          </label>
+          <label className="pa-search relative w-[38%] shrink-0">
+            <span className="sr-only">Status</span>
+            <select value={status} onChange={(e) => setStatus(e.target.value as AccountStatus | "all")} className="min-w-0 flex-1 appearance-none truncate border-0 bg-transparent pr-6 text-[15px] font-semibold text-(--ap-ink) outline-none">
+              {ACCOUNT_ORDER.map((st) => <option key={st} value={st}>{st === "all" ? "All" : ACCOUNT_LABEL[st]} {page.statusCounts[st] ?? 0}</option>)}
+            </select>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3.5 text-(--ap-muted)"><path d="M6 9l6 6 6-6" /></svg>
+          </label>
+        </div>
+        {page.total === 0 ? (
+          <div className="pa-card"><p className="pa-empty">{narrowed ? `No ${copy.what} match.` : `No ${copy.what} to show.`}</p></div>
+        ) : (
+          <div className={`pa-card overflow-hidden transition-opacity ${refreshing ? "bv-refreshing" : ""}`}>
+            {shown.map((r) => (
+              <button key={r.id} type="button" className="pa-row w-full text-left" onClick={() => open(r.id)}>
+                <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.personId ?? r.id} staffReference={r.reference} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="pa-nm block truncate">{r.name}</span>
+                  <span className="pa-sub block truncate">{r.roleLabel} · {r.scopeLabel}</span>
+                </span>
+                <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
+                <PaArrow />
+              </button>
+            ))}
+          </div>
+        )}
+        {page.total > limit ? <button type="button" className="pa-gbtn w-full justify-center" onClick={more}>Show more</button> : null}
+        {sheets}
+      </div>
+    );
+  }
+
   return (
     <div>
       {/* Desktop board: three quiet counts (real numbers from the same list). Phones unchanged. */}
@@ -289,22 +371,43 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
       <ShowMore shown={limit} total={page.total} onMore={more} onClear={narrowed ? clear : null} />
       </ListCard>
 
-      {reasonFor ? (
-        <ReasonSheet
-          title={STATE_COPY[reasonFor.action].title(reasonFor.row.name).replace("?", "")}
-          description={STATE_COPY[reasonFor.action].description}
-          label={`Reason for ${reasonFor.action === "reactivate" ? "reactivating" : reasonFor.action === "suspend" ? "suspending" : "deactivating"}`}
-          confirmLabel="Continue"
-          danger={STATE_COPY[reasonFor.action].danger}
-          busy={busy}
-          error={sheetError}
-          onCancel={() => setReasonFor(null)}
-          onSubmit={submitState}
-        />
-      ) : null}
-      {accessFor ? <AccessSheet row={accessFor} busy={busy} error={sheetError} onCancel={() => setAccessFor(null)} onSubmit={submitAccess} /> : null}
+      {sheets}
       {detailsRow ? <PersonDetailsSheet row={detailsRow} roleHead={copy.roleHead} scopeHead={copy.scopeHead} actions={itemsFor(detailsRow)} onClose={() => setDetailsFor(null)} /> : null}
-      {historyFor ? <HistorySheet id={historyFor.id} name={historyFor.name} onClose={() => setHistoryFor(null)} /> : null}
+    </div>
+  );
+}
+
+/** Phone person page: header (photo, name, badge right), details, then the row's own actions (same handlers). */
+function PhonePerson({ r, roleHead, scopeHead, actions }: { r: AccessRow; roleHead: string; scopeHead: string; actions: RowMenuItem[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="pa-card flex items-center gap-3" style={{ padding: 16 }}>
+        <AdminAvatar name={r.name} photoUrl={r.photoUrl} personId={r.personId ?? r.id} staffReference={r.reference} size={52} />
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[17px] text-(--ap-ink)">{r.name}</b>
+          <span className="pa-sub block truncate">{r.jobTitle || r.reference}</span>
+        </span>
+        <StatusChip tone={statusTone(r)}>{statusLabel(r)}</StatusChip>
+      </div>
+      <div className="pa-card overflow-hidden">
+        {([["Email", r.email || "Not set"], [roleHead, r.roleLabel || "Not set"], [scopeHead, r.scopeLabel || "Not set"], ["Activity", lastActiveText(r)]] as const).map(([k, v]) => (
+          <div key={k} className="pa-kv"><span>{k}</span><b className="min-w-0 text-right whitespace-normal!">{v}</b></div>
+        ))}
+      </div>
+      {actions.length ? (
+        <div className="pa-card overflow-hidden">
+          {actions.map((it) =>
+            it.href ? (
+              <Link key={it.label} href={it.href} className="pa-kv"><span>{it.label}</span><PaArrow /></Link>
+            ) : (
+              <button key={it.label} type="button" className="pa-kv w-full text-left" onClick={() => it.onSelect?.()}>
+                <span className={it.tone === "danger" ? "text-(--ap-rose)!" : ""}>{it.label}</span>
+                <PaArrow />
+              </button>
+            ),
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
