@@ -207,12 +207,15 @@ export interface VacanciesPage {
 }
 
 /** Configurable data for the form: never hard-coded in components. */
+/** Someone who can be assigned as a job's recruiter, and the clients/outlets they cover (live only; the prototype leaves these out = covers all). */
+export interface VacancyRecruiter { id: string; name: string; allClients?: boolean; scopes?: { clientId: string; outletId: string | null }[] }
+
 export interface VacancyConfig {
   departments: string[];
   employmentTypes: string[];
   benefitKinds: string[];
   clients: { id: string; name: string; outlets: { id: string; name: string }[] }[];
-  recruiters: { id: string; name: string }[];
+  recruiters: VacancyRecruiter[];
   /** Default recruitment process shown to applicants. It differs from the locked 8-stage workflow: open conflict with the project lead. */
   defaultRecruitmentProcess: string[];
   defaultRequiredDocuments: VacancyContent["requiredDocuments"];

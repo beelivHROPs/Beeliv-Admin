@@ -16,6 +16,13 @@ export function parseAdminRead(raw:Record<string,unknown>):AdminReadInput{
  if(typeof tab!=='string'||!['all','open','draft','pending','paused','ended'].includes(tab)||typeof department!=='string'||department.length>100||/[\u0000-\u001f]/.test(department)||typeof clientId!=='string'||clientId!==''&&!uuid.test(clientId)||typeof recruiterId!=='string'||recruiterId!==''&&recruiterId!=='none'&&!uuid.test(recruiterId)||typeof sort!=='string'||!['newest','oldest','closing','title'].includes(sort))throw new Error('invalid_request');
  return {mode:mode as AdminReadInput['mode'],id:typeof id==='string'?id.toLowerCase():null,query:{page:Number(page),pageSize:Number(pageSize),search:search.trim(),status,tab,department:department.trim(),clientId:clientId.toLowerCase(),recruiterId:recruiterId.toLowerCase(),sort}};
 }
+// Eligible recruiters for the job form (who can be assigned, and which clients/outlets they cover).
+function recruiterList(v:unknown){
+ if(v===undefined||v===null)return [];
+ if(!Array.isArray(v)||v.length>1000)return invalid();
+ return v.map((r:unknown)=>{const n=named(r);if(!record(r)||typeof r.allClients!=='boolean'||!Array.isArray(r.scopes)||r.scopes.length>1000)return invalid();
+  return {...n,allClients:r.allClients,scopes:r.scopes.map((x:unknown)=>{if(!record(x)||typeof x.clientId!=='string'||!uuid.test(x.clientId)||!(x.outletId===null||typeof x.outletId==='string'&&uuid.test(x.outletId)))return invalid();return {clientId:x.clientId,outletId:(x.outletId as string|null)};})};});
+}
 function named(v:unknown){if(!record(v)||typeof v.id!=='string'||!uuid.test(v.id)||typeof v.name!=='string'||v.name.length>200)return invalid();return {id:v.id,name:v.name};}
 function date(v:unknown,nullable=false):string|null{if(nullable&&v===null)return null;if(typeof v!=='string'||!Number.isFinite(Date.parse(v)))return invalid();return v;}
 export type AdminVacancyRecord={id:string;revision:number;reference:string;slug:string;status:string;storedStatus:string;postedAt:string|null;closesOn:string;endedAt:string|null;client:{id:string;name:string};outlet:{id:string;name:string}|null;recruiter:{id:string;name:string}|null;input:ValidatedVacancyInput;activity:{id:string;at:string;actor:string;action:string;from:string|null;to:string;reason:string|null}[]};
@@ -54,6 +61,7 @@ export async function readAdminVacancies(raw:Record<string,unknown>,deps:AdminRe
   else if(d.configurationReady!==false||d.configuration!=null)return invalid();
   return {ok:true as const,mode:'config' as const,configRevision:Number(configRevision),configurationReady:d.configurationReady,configuration,
    clients:d.clients.map((c:unknown)=>{const n=named(c);if(!record(c)||!Array.isArray(c.outlets))return invalid();return {...n,outlets:c.outlets.map(named)};}),
+   recruiters:recruiterList(d.recruiters),
    capabilities:{...capabilities,canCreate:capabilities.canCreate&&d.configurationReady,canPublish:capabilities.canPublish&&d.configurationReady},asOf};
  }
  if(!Array.isArray(d.items)||d.items.length>(input.mode==='detail'?1:input.query.pageSize)||!Number.isSafeInteger(d.total)||Number(d.total)<d.items.length||d.page!==input.query.page||d.pageSize!==input.query.pageSize)return invalid();
