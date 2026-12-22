@@ -9,7 +9,6 @@
  */
 import { EMPTY_CARD } from "@/components/admin/listKit";
 import { Restricted } from "@/components/admin/offers/parts";
-import { StatusChip } from "@/components/client/StatusChip";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { useAccessMatrix } from "@/lib/admin/team-access/hooks";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
@@ -17,7 +16,6 @@ import { getSession, teamRoleSetWire } from "@/lib/auth/service";
 import { toast } from "@/components/ui/toast";
 import { useEffect, useState } from "react";
 import type { CapabilityLevel } from "@/lib/admin/team-access/types";
-import { LEVEL_LABEL, LEVEL_SHORT, LEVEL_TONE } from "./meta";
 import { EmptyState } from "@/components/applicant/primitives";
 import { ShieldCheck } from "@/components/applicant/icons";
 
@@ -39,7 +37,8 @@ function useViewerRole(): string | null {
   return yes;
 }
 
-function RoleSwitch({ level, label, onToggle, busy }: { level: CapabilityLevel; label: string; onToggle: () => void; busy: boolean }) {
+/** Toggle only (lead 2026-12-22): no Yes/Scoped/No text. Read-only cells show the same switch, locked. */
+function RoleSwitch({ level, label, onToggle, busy, locked }: { level: CapabilityLevel; label: string; onToggle?: () => void; busy?: boolean; locked?: boolean }) {
   const on = level !== "no";
   return (
     <button
@@ -47,14 +46,14 @@ function RoleSwitch({ level, label, onToggle, busy }: { level: CapabilityLevel; 
       role="switch"
       aria-checked={on}
       aria-label={label}
-      disabled={busy}
+      aria-readonly={locked || undefined}
+      disabled={busy || locked}
       onClick={onToggle}
-      className={`inline-flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1 text-[12px] font-bold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet) ${on ? "bg-(--admin-fill,var(--admin-primary))/15 text-(--ap-ink)" : "bg-(--ap-line-2) text-(--ap-muted)"}`}
+      className={`inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ap-violet) ${locked ? "cursor-default" : "disabled:opacity-60"}`}
     >
-      <span className={`relative h-5 w-9 rounded-full transition-colors ${on ? "bg-(--admin-fill,var(--admin-primary))" : "bg-(--ap-line)"}`} aria-hidden="true">
-        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-[18px]" : "left-0.5"}`} />
+      <span className={`relative h-6 w-11 rounded-full transition-colors ${on ? "bg-(--admin-fill,var(--admin-primary))" : "bg-(--ap-line)"} ${locked ? "opacity-70" : ""}`} aria-hidden="true">
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left] ${on ? "left-[22px]" : "left-0.5"}`} />
       </span>
-      {LEVEL_SHORT[level]}
     </button>
   );
 }
@@ -111,11 +110,11 @@ export function RolesMatrix() {
               <span className="block text-[12px] text-(--ap-muted)">{row.source}</span>
             </span>
             {m.roles.map((r) => (
-              <span key={r.id} role="cell" title={LEVEL_LABEL[row.cells[r.id]]}>
+              <span key={r.id} role="cell">
                 {editable(r.id) ? (
                   <RoleSwitch level={row.cells[r.id]} busy={busy} label={`${row.label}, ${r.name}`} onToggle={() => ask(r.id, r.name, row.key, row.label, row.cells[r.id])} />
                 ) : (
-                  <StatusChip tone={LEVEL_TONE[row.cells[r.id]]}>{LEVEL_SHORT[row.cells[r.id]]}</StatusChip>
+                  <RoleSwitch level={row.cells[r.id]} label={`${row.label}, ${r.name}`} locked />
                 )}
               </span>
             ))}
@@ -134,7 +133,7 @@ export function RolesMatrix() {
                   {editable(r.id) ? (
                     <RoleSwitch level={row.cells[r.id]} busy={busy} label={`${row.label}, ${r.name}`} onToggle={() => ask(r.id, r.name, row.key, row.label, row.cells[r.id])} />
                   ) : (
-                    <StatusChip tone={LEVEL_TONE[row.cells[r.id]]}>{LEVEL_SHORT[row.cells[r.id]]}</StatusChip>
+                    <RoleSwitch level={row.cells[r.id]} label={`${row.label}, ${r.name}`} locked />
                   )}
                 </li>
               ))}
@@ -144,8 +143,8 @@ export function RolesMatrix() {
       </ul>
       <p className="mt-3 text-[13px] leading-snug text-(--ap-muted)">
         {canEdit
-          ? viewer === "hr_manager" ? "Switch a right on or off for the HR Officer. Scoped = only within their assigned clients and outlets. Only the Head of Operations changes the HR Manager role. Each change is recorded." : "Switch a right on or off for the HR Manager or HR Officer. Scoped = only within their assigned clients and outlets. Head of Operations always keeps every right. Each change is recorded."
-          : "Read-only. Yes = allowed; Scoped = only within assigned clients and outlets; No = not allowed. Only the Head of Operations and HR Managers can change these."}
+          ? viewer === "hr_manager" ? "Switch a right on or off for the HR Officer. Only the Head of Operations changes the HR Manager role. Each change is recorded." : "Switch a right on or off for the HR Manager or HR Officer. Head of Operations always keeps every right. Each change is recorded."
+          : "Read-only. On = allowed, off = not allowed. Only the Head of Operations and HR Managers can change these."}
       </p>
       {pending ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="role-confirm-title">
