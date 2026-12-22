@@ -39,7 +39,7 @@ import type { ClientDetail } from "@/lib/admin/clients/types";
 import { AssignHrButton, ClientHrProvider, hrOf, hrPeople, useHrCoverage } from "./ClientHr";
 import { PhoneBusiness, PhoneCompliance, PhoneContacts, PhoneOutlets, PhoneRequests } from "./PhonePanels";
 import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel } from "./OrgPanels";
-import { CLIENTS_HREF, CLIENT_REQUESTS_HREF, clientVacanciesHref, createVacancyForHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletHref } from "./parts";
+import { CLIENTS_HREF, clientRequestsHref, clientVacanciesHref, createVacancyForHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletHref } from "./parts";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -205,7 +205,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
         line={`${c.business.type} · ${c.business.city}`}
         actions={
           <>
-            <PhoneAction href={CLIENT_REQUESTS_HREF} label="Requests" />
+            <PhoneAction href={clientRequestsHref(c.name)} label="Requests" />
             <PhoneAction href={clientVacanciesHref(c.id)} label="Vacancies" />
           </>
         }
@@ -244,7 +244,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
             <AssignHrButton hasHr={!!c.assignedHr.primary} className="dk-gb" />
             <ActionsMenu
               items={[
-                { label: "View requests", onSelect: () => router.push(CLIENT_REQUESTS_HREF) },
+                { label: "View requests", onSelect: () => router.push(clientRequestsHref(c.name)) },
                 { label: "View open vacancies", onSelect: () => router.push(clientVacanciesHref(c.id)) },
               ]}
             />
@@ -483,7 +483,7 @@ function Requests({ c }: { c: ClientDetail }) {
   return (
     <Card title="Requests">
       <p className="mb-4 text-[14px] leading-snug text-(--ap-ink-2)">Staffing requests this client has sent to Beeliv are handled in Client Requests, filtered to {c.name}.</p>
-      <Link href={CLIENT_REQUESTS_HREF} className="ap-btn ap-btn-p h-11 px-5 text-[15px] font-semibold text-white!">
+      <Link href={clientRequestsHref(c.name)} className="ap-btn ap-btn-p h-11 px-5 text-[15px] font-semibold text-white!">
         Open requests for this client
       </Link>
     </Card>

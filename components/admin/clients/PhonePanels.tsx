@@ -20,7 +20,7 @@ import { useVacancies } from "@/lib/admin/vacancies/hooks";
 import type { ActivityEntry, ClientDetail, ClientStaffRow } from "@/lib/admin/clients/types";
 import { AssignHrButton, useClientHr } from "./ClientHr";
 import { useLiveCompliance } from "./ClientLiveTabs";
-import { CLIENT_REQUESTS_HREF, clientVacanciesHref, createVacancyForHref, NO_HR_LINE, OrgStatusChip, outletHref, vacancyHref } from "./parts";
+import { clientRequestsHref, clientVacanciesHref, createVacancyForHref, NO_HR_LINE, OrgStatusChip, outletHref, vacancyHref } from "./parts";
 import { WhoCanSignIn } from "./WhoCanSignIn";
 import { PaSeg } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
@@ -182,7 +182,7 @@ export function PhoneActivity({ activity }: { activity: ActivityEntry[] }) {
 export function PhoneRequests({ c }: { c: ClientDetail }) {
   return (
     <div className="pa-card overflow-hidden">
-      <Link href={CLIENT_REQUESTS_HREF} className="pa-row">
+      <Link href={clientRequestsHref(c.name)} className="pa-row">
         <Tile d={MAIL} />
         <Text title="Requests from this client" sub={`Handled in the Inbox, filtered to ${c.name}`} />
         <Arrow />

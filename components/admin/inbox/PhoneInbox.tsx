@@ -51,8 +51,9 @@ function chipOf(c: CaseRow) {
 
 export function PhoneInbox() {
   const [view, setView] = useState<CaseView>("all");
-  const [text, setText] = useState("");
-  const [search, setSearch] = useState("");
+  // ?q= opens the list already searched ("Other conversations with this client", a client's Requests link).
+  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
+  const [search, setSearch] = useState(text);
   const [filters, setFilters] = useState(false);
   const list = useList(view, search);
   useEffect(() => {

@@ -18,7 +18,7 @@ import { toast } from "@/components/ui/toast";
 import { RestrictedError } from "@/lib/admin/adapter";
 import { NotFoundError } from "@/lib/admin/inbox/adapter";
 import {
-  assignCase, caseSource, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow, type CaseSource,
+  assignCase, caseSource, createJobHref, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow, type CaseSource,
   type CaseStatus, type CaseView,
 } from "@/lib/admin/inbox/cases";
 import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
@@ -145,8 +145,9 @@ function Problem({ error, what, retry }: { error: Load<never>["error"]; what: st
 export function InboxScreen({ caseId }: { caseId?: string }) {
   const router = useRouter();
   const [view, setView] = useState<CaseView>("all");
-  const [text, setText] = useState("");
-  const [search, setSearch] = useState("");
+  // ?q= opens the list already searched (e.g. "Other conversations with this client").
+  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
+  const [search, setSearch] = useState(text);
   const [sel, setSel] = useState<string | null>(caseId ?? null);
   const [details, setDetails] = useState(false);
   const list = useList(view, search);
@@ -231,7 +232,7 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
         {details && one.data ? (
           <aside aria-label="Details" className="relative min-h-0 border-l border-(--ap-line) bg-(--ap-surface) max-[1279px]:fixed max-[1279px]:inset-y-0 max-[1279px]:right-0 max-[1279px]:z-[60] max-[1279px]:w-[min(340px,100vw)] max-[1279px]:shadow-2xl">
             <div className="h-full overflow-y-auto p-4">
-              <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} />
+              <Details c={one.data} canManage={list.data?.canManage ?? false} onClose={() => setDetails(false)} onClient={(n) => { setView("all"); setText(n); setSearch(n); }} />
             </div>
           </aside>
         ) : null}
@@ -483,13 +484,22 @@ function Messages({ items, source }: { items: CaseMessage[]; source: CaseSource 
   );
 }
 
-function Details({ c, canManage, onClose }: { c: CaseFull; canManage: boolean; onClose: () => void }) {
+function Details({ c, canManage, onClose, onClient }: { c: CaseFull; canManage: boolean; onClose: () => void; onClient: (name: string) => void }) {
   const r = c.row;
+  const [source, setSource] = useState<CaseSource | null>(null);
+  useEffect(() => {
+    let off = false;
+    if (r.source === "request") void caseSource(r.id).then((s) => !off && setSource(s));
+    return () => { off = true; };
+  }, [r.id, r.source, r.revision]);
+  const jobHref = canManage ? createJobHref(source, r.outletName) : null;
   const rows: [string, ReactNode][] = [
     ["From", r.senderName], ...(r.clientName ? ([["Client", r.clientName]] as [string, ReactNode][]) : []), ...(r.outletName ? ([["Outlet", r.outletName]] as [string, ReactNode][]) : []),
     ["Type", SOURCE[r.source] ?? "Message"], ["Reference", r.reference], ["Status", <StatusChip key="s" tone={STATUS[r.status].tone}>{STATUS[r.status].label}</StatusChip>],
     ["Assigned", r.assignedTo?.name ?? "Nobody yet"], ["Opened", full(r.createdAt)], ["First reply", full(r.firstReplyAt)],
-    ...(c.earlier ? ([["Other conversations", `${c.earlier} with this client`]] as [string, ReactNode][]) : []),
+    ...(c.earlier
+      ? ([["Other conversations", r.clientName ? <button key="o" type="button" onClick={() => onClient(r.clientName)} className="font-semibold text-(--ap-violet) hover:underline">{c.earlier} with this client ›</button> : `${c.earlier} with this client`]] as [string, ReactNode][])
+      : []),
   ];
   return (
     <>
@@ -505,6 +515,7 @@ function Details({ c, canManage, onClose }: { c: CaseFull; canManage: boolean; o
           </div>
         ))}
       </dl>
+      {jobHref ? <Link href={jobHref} className="ap-btn ap-btn-p mt-3 h-11 w-full justify-center text-white!">Create job from this request</Link> : null}
       {canManage && inboxIsLive() && r.source === "request" ? <RequestStatus id={r.id} /> : null}
     </>
   );

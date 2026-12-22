@@ -8,6 +8,7 @@
  * Same data and writes as desktop (useHrCoverage, assignHr, unassignHr); the database re-checks hr.assign.
  */
 import Link from "next/link";
+import { clientRequestsHref } from "@/components/admin/clients/parts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
@@ -170,7 +171,7 @@ function ClientBody({ client, coverage }: { client: CoverageClient; coverage: Hr
           <p className="pa-cap" style={{ marginBottom: -6 }}>Also covering</p>
           <div className="pa-card">{others.length ? others.map((o) => officerRow(o)) : <p className="pa-empty">Nobody else.</p>}</div>
           <div className="pa-card">
-            <Link href="/admin/inbox" className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block">Requests</span><span className="pa-sub block">{client.lateRequests > 0 ? `${plural(client.lateRequests, "request")} waiting over 4 hours` : client.openRequests > 0 ? `${client.openRequests} open, none late` : "Nothing waiting"}</span></span>{CHEVRON}</Link>
+            <Link href={clientRequestsHref(client.name)} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block">Requests</span><span className="pa-sub block">{client.lateRequests > 0 ? `${plural(client.lateRequests, "request")} waiting over 4 hours` : client.openRequests > 0 ? `${client.openRequests} open, none late` : "Nothing waiting"}</span></span>{CHEVRON}</Link>
             <Link href={`/admin/clients/${client.clientId}`} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block">Client details</span><span className="pa-sub block">{client.outlets.map((o) => o.name).join(" · ") || "No outlets yet"}</span></span>{CHEVRON}</Link>
           </div>
           {canAssign ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" onClick={() => setAssigning(true)}>{client.inCharge ? "Change HR" : "Assign HR"}</button></div> : null}

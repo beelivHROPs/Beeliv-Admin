@@ -7,6 +7,7 @@
  * Everyone else sees the same panel read-only. The database re-checks hr.assign on every write.
  */
 import Link from "next/link";
+import { clientRequestsHref } from "@/components/admin/clients/parts";
 import { useEffect, useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { X } from "@/components/applicant/icons";
@@ -187,7 +188,7 @@ export function ClientCoverageSheet({ client, coverage, startAssigning = false, 
                     {requestsChip(client)}
                     <span className="text-(--ap-muted)">{client.lateRequests > 0 ? `${plural(client.lateRequests, "request")} waiting over 4 hours` : client.openRequests > 0 ? "Open, none late" : "Nothing waiting"}</span>
                   </div>
-                  <Link href="/admin/inbox" className="mt-2 inline-block text-[13px] font-bold text-(--ap-violet)">
+                  <Link href={clientRequestsHref(client.name)} className="mt-2 inline-block text-[13px] font-bold text-(--ap-violet)">
                     Open Inbox / Requests
                   </Link>
                 </div>

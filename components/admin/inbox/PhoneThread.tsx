@@ -20,7 +20,7 @@ import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import { PhoneBell } from "@/components/admin/phone/Frame";
 import "@/components/admin/phone/pa.css";
 import { toast } from "@/components/ui/toast";
-import { assignCase, caseSource, inboxIsLive, noteCase, replyCase, statusCase, type CaseFull, type CaseMessage, type CaseSource, type CaseStatus } from "@/lib/admin/inbox/cases";
+import { assignCase, caseSource, createJobHref, inboxIsLive, noteCase, replyCase, statusCase, type CaseFull, type CaseMessage, type CaseSource, type CaseStatus } from "@/lib/admin/inbox/cases";
 import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
 import type { WorkforceRequestStatus } from "@/lib/admin/inbox/types";
 import { errorMessage } from "@/lib/shared/error-messages";
@@ -124,6 +124,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
     if (next !== r.status) await run(() => statusCase(r, next, why), next === "resolved" ? "Marked as resolved" : "Status updated");
   }
   const close = () => setSheet(null);
+  const jobHref = createJobHref(source, r.outletName);
   const max = mode === "note" ? 2000 : 1000;
   const typed = text.trim().length > 0;
   const assigned = r.assignedTo ? `assigned to ${r.assignedTo.name}` : "not assigned yet";
@@ -131,7 +132,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
   const details: [string, ReactNode][] = [
     ["From", r.senderName], ...(r.clientName ? ([["Client", r.clientName]] as [string, ReactNode][]) : []), ...(r.outletName ? ([["Outlet", r.outletName]] as [string, ReactNode][]) : []),
     ["Type", SOURCE[r.source] ?? "Message"], ["Reference", r.reference], ["Status", STATUS[r.status].label], ["Assigned", r.assignedTo?.name ?? "Nobody yet"],
-    ["Opened", full(r.createdAt)], ["First reply", full(r.firstReplyAt)], ...(c.earlier ? ([["Other conversations", `${c.earlier} with this client`]] as [string, ReactNode][]) : []),
+    ["Opened", full(r.createdAt)], ["First reply", full(r.firstReplyAt)], ...(c.earlier ? ([["Other conversations", r.clientName ? <Link key="o" href={`/admin/inbox?q=${encodeURIComponent(r.clientName)}`}>{c.earlier} with this client ›</Link> : `${c.earlier} with this client`]] as [string, ReactNode][]) : []),
   ];
 
   return (
@@ -180,6 +181,7 @@ function Thread({ c, canManage, canAssignOthers }: { c: CaseFull; canManage: boo
             {canManage ? <PaSheetRow title="Status" sub={STATUS[r.status].label} onClick={() => setSheet("status")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
             {canManage && canAssignOthers ? <PaSheetRow title="Assigned to" sub={r.assignedTo?.name ?? "Nobody yet"} onClick={() => setSheet("assign")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
             {canManage && inboxIsLive() && r.source === "request" ? <PaSheetRow title="Request progress" sub="The client sees this in their app" onClick={() => setSheet("progress")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /> : null}
+            {canManage && jobHref ? <Link href={jobHref} className="block"><PaSheetRow title="Create job from this request" sub="Opens the job form already filled in" onClick={() => {}} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} /></Link> : null}
             <PaSheetRow title="Details" sub={r.reference} onClick={() => setSheet("details")} trailing={svg(<path d="M9 6l6 6-6 6" />, 16)} />
           </>
         ) : sheet === "status" ? (
