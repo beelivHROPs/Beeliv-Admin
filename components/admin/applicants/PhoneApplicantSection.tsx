@@ -12,6 +12,7 @@ import { AdminFileViewButton } from "@/components/admin/documentation/DemoFile";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { adminFileKey } from "@/lib/demo-files/keys";
 import { LiveDocuments } from "./LiveDocuments";
+import { profileView, useApplicantProfile } from "./LiveProfile";
 import { ApplicantClientReview } from "./PhoneClientReview";
 import "@/components/admin/phone/pa.css";
 import { formatDate, formatTime } from "@/lib/applicant/time";
@@ -19,8 +20,8 @@ import { formatDateTimeFull } from "@/lib/admin/sort";
 import type { ApplicantDetail, DocState, SubmissionField, SubmissionSectionKind } from "@/lib/admin/applicants/types";
 import { chipOf } from "./PhoneApplicants";
 
-export type ApplicantSection = "application" | "documents" | "interviews" | "client-review" | "notes";
-export const SECTION_TITLE: Record<ApplicantSection, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
+export type ApplicantSection = "profile" | "application" | "documents" | "interviews" | "client-review" | "notes";
+export const SECTION_TITLE: Record<ApplicantSection, string> = { profile: "Profile", application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
 
 /** Screening first: it is what HR reads; then the order the applicant filled them in. */
 const ORDER: SubmissionSectionKind[] = ["screening", "personal", "experience", "education", "skills", "availability", "documents", "declarations"];
@@ -203,6 +204,33 @@ function NotesPage({ a, onAddNote }: { a: ApplicantDetail; onAddNote: (body: str
   );
 }
 
+/** Everything the applicant filled in on their Talent profile, under the same headings (lead 2026-12-22). */
+function ProfilePage({ a }: { a: ApplicantDetail }) {
+  const load = useApplicantProfile(a.id);
+  if (load.status === "loading") return <div role="status" aria-label="Loading profile" className="flex flex-col gap-3"><div className="ap-shimmer h-40 rounded-2xl" /><div className="ap-shimmer h-40 rounded-2xl" /></div>;
+  if (load.status === "error") return <div className="pa-card"><p className="pa-empty">The profile could not be loaded. Go back and open it again.</p></div>;
+  if (Object.keys(load.p).length === 0) return <div className="pa-card"><p className="pa-empty">The applicant hasn&apos;t filled in their profile yet.</p></div>;
+  const v = profileView(load.p);
+  const kv = (rows: { label: string; value: string }[]) => rows.map((r) => <div key={r.label} className="pa-kv"><span>{r.label}</span><b className={r.value ? undefined : "pa-ans-mute"}>{r.value || "Not added"}</b></div>);
+  const chips = (list: string[]) => list.length ? <div className="flex flex-wrap gap-1.5 p-3.5">{list.map((x) => <span key={x} className="pa-chip mu">{x}</span>)}</div> : <p className="pa-empty">Not added</p>;
+  return (
+    <>
+      <Group title="Personal information">{kv(v.personal)}</Group>
+      <Group title="Contact">{kv(v.contact)}</Group>
+      <Group title="Emergency contact">{kv(v.emergency)}</Group>
+      <Group title="Job preferences">{kv(v.prefs)}</Group>
+      <Group title="About me">{v.summary ? <p className="m-0 p-3.5 text-[15px] leading-relaxed">{v.summary}</p> : <p className="pa-empty">Not added</p>}</Group>
+      <Group title="Work experience" count={v.jobs.length ? `${v.jobs.length}` : undefined}>
+        {v.jobs.length ? v.jobs.map((j, i) => (
+          <div key={i} className="pa-qa"><span className="pa-a">{j.role}</span>{j.at ? <span className="pa-q">{j.at}</span> : null}{j.left ? <span className="pa-q">Left: {j.left}</span> : null}</div>
+        )) : <p className="pa-empty">Not added</p>}
+      </Group>
+      <Group title="Skills and expertise">{chips(v.skills)}</Group>
+      <Group title="Certifications">{chips(v.certs)}</Group>
+    </>
+  );
+}
+
 export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantDetail; section: ApplicantSection; onAddNote: (body: string) => Promise<void> }) {
   return (
     <div className="pa pa-body" style={{ gap: 12 }}>
@@ -210,7 +238,7 @@ export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantD
         <h1 className="pa-h1 text-[24px]!">{SECTION_TITLE[section]}</h1>
         <p className="pa-sub m-0 mt-1 whitespace-normal!">{a.name} · {a.vacancy}</p>
       </div>
-      {section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
+      {section === "profile" ? <ProfilePage a={a} /> : section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
     </div>
   );
 }
