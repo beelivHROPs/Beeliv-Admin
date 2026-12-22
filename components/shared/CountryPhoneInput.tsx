@@ -270,11 +270,11 @@ export function CountryPhoneInput({
 
 /* ------------------------------------------------------------------ flag */
 
-/** Self-hosted SVG flag (public/flags, flag-icons 7.2.3, MIT; see docs/THIRD-PARTY-NOTICES.md). No emoji: Windows does not draw them. */
+/** Phones (under 768px) show the dial code and country name only, no flag (lead 2026-12-22). Self-hosted SVG flag (public/flags, flag-icons 7.2.3, MIT; see docs/THIRD-PARTY-NOTICES.md). No emoji: Windows does not draw them. */
 function Flag({ iso, look }: { iso: string; look: (typeof LOOK)["app"] | (typeof LOOK)["public"] }) {
   const [missing, setMissing] = useState(false);
   return (
-    <span className={`relative flex h-[18px] w-6 shrink-0 items-center justify-center overflow-hidden rounded-[4px] ring-1 ring-inset ${look.flagRing}`} aria-hidden="true">
+    <span className={`relative flex h-[18px] w-6 shrink-0 items-center justify-center overflow-hidden rounded-[4px] ring-1 ring-inset max-[767px]:hidden ${look.flagRing}`} aria-hidden="true">
       {missing ? (
         <svg viewBox="0 0 24 24" className={`size-3.5 ${look.chevron}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <circle cx="12" cy="12" r="9" />
