@@ -75,7 +75,7 @@ export function ForgotForm({
   return (
     <AuthFrame screen="forgot" skeleton={skeleton} portal={portal === "talent" ? undefined : portal}>
       <AuthBody logo={false} onSubmit={onSubmit} ariaBusy={pending}>
-        <IconTile>
+        <IconTile phoneHide>
           <KeyIcon />
         </IconTile>
         <AuthHeading

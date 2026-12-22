@@ -520,3 +520,64 @@
 .public-site .au-shell[data-portal="admin"] .st[data-tone="danger"] .st-title {
   color: var(--st-danger);
 }
+
+/*
+ * Stage 3 phone sign-in (design sheet "Sign-in · all apps (phone)", lead 2026-12-22): keep the wave; fields, labels,
+ * buttons and type match the Admin phone components (48px fields, radius 12, bold 14px labels, 48px pill, Karla
+ * headings and body, as on Admin phones). Phones only (under 768px): tablets and desktop are unchanged.
+ */
+@media (max-width: 767px) {
+  .au-shell .au-formcol {
+    font-family: var(--font-phone-sans), Karla, system-ui, sans-serif;
+  }
+  /* Approved sheet: titles in Lora (the Admin phone title serif), body in Karla. */
+  .au-shell .au-formcol h1, .au-shell .au-formcol h1 * {
+    font-family: var(--font-phone-serif), Lora, Georgia, serif !important;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* The full wave: the deep layer always shows (its entrance could leave it invisible). */
+  .au-shell .au-wave-a {
+    opacity: 1 !important;
+  }
+  /* No logo or artwork above the heading on phones; the heading sits under the wave. */
+  .au-shell .au-mlogo,
+  .au-shell .au-tile[data-art],
+  .au-shell .au-tile[data-phone-hide] {
+    display: none !important;
+  }
+  /* Fields = Admin phone .pa-fld; labels bold 13px. */
+  .au-shell .au-f {
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .au-shell .au-in > .au-ico {
+    display: none;
+  }
+  .au-shell .au-in input {
+    height: 48px;
+    border: 1px solid #e6e0ea;
+    border-radius: 12px;
+    padding-left: 14px;
+    font-size: 16px;
+    background: #fff;
+  }
+  .au-shell .au-in input.au-pw {
+    padding-right: 52px;
+  }
+  /* Main button = Admin phone .pa-pbtn. */
+  .au-shell .au-btn {
+    height: 48px;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 10px 22px -12px var(--deep-plum);
+  }
+  .au-shell .au-brandname {
+    display: block;
+  }
+}
+.au-brandname {
+  display: none;
+}

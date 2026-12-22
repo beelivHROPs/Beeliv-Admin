@@ -262,6 +262,7 @@ function MobileTop({
       >
         <motion.path
           d={d1}
+          className="au-wave-a"
           style={{ fill: "var(--beeliv-purple)" }}
           {...rise}
           transition={{ duration: DUR.slow, ease: EASE }}
@@ -284,9 +285,13 @@ function MobileTop({
       >
         <ChevronLeftIcon />
       </MotionLink>
+      {portal ? <span className="au-brandname absolute top-[26px] right-5 z-[3] text-[14px] font-bold text-white">{PORTAL_NAME[portal]}</span> : null}
     </div>
   );
 }
+
+/** The app name in the phone wave (sheet "Sign-in · all apps"). */
+const PORTAL_NAME: Record<"client" | "staff" | "admin", string> = { client: "Beeliv Client", staff: "Beeliv Staff", admin: "Beeliv Admin" };
 
 /* ---------------------------------- frame ---------------------------------- */
 
@@ -419,7 +424,7 @@ export function AuthBody({
           when="mount"
           y={12}
           delay={stagger(0, 0.1)}
-          className="self-start wf-d:hidden"
+          className="au-mlogo self-start wf-d:hidden"
         >
           <Logo kind="fullColour" className="h-14 w-[53px]" />
         </Reveal>
