@@ -342,7 +342,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
         </PhoneStep>
 
         <PhoneStep phone={phone} n={5} title="Publish" summary="Job photo">
-        {liveBackend ? <p className="ap-card rounded-2xl p-4">Job photo uploads are not available yet. Published vacancies use the neutral job illustration.</p> : <JobPhotoSection s={s} config={config} existing={existing} onPhoto={(p) => set("photo", p)} onAlt={(v) => set("photoAlt", v)} altError={err("photoAlt")} />}
+        <JobPhotoSection libraryOnly={liveBackend} s={s} config={config} existing={existing} onPhoto={(p) => set("photo", p)} onAlt={(v) => set("photoAlt", v)} altError={err("photoAlt")} />
         </PhoneStep>
 
         <PhoneStep phone={phone} n={3} title="About the role" summary="Summary, responsibilities, requirements">

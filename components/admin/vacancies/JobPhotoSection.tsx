@@ -63,7 +63,10 @@ export function JobPhotoSection({
   onPhoto,
   onAlt,
   altError,
+  libraryOnly = false,
 }: {
+  /** Live backend: photo uploads are not built yet, so only the library and the default are offered. */
+  libraryOnly?: boolean;
   s: FormState;
   config: VacancyConfig;
   existing: VacancyDetail | null;
@@ -107,7 +110,7 @@ export function JobPhotoSection({
         : department
           ? def.src
             ? `Default for ${department}`
-            : `No default photo for ${department}: pick one or upload`
+            : `No default photo for ${department}: pick one${libraryOnly ? "" : " or upload"}`
           : "Default photo";
 
   function release(ref: string) {
@@ -158,7 +161,9 @@ export function JobPhotoSection({
   return (
     <Section title="Job photo" summary="Photo on the public job card">
       <p className="mb-4 max-w-[70ch] text-[14px] leading-snug text-(--ap-muted)">
-        This photo appears on the public job card. Pick one from the library, upload your own, or keep the default for the department. No client logos, and only photos you have permission to publish.
+        {libraryOnly
+          ? "This photo appears on the public job card. Pick one from the library, or keep the default for the department."
+          : "This photo appears on the public job card. Pick one from the library, upload your own, or keep the default for the department."} No client logos, and only photos you have permission to publish.
       </p>
 
       <div className="grid grid-cols-1 gap-5 @min-[640px]:grid-cols-[260px_minmax(0,1fr)]">
@@ -171,7 +176,7 @@ export function JobPhotoSection({
             ) : shown.src ? (
               <Image key={shown.src} src={shown.src} alt={shown.alt} fill sizes="320px" className="object-cover" />
             ) : (
-              <CoverTile className="absolute inset-0" label={department || "Choose a department"} note={department ? "Pick a photo or upload one" : "to see its default photo"} />
+              <CoverTile className="absolute inset-0" label={department || "Choose a department"} note={department ? (libraryOnly ? "Pick a photo" : "Pick a photo or upload one") : "to see its default photo"} />
             )}
           </div>
           <p className="mt-2 text-[13px] font-semibold text-(--ap-ink-2)">{sourceLabel}</p>
@@ -216,9 +221,11 @@ export function JobPhotoSection({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="ap-btn ap-btn-s ap-btn-sm">
-              <Upload className="size-4" aria-hidden="true" /> {s.photo.source === "upload" ? "Upload a different photo" : "Upload your own"}
-            </button>
+            {libraryOnly ? null : (
+              <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="ap-btn ap-btn-s ap-btn-sm">
+                <Upload className="size-4" aria-hidden="true" /> {s.photo.source === "upload" ? "Upload a different photo" : "Upload your own"}
+              </button>
+            )}
             <button
               type="button"
               disabled={busy || s.photo.source === "default"}
@@ -241,7 +248,7 @@ export function JobPhotoSection({
               }}
             />
           </div>
-          <p className="mt-2 text-[13px] text-(--ap-muted)">JPG, PNG or WebP up to 5 MB. A landscape photo about 1200 x 900 looks best.</p>
+          {libraryOnly ? null : <p className="mt-2 text-[13px] text-(--ap-muted)">JPG, PNG or WebP up to 5 MB. A landscape photo about 1200 x 900 looks best.</p>}
           {problem ? (
             <p role="alert" className="mt-1.5 text-[13px] font-semibold text-(--ap-rose)">
               {problem}
