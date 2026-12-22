@@ -23,6 +23,8 @@ import type { GlanceScope } from "@/lib/admin/glance/types";
 import { ByClientTable } from "./ByClientTable";
 import { ByHrTable } from "./ByHrTable";
 import { GlanceTiles } from "./GlanceTiles";
+import { PhoneGlance } from "./PhoneGlance";
+import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
 const SCOPE_LABEL: Record<GlanceScope, string> = { hr: "HR Officer", all: "Operations" };
 
@@ -47,6 +49,16 @@ export function GlanceBody() {
   const live = teamAccessMode() === "live";
   const scope: GlanceScope = live ? (role === "operations" ? "all" : "hr") : previewScope;
   const { data, status, retry } = useGlance(scope);
+  const phone = useIsPhone() === true;
+  // Phones: the sheet page (PA_Glance). The top bar carries the heading and back arrow; desktop below is unchanged.
+  if (phone) {
+    const sw = live ? null : <PreviewScopeSwitch />;
+    if (status === "error") return <div className="pa pa-body">{sw}<div className="pa-card"><p className="pa-empty">We could not load the numbers. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={retry}>Try again</button></div></div></div>;
+    if (status === "restricted") return <div className="pa pa-body"><div className="pa-card"><p className="pa-empty">Your role cannot open Business at a glance.</p></div></div>;
+    if (status === "empty") return <div className="pa pa-body">{sw}<div className="pa-card"><p className="pa-empty">Numbers appear once there is activity. Placements, jobs and client requests are counted here as they happen.</p></div></div>;
+    if (!data) return <div className="pa pa-body" role="status" aria-label="Loading the numbers"><div className="ap-shimmer h-11 rounded-full" /><div className="ap-shimmer h-40 rounded-2xl" /><div className="ap-shimmer h-48 rounded-2xl" /><div className="ap-shimmer h-48 rounded-2xl" /></div>;
+    return <PhoneGlance data={data} scopeSwitch={sw} />;
+  }
   const head = (
     <>
       <Link href="/admin/reports" className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-(--ap-violet)">
