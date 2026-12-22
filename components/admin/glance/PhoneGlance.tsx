@@ -13,6 +13,10 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { PaArrow, PaEmpty } from "@/components/admin/phone/PaList";
 import { ReportChartPanel } from "@/components/admin/reports/ReportCharts";
+import dynamic from "next/dynamic";
+
+// Lead 2026-12-22: trend charts must match the Home page chart (THE chart, shared BeelivArea).
+const BeelivArea = dynamic(() => import("@/components/shared/charts/SheetCharts").then((m) => m.BeelivArea), { ssr: false, loading: () => <div className="h-[200px]" /> });
 import { PaBarChart, type PaBar } from "@/components/admin/phone/PaBarChart";
 import "@/components/admin/phone/pa.css";
 import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
@@ -61,6 +65,17 @@ export function PhoneChart({ chart, line, lineTone }: { chart: ReportChart; line
     return <ReportChartPanel chart={chart} />;
   }
   if (bars.length === 0) return null;
+  if (s.kind === "trend" && bars.length >= 2) {
+    const lastBar = bars[bars.length - 1];
+    return (
+      <div className="pa-card" style={{ padding: "14px 16px" }}>
+        <p className="pa-sub m-0" style={{ fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", fontSize: 12 }}>{chart.title}</p>
+        <b className="block text-[30px] leading-tight tabular-nums">{lastBar.value}</b>
+        <span className={`pa-sub block whitespace-normal! ${lineTone === "good" ? "text-[#15803d]!" : lineTone === "bad" ? "text-[#b4233c]!" : ""}`}>{line ?? `${lastBar.title ?? lastBar.label}${chart.subtitle ? ` · ${chart.subtitle.toLowerCase()}` : ""}`}</span>
+        <BeelivArea points={bars.map((b) => ({ label: b.label, value: b.value, title: b.title }))} name={chart.title} summary={chart.summary} />
+      </div>
+    );
+  }
   const words = line ?? (s.kind === "bars" ? `${bars[0].label}, ${chart.subtitle?.toLowerCase() ?? ""}`.replace(/, $/, "") : s.kind === "trend" ? `${bars[bars.length - 1].title ?? bars[bars.length - 1].label}${chart.subtitle ? ` · ${chart.subtitle.toLowerCase()}` : ""}` : chart.subtitle);
   return <PaBarChart caption={chart.title} value={value} line={words} lineTone={lineTone} bars={bars} highlight={s.kind === "bars" ? 0 : undefined} summary={chart.summary} />;
 }
@@ -69,6 +84,9 @@ export function PhoneGlance({ data, scopeSwitch }: { data: GlanceData; scopeSwit
   const [view, setView] = useState<"client" | "hr">("client");
   const showHr = data.byHr !== null && view === "hr";
   const placements = data.tiles.find((t) => t.icon === "placements");
+  const FIRST = ["placements", "jobs", "requests"];
+  const tilesFirst = FIRST.map((k) => data.tiles.find((t) => t.icon === k)).filter((t): t is GlanceTile => !!t);
+  const tilesRest = data.tiles.filter((t) => !tilesFirst.includes(t));
   return (
     <div className="pa pa-body" style={{ gap: 12 }}>
       {scopeSwitch}
@@ -78,9 +96,22 @@ export function PhoneGlance({ data, scopeSwitch }: { data: GlanceData; scopeSwit
         </div>
       ) : null}
 
+      {/* Lead 2026-12-22: six cards felt bulky. The sheet's 3 tiles hold the numbers that need action; the other key
+          numbers sit in one slim card of rows (desktop parity, half the height). */}
       <div className="grid grid-cols-3 gap-2">
-        {data.tiles.map((t) => <Tile key={t.key} t={t} />)}
+        {tilesFirst.map((t) => <Tile key={t.key} t={t} />)}
       </div>
+      {tilesRest.length ? (
+        <div className="pa-card overflow-hidden">
+          {tilesRest.map((t) => (
+            <Link key={t.key} href={t.href} className="pa-kv [&_b]:text-(--ap-ink)!">
+              <span>{t.label}</span>
+              <b className="tabular-nums">{t.value}</b>
+              <PaArrow />
+            </Link>
+          ))}
+        </div>
+      ) : null}
       {data.notShown.map((n) => <p key={n} className="m-0 text-[12.5px] text-(--ap-muted)">Not shown: {n}</p>)}
 
       {data.charts.map((c) => (

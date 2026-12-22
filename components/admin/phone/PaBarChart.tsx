@@ -32,7 +32,7 @@ export function PaBarChart({ caption, value, line, lineTone, bars, highlight, su
     <div className="pa-card" style={{ padding: 16 }}>
       <span className="pa-cap block">{caption}</span>
       <b className="mt-0.5 block text-[32px] leading-tight tabular-nums">{value}</b>
-      {line ? <span className={`pa-sub block whitespace-normal! ${lineTone === "good" ? "text-[#1d6b3f]!" : lineTone === "bad" ? "text-[#b4233c]!" : ""}`}>{line}</span> : null}
+      {line ? <span className={`pa-sub block whitespace-normal! ${lineTone === "good" ? "text-[#15803d]!" : lineTone === "bad" ? "text-[#b4233c]!" : ""}`}>{line}</span> : null}
       <div role="img" aria-label={summary} className="flex items-end gap-2 pt-1.5" style={{ height: 96 }}>
         {bars.map((b, i) => (
           <span
@@ -44,7 +44,10 @@ export function PaBarChart({ caption, value, line, lineTone, bars, highlight, su
         ))}
       </div>
       <div className="mt-1 flex gap-2 text-[11.5px] text-(--ap-muted)" aria-hidden="true">
-        {bars.map((b) => <span key={b.key} className="min-w-0 flex-1 truncate text-center">{b.label}</span>)}
+        {bars.length > 7 ? (
+          /* Too many bars to label each: first, middle and last only, so no label is cut off. */
+          <span className="flex w-full justify-between">{[0, Math.floor((bars.length - 1) / 2), bars.length - 1].map((i) => <span key={bars[i].key}>{bars[i].label}</span>)}</span>
+        ) : bars.map((b) => <span key={b.key} className="min-w-0 flex-1 truncate text-center">{b.label}</span>)}
       </div>
       {children}
     </div>
