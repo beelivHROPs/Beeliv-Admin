@@ -9,7 +9,7 @@
 import { usesAnnualLeave } from "@/lib/shared/leave-types";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { SensitiveNote, SensitiveValue } from "@/components/admin/SensitiveValue";
+import { SensitiveValue } from "@/components/admin/SensitiveValue";
 import { ArrowRight, Check, Clock3, Files, LockKeyhole, Plus, X } from "@/components/applicant/icons";
 import { ShieldAlert } from "@/components/client/icons";
 import { EmptyState } from "@/components/applicant/primitives";
@@ -128,7 +128,6 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
                 </li>
               ))}
             </ul>
-            <SensitiveNote className="mt-3 text-[13px] leading-snug text-(--ap-muted)">NIN stays masked; Reveal asks for a reason and is recorded.</SensitiveNote>
           </DCard>
 
           {s.profile && s.profile.personal.length > 0 ? (
@@ -136,8 +135,9 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
               <Rows rows={s.profile.personal.map((r) => ({ label: r.label, value: <span className="break-words">{r.value}</span> }))} />
             </DCard>
           ) : null}
-          {s.profile && s.profile.work.length > 0 ? (
+          {s.profile ? (
             <DCard title="Work history">
+              {s.profile.work.length === 0 ? <p className="m-0 text-[14px] text-(--ap-muted)">Not added</p> : null}
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {s.profile.work.map((w) => (
                   <li key={w.title} className="min-w-0 border-t border-(--ap-line-2) pt-3 first:border-t-0 first:pt-0">

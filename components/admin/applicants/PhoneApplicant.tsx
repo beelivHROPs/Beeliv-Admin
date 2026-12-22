@@ -19,17 +19,18 @@ import type { ApplicantDetail, RecruitmentAction } from "@/lib/admin/applicants/
 import { chipOf } from "./PhoneApplicants";
 import { PhoneApplicantSection, type ApplicantSection } from "./PhoneApplicantSection";
 
-type Section = "application" | "documents" | "interviews" | "client-review" | "notes";
+type Section = "profile" | "application" | "documents" | "interviews" | "client-review" | "notes";
 type Btn = { label: string; run: () => void } | null;
 const CHEVRON = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
 const ICON: Record<Section, ReactNode> = {
+  profile: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />,
   application: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />,
   documents: <path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />,
   interviews: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />,
   "client-review": <path d="M4 12h12M12 6l6 6-6 6M20 5v14" />,
   notes: <path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3" />,
 };
-const TITLE: Record<Section, string> = { application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
+const TITLE: Record<Section, string> = { profile: "Profile", application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, onAddNote }: {
@@ -47,7 +48,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
   const router = useRouter();
   const pathname = usePathname();
   const tab = params.get("tab") ?? initialTab;
-  const open: Section | null = tab === "documents" || tab === "application" || tab === "notes" || tab === "interviews" || tab === "client-review" ? tab : tab === "history" ? "notes" : null;
+  const open: Section | null = tab === "profile" || tab === "documents" || tab === "application" || tab === "notes" || tab === "interviews" || tab === "client-review" ? tab : tab === "history" ? "notes" : null;
   const go = (s: Section) => router.push(`${pathname}?tab=${s}`, { scroll: true });
   const [menu, setMenu] = useState(false);
   const c = a.capabilities;
@@ -63,6 +64,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
   const verified = a.documents.filter((d) => d.state === "verified").length;
   const done = a.interviews.filter((i) => i.state === "completed").length;
   const sub: Record<Section, string> = {
+    profile: "Personal details, work experience, skills",
     application: a.screening.length ? plural(a.screening.length, "screening answer") : "Their application",
     documents: a.documents.length ? `${uploaded} of ${a.documents.length} received${verified ? ` · ${verified} verified` : ""}` : "None yet",
     interviews: a.interviews.length ? `${done} of ${a.interviews.length} done` : "Not yet",

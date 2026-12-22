@@ -320,7 +320,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
   // Stage 3 phone (sheet PA_StaffRec): photo, name, role · place, status; Call / Email; three numbers; one row per
   // section, each its own page (?tab=<section>); ONE primary action at the end. Desktop below is untouched.
   if (phone) {
-    const label = (k: TabKey) => (k === "overview" ? "Contact and employment" : TABS.find((t) => t.key === k)?.label ?? "");
+    const label = (k: TabKey) => (k === "overview" ? "Profile" : TABS.find((t) => t.key === k)?.label ?? "");
     const tone = state === "awaiting" ? "mu" : s.status === "active" ? "ok" : s.status === "on-leave" ? "wn" : "ro";
     const statusChip = <span className={`pa-chip ${tone}`}><span className="pa-dot" aria-hidden="true" />{STATE_LABEL[state]}</span>;
     if (rawTab && TABS.some((t) => t.key === rawTab)) {
@@ -341,7 +341,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
       { k: "leave", value: lv ? `${lv.value}${lv.unit ? ` ${lv.unit}` : ""}` : "—", label: lv?.caption === "leave balance" ? "Leave left" : lv ? "Leave" : "Leave" },
       { k: "warnings", value: s.warnings.length, label: s.warnings.length === 1 ? "Warning" : "Warnings" },
     ];
-    const rowSub: Record<TabKey, string> = { ...summary, overview: `Staff ID ${s.reference}` };
+    const rowSub: Record<TabKey, string> = { ...summary, overview: "Personal details, work history, bank, next of kin" };
     return (
       <div className="pa pa-body" style={{ gap: 12 }}>
         <div className="flex flex-col items-center gap-1 text-center">

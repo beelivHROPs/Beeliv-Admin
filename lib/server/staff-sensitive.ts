@@ -120,11 +120,12 @@ export async function adminStaffProfile(personId: unknown): Promise<{ personal: 
   if (error || !d) throw new AuthFailure("unavailable", 503);
   if (d.ok !== true) throw new AuthFailure(d.reason === "no_access" ? "no_access" : "unavailable", d.reason === "no_access" ? 403 : 503);
   const p = rec(d.personal);
-  const personal: ProfileRow[] = p ? PERSONAL.flatMap(([k, label]) => {
-    const raw = str(p[k]).trim(); if (!raw) return [];
+  // Every field is listed; one the person has not filled in reads "Not added" (lead 2026-12-22: nothing invisible).
+  const personal: ProfileRow[] = PERSONAL.flatMap(([k, label]) => {
+    const raw = p ? str(p[k]).trim() : ""; if (!raw) return [{ label, value: "Not added" }];
     const value = k === "birthday" && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : k === "education" ? educationText(raw) : raw;
     return [{ label, value }];
-  }) : [];
+  });
   const work: WorkEntry[] = (Array.isArray(d.employment) ? d.employment : []).flatMap((raw) => {
     const e = rec(raw); if (!e || !str(e.organisation).trim()) return [];
     const when = [month(str(e.startMonth)), str(e.endMonth) ? month(str(e.endMonth)) : str(e.slot) === "current" ? "now" : ""].filter(Boolean).join(" – ");
@@ -134,6 +135,6 @@ export async function adminStaffProfile(personId: unknown): Promise<{ personal: 
     }];
   });
   const challenge = (await fullValues(user.id, claims.session_id, personId)).get("accessibility");
-  if (challenge) personal.push({ label: "Physical challenge", value: challenge });
+  personal.push({ label: "Physical challenge", value: challenge || "Not added" });
   return { personal, work };
 }
