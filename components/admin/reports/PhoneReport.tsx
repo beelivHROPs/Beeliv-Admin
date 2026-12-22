@@ -4,7 +4,7 @@
  * Stage 3 phone report page, translated from the sheet PA_Report.dc.html. Same data, filters (in the URL) and rules as
  * the desktop ReportView; only the phone layout is new.
  *   sliding bar ...... period (30 / 90 / 180 days / Custom); custom shows the two dates under it
- *   two selects ...... Client and Vacancy (quiet, side by side; no pill rows, no Filters button: there is no search)
+ *   Filters .......... one "Filters" button + Beeliv sheet (Client, Job), same as Team & Access and the other lists
  *   tiles ............ every key figure, 3 across (desktop parity)
  *   charts ........... every chart: bars and trends as THE phone bar chart, shares / stacked parts in Recharts
  *   Records .......... one card of rows (first column, two more as the grey line, arrow when it opens a record)
@@ -15,7 +15,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PaArrow, PaEmpty } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
-import { PaPicker } from "@/components/admin/phone/PaPicker";
+import { useState } from "react";
+import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { PhoneChart } from "@/components/admin/glance/PhoneGlance";
 import type { ReportData, ReportFacets } from "@/lib/admin/reports/types";
@@ -24,8 +25,24 @@ import { PERIODS } from "./meta";
 const SEG_LABEL: Record<string, string> = { "30": "30 days", "90": "90 days", "180": "180 days", custom: "Custom" };
 const ANY = "__any";
 
-function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
-  return <PaPicker label={label} value={value} onChange={onChange} options={options} />;
+/** Client + Job in the shared Beeliv filter sheet (never the phone's own select). */
+function ReportFilters({ clients, jobs, clientId, vacancyId, onClient, onVacancy, onClear }: { clients: { value: string; label: string }[]; jobs: { value: string; label: string }[]; clientId: string; vacancyId: string; onClient: (v: string) => void; onVacancy: (v: string) => void; onClear: () => void }) {
+  const [open, setOpen] = useState(false);
+  const n = (clientId ? 1 : 0) + (vacancyId ? 1 : 0);
+  return (
+    <>
+      <button type="button" className="pa-gbtn self-start" onClick={() => setOpen(true)} style={n ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : undefined}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        {n ? `Filters · ${n}` : "Filters"}
+      </button>
+      <PaSheet title="Filters" open={open} onClose={() => setOpen(false)} foot={<div className="flex gap-2">{n ? <button type="button" className="pa-gbtn flex-1 justify-center" onClick={onClear}>Clear</button> : null}<button type="button" className="pa-pbtn flex-1" onClick={() => setOpen(false)}>Show report</button></div>}>
+        <p className="pa-cap mt-1">Client</p>
+        {[{ value: ANY, label: "All clients" }, ...clients].map((o) => <PaSheetRow key={o.value} title={o.label} selected={(clientId || ANY) === o.value} onClick={() => onClient(o.value)} />)}
+        <p className="pa-cap mt-3">Job</p>
+        {[{ value: ANY, label: "All jobs" }, ...jobs].map((o) => <PaSheetRow key={o.value} title={o.label} selected={(vacancyId || ANY) === o.value} onClick={() => onVacancy(o.value)} />)}
+      </PaSheet>
+    </>
+  );
 }
 
 export function PhoneReport({ data, status, retry, facets, period, onPeriod, clientId, onClient, vacancyId, onVacancy, from, to, today, onFrom, onTo, badRange, limit, onMore, narrowed, onClear }: {
@@ -71,10 +88,7 @@ export function PhoneReport({ data, status, retry, facets, period, onPeriod, cli
         </div>
       ) : null}
       {badRange ? <p role="alert" className="m-0 text-[13px] font-semibold text-[#b4233c]">The start date must be on or before the end date.</p> : null}
-      <div className="flex gap-2">
-        <Select label="Client" value={clientId || ANY} onChange={onClient} options={[{ value: ANY, label: "All clients" }, ...(facets?.clients ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
-        <Select label="Vacancy" value={vacancyId || ANY} onChange={onVacancy} options={[{ value: ANY, label: "All jobs" }, ...vacOptions.map((v) => ({ value: v.id, label: v.name }))]} />
-      </div>
+      <ReportFilters clients={(facets?.clients ?? []).map((c) => ({ value: c.id, label: c.name }))} jobs={vacOptions.map((v) => ({ value: v.id, label: v.name }))} clientId={clientId} vacancyId={vacancyId} onClient={onClient} onVacancy={onVacancy} onClear={() => onClient(ANY)} />
 
       {!data ? (
         <div role="status" aria-label="Loading report" className="flex flex-col gap-3"><div className="ap-shimmer h-20 rounded-2xl" /><div className="ap-shimmer h-48 rounded-2xl" /><div className="ap-shimmer h-60 rounded-2xl" /></div>
