@@ -41,12 +41,13 @@ export async function adminStaffSensitiveMasks(personId: unknown): Promise<Sensi
     const r = rec(raw), section = str(r?.section);
     if (section !== "bank" && section !== "nin" && section !== "next_of_kin") return [];
     const masked = maskText(section, rec(r?.mask));
-    const shown = section === "nin" ? undefined : full.get(section);
+    const shown = full.get(section);
     return masked || shown ? [{ section, masked: masked || shown || "", updatedAt: str(r?.updatedAt), ...(shown ? { full: shown } : {}) }] : [];
   });
 }
 
-/* Lead 2026-12-13: Admin sees bank details and next of kin in full; NIN stays masked (never fetched here).
+/* Lead 2026-12-13: Admin sees bank details and next of kin in full. Lead 2026-12-22: nothing hidden from HR, NIN in full too
+   (shown once the database also returns the NIN record; until then NIN keeps its mask).
    Values are AES-256-GCM sealed by the Talent app (same scheme: lib/server/staff-enrollment/crypto.ts there).
    Without STAFF_SENSITIVE_KEYS on this server, or on any problem, the page simply keeps the masks. */
 function keyRing(): Map<string, Buffer> | null {
@@ -75,10 +76,11 @@ async function fullValues(actor: string, session: string, personId: string): Pro
   const d = rec(data); if (error || d?.ok !== true || !Array.isArray(d.items)) return out;
   for (const raw of d.items) {
     const r = rec(raw), section = str(r?.section);
-    if (!r || (section !== "bank" && section !== "next_of_kin" && section !== "accessibility")) continue;
+    if (!r || (section !== "bank" && section !== "nin" && section !== "next_of_kin" && section !== "accessibility")) continue;
     const v = open(keys, section, personId, r); if (!v) continue;
     const yes = v.physicallyChallenged === true || str(v.physicallyChallenged).toLowerCase() === "yes" || str(v.physicallyChallenged) === "true";
     const text = section === "accessibility" ? (yes ? ["Yes", str(v.detail)].filter(Boolean).join(" · ") : "No")
+      : section === "nin" ? str(v.nin)
       : section === "bank"
       ? [str(v.accountNumber), str(v.bankName), str(v.accountName)].filter(Boolean).join(" · ")
       : [str(v.name), str(v.relationship), str(v.phone), str(v.address)].filter(Boolean).join(" · ");

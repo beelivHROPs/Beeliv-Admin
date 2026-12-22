@@ -15,6 +15,7 @@ import { useTimeOff } from "@/lib/admin/workforce/hooks";
 import type { TimeOffEntry, TimeOffResult } from "@/lib/admin/workforce/types";
 import { leaveRange, useSearchCommit } from "./parts";
 import "@/components/admin/phone/pa.css";
+import { PaPicker } from "@/components/admin/phone/PaPicker";
 
 type Kind = "next7" | "week" | "month";
 const KINDS: { key: Kind; label: string }[] = [
@@ -88,13 +89,7 @@ export function PhoneWhoIsOff({ onViewRequest }: { onViewRequest: (id: string) =
       </div>
 
       <div className="flex gap-2">
-        <label className="pa-search relative w-[44%] shrink-0">
-          <span className="sr-only">Time range</span>
-          <select value={kind} onChange={(e) => { const k = e.target.value as Kind; setKind(k); setAnchor(startFor(k, today)); setShown(STEP); }} className="min-w-0 flex-1 appearance-none truncate border-0 bg-transparent pr-6 text-[15px] font-semibold text-(--ap-ink) outline-none">
-            {KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-          </select>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3.5 text-(--ap-muted)"><path d="M6 9l6 6 6-6" /></svg>
-        </label>
+        <PaPicker label="Time range" value={kind} options={KINDS.map((k) => ({ value: k.key, label: k.label }))} onChange={(v) => { const k = v as Kind; setKind(k); setAnchor(startFor(k, today)); setShown(STEP); }} className="w-[44%] shrink-0" />
         <label className="pa-search min-w-0 flex-1">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" value={search.text} onChange={(e) => search.onChange(e.target.value)} placeholder="Find a person" aria-label="Find a person" />

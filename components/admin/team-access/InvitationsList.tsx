@@ -13,6 +13,7 @@
  * Invitations are never sent automatically. Nothing is emailed in the demo.
  */
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
+import { PhoneStatusFilter } from "./PhoneStatusFilter";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { playAdminSound } from "@/lib/admin/sound";
 import { useSearchParams } from "next/navigation";
@@ -372,13 +373,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label="Search invitations" />
           </label>
-          <label className="pa-search relative w-[38%] shrink-0">
-            <span className="sr-only">Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as InvitationStatus | "all")} className="min-w-0 flex-1 appearance-none truncate border-0 bg-transparent pr-6 text-[15px] font-semibold text-(--ap-ink) outline-none">
-              {INVITE_ORDER.map((st) => <option key={st} value={st}>{st === "all" ? "All" : INVITE_LABEL[st]} {page.statusCounts[st] ?? 0}</option>)}
-            </select>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-3.5 text-(--ap-muted)"><path d="M6 9l6 6 6-6" /></svg>
-          </label>
+          <PhoneStatusFilter value={status} order={INVITE_ORDER} label={(st) => (st === "all" ? "All" : INVITE_LABEL[st])} counts={page.statusCounts} onChange={(st) => setStatus(st as InvitationStatus | "all")} noun={["invitation", "invitations"]} />
         </div>
         {tabRows.length === 0 ? (
           <div className="pa-card"><p className="pa-empty">{narrowed ? "No invitations match." : "No invitations to show."}</p></div>

@@ -449,6 +449,12 @@ html[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   & textarea::placeholder {
     color: var(--ap-faint);
   }
+  /* Phone floating labels: the example text stays hidden until the field is focused, or it sits under the label. */
+  @media (max-width: 767px) {
+    & .ax-fld-float > .ap-input:not(:focus)::placeholder {
+      color: transparent;
+    }
+  }
   /* The prototype-state bar used --ap-ink as its fill (light in dark mode). */
   & [class*="bg-(--ap-ink)"] {
     background-color: #3a2c34 !important;
