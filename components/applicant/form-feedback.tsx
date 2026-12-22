@@ -43,10 +43,16 @@ function restartShake(el: HTMLElement) {
 }
 
 /** Shake every invalid field in `container`; scroll to and focus the first. */
-export function flagInvalid(container: HTMLElement | null): void {
+export function flagInvalid(container: HTMLElement | null, tries = 6): void {
   if (!container) return;
-  const invalid = Array.from(container.querySelectorAll<HTMLElement>(INVALID)).filter(visible);
-  if (invalid.length === 0) return;
+  const all = Array.from(container.querySelectorAll<HTMLElement>(INVALID));
+  const invalid = all.filter(visible);
+  if (invalid.length === 0) {
+    // The field sits in a folded phone step that opens itself when it holds an error (PhoneForm FoldSection).
+    // Wait for it to open, then scroll and focus, instead of doing nothing.
+    if (all.length > 0 && tries > 0) setTimeout(() => flagInvalid(container, tries - 1), 60);
+    return;
+  }
 
   const targets = new Set<HTMLElement>();
   for (const el of invalid) targets.add(el.closest<HTMLElement>("[data-ap-field]") ?? el);
