@@ -17,7 +17,6 @@ import { addDays, dayMonth, todayISO, weekday } from "@/lib/client/format";
 import type { ScopeFacets, ShiftRow, ShiftState, WeekRoster } from "@/lib/admin/workforce/types";
 import { isPastShiftDate } from "@/lib/admin/workforce/lagos";
 import { HistoryList, range, staffHref, stamp } from "./parts";
-import { PaSeg } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
 
 const STATE_LABEL: Record<ShiftState, string | null> = { published: null, draft: "Draft", changed: "Changed", removing: "Removing" };
@@ -222,16 +221,12 @@ export function PhoneScheduling({
 
   return (
     <div data-sched-phone="" className={`pa pa-body ${refreshing ? "bv-refreshing" : ""}`} style={{ gap: 12 }} aria-busy={refreshing}>
-      {/* Client = the sliding bar (up to 4), outlet = the ONE pill row (locked 2026-12-21: never two pill rows). */}
-      {facets.clients.length > 1 && facets.clients.length <= 4 ? (
-        <PaSeg label="Client" value={clientId} onChange={onClient} options={facets.clients.map((c): [string, string] => [c.id, c.name])} />
-      ) : facets.clients.length > 4 ? (
-        <label className="pa-search">
-          <span className="sr-only">Client</span>
-          <select value={clientId} onChange={(e) => onClient(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold text-(--ap-ink) outline-none">
-            {facets.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
+      {facets.clients.length > 1 ? (
+        <div role="group" aria-label="Client" className="pa-pills">
+          {facets.clients.map((c) => (
+            <button key={c.id} type="button" className="pa-pill" aria-pressed={c.id === clientId} onClick={() => onClient(c.id)}>{c.name}</button>
+          ))}
+        </div>
       ) : null}
       {outletOptions.length > 1 ? (
         <div role="group" aria-label="Outlet" className="pa-pills">
