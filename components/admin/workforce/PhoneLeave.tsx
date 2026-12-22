@@ -14,7 +14,7 @@ import { PaSkeleton } from "@/components/admin/phone/PaSkeleton";
 import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 import type { LeavePage, LeaveRow, LeaveStatus, LeaveTab } from "@/lib/admin/workforce/types";
 import { HistoryList, leaveRange, stamp } from "./parts";
-import { WhoIsOff } from "./WhoIsOff";
+import { PhoneWhoIsOff } from "./PhoneWhoIsOff";
 import "@/components/admin/phone/pa.css";
 
 const LABEL: Record<LeaveStatus, string> = { pending: "To decide", approved: "Approved", declined: "Declined", cancelled: "Cancelled" };
@@ -101,7 +101,7 @@ export function PhoneLeave(p: Props) {
       </div>
 
       {off ? (
-        <WhoIsOff
+        <PhoneWhoIsOff
           onViewRequest={(id) => {
             p.onShowApproved();
             router.push(`${pathname}?open=${encodeURIComponent(id)}`);
