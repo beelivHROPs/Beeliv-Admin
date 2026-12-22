@@ -441,7 +441,7 @@ function AcceptForm({
 
   // Phone only: once the code is sent, the screen becomes its own "Check your email" step.
   const codeStep = !!codeSentTo && !existing;
-  const phoneHideOnCode = codeStep ? "max-[767px]:hidden" : "";
+  const phoneHideOnCode = codeStep ? "hidden" : "";
   const codeLeft = codeStep ? Math.max(0, Math.ceil((codeSentAt + CODE_EXPIRY_SECONDS * 1000 - nowTick) / 1000)) : 0;
   const resendLeft = codeStep ? Math.max(0, Math.ceil((codeSentAt + CODE_RESEND_SECONDS * 1000 - nowTick) / 1000)) : 0;
   const codeClock = `${Math.floor(codeLeft / 60)}:${String(codeLeft % 60).padStart(2, "0")}`;
@@ -451,33 +451,34 @@ function AcceptForm({
       <OfflineBanner />
       <UnsavedChangesGuard dirty={dirty} />
       <AuthFrame
-        screen="reset"
+        screen={codeStep ? "verify" : "reset"}
         portal={app}
         panel={{
-          lead: existing ? "Welcome " : "Welcome to ",
-          accent: existing ? "back." : "Beeliv.",
-          body: existing
-            ? "Sign in to accept your invitation."
-            : "Create your password to continue.",
+          lead: codeStep ? "Almost " : existing ? "Welcome " : "Welcome to ",
+          accent: codeStep ? "there." : existing ? "back." : "Beeliv.",
+          body: codeStep
+            ? "Enter the code from your email to finish."
+            : existing
+              ? "Sign in to accept your invitation."
+              : "Create your password to continue.",
           back: { href: paths.loginPath, label: "Back to log in" },
         }}
       >
         <AuthBody logo={false} onSubmit={onSubmit} ariaBusy={pending}>
           <AuthHeading
             headingRef={headingRef}
-            lead={existing ? "Accept your " : "Welcome to "}
-            accent={existing ? "invitation." : "Beeliv."}
+            lead={codeStep ? "Check your " : existing ? "Accept your " : "Welcome to "}
+            accent={codeStep ? "email." : existing ? "invitation." : "Beeliv."}
             sub={
-              existing
-                ? "You already have a Beeliv account. Sign in to accept this invitation."
-                : "Create your password to continue."
+              codeStep
+                ? codeLeft > 0
+                  ? (<>We sent a 6-digit code to {codeSentTo}. It expires in <b className="font-bold tabular-nums text-(--beeliv-purple)">{codeClock}</b>.</>)
+                  : `The code sent to ${codeSentTo} has expired. Send a new one below.`
+                : existing
+                  ? "You already have a Beeliv account. Sign in to accept this invitation."
+                  : "Create your password to continue."
             }
             delay={0.15}
-            phone={
-              codeStep
-                ? { lead: "Check your", accent: "email.", sub: codeLeft > 0 ? (<>We sent a 6-digit code to {codeSentTo}. It expires in <b className="font-bold tabular-nums text-(--beeliv-purple)">{codeClock}</b>.</>) : `The code sent to ${codeSentTo} has expired. Send a new one below.` }
-                : undefined
-            }
           />
 
           <Reveal when="mount" y={12} delay={0.25} className={phoneHideOnCode}>
@@ -529,7 +530,7 @@ function AcceptForm({
               </p>
             </>
           ) : (
-            <div className={`contents ${phoneHideOnCode}`}>
+            <div className={codeStep ? "hidden" : "contents"}>
               <AuthField
                 id="iv-n"
                 label="Full name"
@@ -655,14 +656,9 @@ function AcceptForm({
           )}
 
           {codeSentTo && !existing ? (
-            <div className="mt-2 rounded-2xl border border-(--ap-line,#e8e1ea) bg-[#F6EFF8] p-4 max-[767px]:mt-0 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:p-0">
-              <p className="m-0 text-[15px] font-bold text-[#1F1726] max-[767px]:hidden">Check your email</p>
-              <p className="mt-1 mb-3 text-[14px] text-[#5E5468] max-[767px]:hidden">We sent a 6-digit code to {codeSentTo}. Enter it to confirm this email is yours. It expires in 10 minutes.</p>
+            <div>
               <CodeBoxes id="iv-code" value={code} onChange={setCode} label="Six-digit code from your email" hint="" disabled={pending} />
-              <button type="button" className="mt-3 text-[14px] font-semibold underline underline-offset-4 max-[767px]:hidden" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
-                Didn&apos;t get it? Change details or send a new code
-              </button>
-              <p className="mt-4 text-center text-[13px] text-(--muted-text) min-[768px]:hidden">
+              <p className="mt-4 text-center text-[13px] text-(--muted-text)">
                 Didn&apos;t get it?{" "}
                 <button type="button" className="font-semibold text-(--beeliv-purple) no-underline tabular-nums disabled:text-(--muted-text)" disabled={pending || resendLeft > 0} onClick={() => { setCode(""); void attempt(true); }}>
                   {resendLeft > 0 ? `Resend code in ${resendLeft}s` : "Resend code"}
@@ -690,7 +686,7 @@ function AcceptForm({
           />
 
           {codeStep ? (
-            <p className="-mt-1 text-center text-[13px] text-(--muted-text) min-[768px]:hidden">
+            <p className="-mt-1 text-center text-[13px] text-(--muted-text)">
               Entered something wrong?{" "}
               <button type="button" className="font-semibold text-(--beeliv-purple) no-underline" disabled={pending} onClick={() => { setCodeSentTo(null); setCode(""); }}>
                 Edit your details
