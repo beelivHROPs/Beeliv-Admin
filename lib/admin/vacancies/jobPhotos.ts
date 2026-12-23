@@ -46,8 +46,22 @@ export const libraryById = (id: string): LibraryPhoto | undefined => JOB_PHOTO_L
 export const photoSrc = (p: LibraryPhoto | undefined): string | null => (p?.file ? `/images/jobs/${p.file}` : null);
 
 /** The automatic photo for a department. `src: null` = use the branded neutral cover. */
+/** Department names are typed by HR ("Front Office", "chef", "Front of House"), so match by meaning, not exact spelling. */
+const DEPARTMENT_KEYWORDS: [RegExp, string][] = [
+  [/kitchen|chef|cook|culinary|pastry/i, "kitchen"],
+  [/front\s*office|front\s*desk|reception|guest\s*relation/i, "reception"],
+  [/front\s*of\s*house|restaurant|waiter|waitress|server|service|f\s*&\s*b|food\s*and\s*beverage/i, "front-of-house"],
+  [/\bbar\b|bartend|mixolog|barista/i, "bar"],
+  [/manage|supervis|lead/i, "management"],
+  [/housekeep|laundry|room\s*attend|clean/i, "housekeeping"],
+  [/admin|operation|account|finance|hr\b/i, "admin"],
+  [/support|security|maintenance|steward/i, "support"],
+];
+const departmentPhotoId = (department: string): string =>
+  DEPARTMENT_DEFAULT[department] ?? DEPARTMENT_KEYWORDS.find(([re]) => re.test(department))?.[1] ?? "";
+
 export function defaultPhotoFor(department: string): { entry: LibraryPhoto | undefined; src: string | null } {
-  const entry = libraryById(DEPARTMENT_DEFAULT[department] ?? "");
+  const entry = libraryById(departmentPhotoId(department));
   return { entry, src: photoSrc(entry) };
 }
 

@@ -46,10 +46,10 @@ function CoverTile({ label, note, className = "" }: { label: string; note?: stri
     <span
       aria-hidden="true"
       className={`flex flex-col items-center justify-center gap-1 overflow-hidden text-center ${className}`}
-      style={{ background: "radial-gradient(#4A06681f 1px, transparent 1.2px) 0 0 / 10px 10px, linear-gradient(135deg, #F6EEF9, #E3CFEE)", color: "#4A0668" }}
+      // Same deep plum cover as an Admin job card with no photo (admin.css .ad-job-photo / -none).
+      style={{ background: "radial-gradient(120% 90% at 85% 0%, rgba(193, 172, 117, 0.22), transparent 60%), linear-gradient(135deg, #5a1838 0%, #35101f 60%, #1f0a14 100%)", color: "#fff" }}
     >
-      <span className="absolute -top-5 -right-5 size-20 rounded-full bg-white/35" />
-      <ImageIcon className="relative size-[26px]" strokeWidth={1.4} />
+      <ImageIcon className="relative size-[26px] text-[#c1ac75]" strokeWidth={1.4} />
       <span className="relative px-1 text-[12px] leading-tight font-bold">{label}</span>
       {note ? <span className="relative px-1 text-[11px] leading-tight opacity-80">{note}</span> : null}
     </span>
