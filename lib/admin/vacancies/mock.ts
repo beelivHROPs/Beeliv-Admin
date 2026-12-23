@@ -59,7 +59,8 @@ subscribePrototypeMode(emit);
  * submits, HR Manager and Operations publish. There is no second in-page switch. The real rule is
  * enforced by the server grant, not here.
  */
-const mayPublish = () => getAdminIdentity() !== "hr-officer" && getAdminIdentity() !== "hr-officer-none";
+// Lead 2026-12-23: HR officers publish too, no approval step (matches the live role grants).
+const mayPublish = () => getAdminIdentity() !== "hr-officer-none";
 
 function capabilities(): VacancyCapabilities {
   return {
@@ -67,7 +68,7 @@ function capabilities(): VacancyCapabilities {
     canCreate: canDo("vacancy.create"),
     canEdit: canDo("vacancy.create"),
     // Operations publishes directly and never "submits for approval" (project lead 2026-10-17).
-    canPublish: mayPublish() && canDo("vacancy.manage"),
+    canPublish: mayPublish() && (canDo("vacancy.manage") || canDo("vacancy.create")),
     canSubmitForApproval: canDo("vacancy.create"),
     canPause: canDo("vacancy.manage"),
     canClose: canDo("vacancy.manage"),
