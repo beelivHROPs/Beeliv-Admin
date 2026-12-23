@@ -22,7 +22,8 @@ function actionsFor(record: AdminVacancyRecord, capabilities: VacancyCapabilitie
   const status = record.storedStatus;
   if (status === "closed" || status === "filled" || status === "cancelled") return [];
   const actions: VacancyAction[] = [];
-  if (status === "draft" && capabilities.canSubmitForApproval) actions.push("submit-for-approval");
+  // Lead 2026-12-23: anyone who can publish just publishes; "Submit for approval" only for someone who cannot.
+  if (status === "draft" && capabilities.canSubmitForApproval && !capabilities.canPublish) actions.push("submit-for-approval");
   if ((status === "draft" || status === "pending-approval") && capabilities.canPublish && record.closesOn >= today) actions.push("publish");
   if (status === "paused" && capabilities.canPublish && record.closesOn >= today) actions.push("resume");
   if (status === "published" && capabilities.canPause) actions.push("pause");

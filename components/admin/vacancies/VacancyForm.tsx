@@ -175,7 +175,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
   const allowed = existing?.allowedActions ?? [];
   const isDraftLike = !existing || status === "draft";
   const showPublish = existing ? allowed.includes("publish") : caps.canPublish;
-  const showSubmit = existing ? allowed.includes("submit-for-approval") : caps.canSubmitForApproval && !caps.canPublish;
+  const showSubmit = !caps.canPublish && (existing ? allowed.includes("submit-for-approval") : caps.canSubmitForApproval);
   const canPickStart = !existing || status === "draft";
   const lockStructure = !!existing && (existing.countsReady === false || !existing.counts || existing.counts.applications > 0);
   const prototypeCanEditJourney = useCan("journey.edit");
