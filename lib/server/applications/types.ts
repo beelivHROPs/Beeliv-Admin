@@ -86,7 +86,7 @@ export type AdminApplicationDetailDto = AdminApplicationRowDto & {
   form: ApplyForm;
   /** Status only. Never a bucket, object key, URL or filename. */
   attachments: { slot: "cv" | "passport-photo" | "valid-id"; versionNumber: number; scanState: string; reviewState: string }[];
-  events: { action: "draft_opened" | "submitted"; at: string }[];
+  events: { action: string; at: string }[];
 };
 
 /** Phase 1 HR actions (recruitment-actions-phase1.sql). */

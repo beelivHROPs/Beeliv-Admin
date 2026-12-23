@@ -42,7 +42,7 @@ type RowDto = {
 type DetailDto = RowDto & {
   form: Form;
   attachments: { slot: "cv" | "passport-photo" | "valid-id"; versionNumber: number; scanState: string; reviewState: string }[];
-  events: { action: "draft_opened" | "submitted"; at: string }[];
+  events: { action: string; at: string }[];
 };
 type PageDto = { items: RowDto[]; total: number; page: number; pageSize: number };
 type HistoryDto = {
@@ -204,7 +204,7 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
   ];
   const activity: ActivityRecord[] = h
     ? h.history.filter((e) => e.action !== "note").map((e, i) => ({ id: `h-${i}`, actor: e.action === "submitted" || e.action === "draft_opened" ? d.applicantName : e.actor, at: e.at, action: ACTION_LABEL[e.action] ?? e.action, from: stateLabel(e.from), to: stateLabel(e.to) }))
-    : d.events.map((e, i) => ({ id: `ev-${i}`, actor: d.applicantName, at: e.at, action: e.action === "submitted" ? "Application submitted" : "Application started", from: null, to: null }));
+    : d.events.filter((e) => e.action !== "note").map((e, i) => ({ id: `ev-${i}`, actor: e.action === "submitted" || e.action === "draft_opened" ? d.applicantName : "Beeliv", at: e.at, action: e.action === "submitted" ? "Application submitted" : e.action === "draft_opened" ? "Application started" : ACTION_LABEL[e.action] ?? e.action, from: null, to: null }));
   const notes = h ? h.history.filter((e) => e.action === "note" && e.note).map((e, i) => ({ id: `n-${i}`, author: e.actor, at: e.at, body: e.note as string })) : [];
   const c = h?.capabilities;
   if (h) revisions.set(d.applicationId, h.revision);
