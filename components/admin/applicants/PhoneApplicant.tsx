@@ -60,7 +60,8 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
     ...(c.canReject ? [{ label: approver ? "Decline" : "Reject", run: () => onAction("reject") }] : []),
   ];
   const chip = chipOf(a);
-  const uploaded = a.documents.filter((d) => d.uploadedAt).length;
+  // A listed document was received (its upload time is not sent); only "missing" means it is not there.
+  const uploaded = a.documents.filter((d) => d.state !== "missing").length;
   const verified = a.documents.filter((d) => d.state === "verified").length;
   const done = a.interviews.filter((i) => i.state === "completed").length;
   const sub: Record<Section, string> = {
@@ -106,7 +107,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
       ) : null}
       <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
       <div className="pa-card">
-        {(Object.keys(TITLE) as Section[]).map((s) => (
+        {(Object.keys(TITLE) as Section[]).filter((s) => s !== "interviews" || a.interviews.length > 0 || !a.journeyKinds || a.journeyKinds.includes("interview") || a.journeyKinds.includes("test-or-form")).map((s) => (
           <button key={s} type="button" onClick={() => go(s)} className="pa-row w-full text-left">
             <span className="pa-tile-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICON[s]}</svg></span>
             <span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">{TITLE[s]}</span><span className="pa-sub block">{sub[s]}</span></span>

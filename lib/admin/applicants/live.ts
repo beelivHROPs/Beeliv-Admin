@@ -12,6 +12,7 @@ import { ExplainedError, explainError, networkError } from "../../shared/error-m
 import { listApplicationInterviews } from "../interviews/live";
 import { RECOMMENDATION_LABEL, OUTCOME_LABEL } from "../interviews/types";
 import { getAdminIdentity } from "../ops/identity";
+import { liveVacancyAdapter } from "../vacancies/live";
 import type { ApplicantsAdapter } from "./adapter";
 import type {
   ActivityRecord,
@@ -168,7 +169,7 @@ type Interviews = Awaited<ReturnType<typeof listApplicationInterviews>>;
 const NO_INTERVIEWS: Interviews = { canManage: false, items: [] };
 const IV_TITLE: Record<string, string> = { scheduled: "Scheduled", completed: "Completed", cancelled: "Cancelled" };
 
-function nextRequiredOf(stage: number, lifecycle: Lifecycle, onHold: boolean, inPool: boolean, ops: boolean): ApplicantDetail["nextRequired"] {
+function nextRequiredOf(stage: number, lifecycle: Lifecycle, onHold: boolean, inPool: boolean, ops: boolean, kinds?: string[]): ApplicantDetail["nextRequired"] {
   if (onHold) return { title: "On hold", detail: "This application is paused. Check the history for the reason.", owner: "hr" };
   if (lifecycle === "not_selected" || lifecycle === "withdrawn") return { title: "Not selected", detail: "No further action is needed. The record is kept for history.", owner: "none" };
   if (inPool) return { title: "In the Talent Pool", detail: "They can be matched to future roles.", owner: "none" };
@@ -178,11 +179,22 @@ function nextRequiredOf(stage: number, lifecycle: Lifecycle, onHold: boolean, in
   if (stage === 4) return ops ? { title: "Approve or decline", detail: "Documents are verified. Your decision opens the offer, or closes the application.", owner: "you" } : { title: "Awaiting Head of Operations approval", detail: "Documents are verified. The Head of Operations approves or declines.", owner: "operations" };
   if (stage === 3) return { title: "Check the documents", detail: "Interview passed. Check the documents, then mark them verified.", owner: "hr" };
   if (stage === 2) return { title: "Interview", detail: "The interview is booked. Record the result after it takes place.", owner: "hr" };
+  if (stage === 1 && kinds && !kinds.includes("interview")) return { title: "Check the documents", detail: "Shortlisted. This job has no interview. Verify each document, then mark them verified to send to the Head of Operations.", owner: "hr" };
   if (stage === 1) return { title: "Schedule the interview", detail: "Shortlisted. Book an interview time.", owner: "hr" };
   return { title: "Review this application", detail: "Check the answers and documents, then shortlist, hold or reject.", owner: "hr" };
 }
 
-function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO_INTERVIEWS): ApplicantDetail {
+type JobInfo = { recruiter: { id: string; name: string } | null; kinds: string[] | undefined };
+const NO_JOB: JobInfo = { recruiter: null, kinds: undefined };
+
+/** The job's assigned recruiter and its own steps (each job keeps its own copy of the journey). */
+async function jobInfo(vacancyId: string): Promise<JobInfo> {
+  const v = await liveVacancyAdapter.getVacancy(vacancyId).catch(() => null);
+  if (!v) return NO_JOB;
+  return { recruiter: v.recruiter, kinds: Array.isArray(v.journey) && v.journey.length ? v.journey.map((s) => s.kind) : undefined };
+}
+
+function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO_INTERVIEWS, job: JobInfo = NO_JOB): ApplicantDetail {
   const f = d.form ?? {};
   const skills = Object.values(f.skills ?? {}).flat();
   const documents: ApplicantDocument[] = d.attachments.map((a) => ({
@@ -228,8 +240,13 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
     recommendation: i.recommendation || i.outcome ? [i.recommendation ? RECOMMENDATION_LABEL[i.recommendation] : null, i.outcome ? OUTCOME_LABEL[i.outcome] : null].filter(Boolean).join(" · ") : null,
     href: `/admin/recruitment/interviews/${i.key}`,
   }));
+  const hasInterview = !job.kinds || job.kinds.includes("interview");
+  // No interview and no documents-after-selection step: the documents sent with the application are checked straight after shortlisting.
+  const direct = !!job.kinds && !hasInterview && !job.kinds.includes("documents-after-selection");
   return {
     ...row,
+    recruiter: job.recruiter,
+    journeyKinds: job.kinds,
     status: h?.onHold ? "hold" : row.status,
     nextAction: h?.onHold ? null : row.nextAction,
     email: f.email ?? "",
@@ -245,13 +262,13 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
     employmentType: "",
     interviewState: booked ? "Scheduled" : latest ? IV_TITLE[latest.state] ?? "Not scheduled" : "Not scheduled",
     assessmentState: "",
-    nextRequired: nextRequiredOf(stage, lifecycle, onHold, row.inTalentPool, ops),
+    nextRequired: nextRequiredOf(stage, lifecycle, onHold, row.inTalentPool, ops, job.kinds),
     capabilities: {
       canShortlist: !!c?.shortlist, canHold: !!c?.hold, canReject: !!c?.reject || (open && stage === 4 && ops), canRequestInfo: false, canSubmitForApproval: false,
       canApproveSelection: open && stage === 4 && ops, canAddNote: !!c?.note, canMoveToTalentPool: !!c?.talentPool,
       // The server's canManage (application.manage in this client's scope) decides; the database re-checks every write.
-      canScheduleInterview: !!h && open && stage === 1 && !booked && iv.canManage,
-      canVerifyDocuments: !!h && open && stage === 3 && iv.canManage,
+      canScheduleInterview: !!h && open && stage === 1 && !booked && iv.canManage && hasInterview,
+      canVerifyDocuments: !!h && open && (stage === 3 || (stage === 1 && direct)) && iv.canManage,
     },
     staffRecord: approvals.get(d.applicationId) ?? null,
     documents,
@@ -343,7 +360,7 @@ export const liveApplicantsAdapter: ApplicantsAdapter = {
         call<HistoryDto>("history", { applicationId: id }).catch(() => null),
         listApplicationInterviews(id).catch(() => NO_INTERVIEWS),
       ]);
-      return toDetail(d, h, iv);
+      return toDetail(d, h, iv, await jobInfo(d.vacancyId));
     } catch (e) {
       if (e instanceof RestrictedError) throw e;
       const code = e instanceof Error ? ((e as Error & { code?: string }).code ?? e.message) : "";
