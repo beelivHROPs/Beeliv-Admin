@@ -44,9 +44,22 @@ async function interviews(range: CalendarRange): Promise<CalendarEvent[]> {
   }));
 }
 
+/** The attendance reader takes at most 62 days per call, and the month view asks for about 90, so read it in 31-day pieces. */
+async function shiftRows(from: string, to: string) {
+  const pieces: [string, string][] = [];
+  for (let start = from; start <= to; ) {
+    let end = start;
+    for (let i = 0; i < 30 && end < to; i++) end = nextDay(end);
+    pieces.push([start, end]);
+    start = nextDay(end);
+  }
+  const pages = await Promise.all(pieces.map(([f, t]) => listAttendance({ search: "", tab: "all", from: f, to: t, clientId: "", outletId: "", pageSize: 3000 })));
+  return pages.flatMap((page) => page.rows);
+}
+
 async function shifts(from: string, to: string): Promise<CalendarEvent[]> {
-  const page = await listAttendance({ search: "", tab: "all", from, to, clientId: "", outletId: "", pageSize: 3000 });
-  return page.rows.filter((r) => r.shiftStart && !r.id.startsWith("leave:")).map((r) => {
+  const rows = await shiftRows(from, to);
+  return rows.filter((r) => r.shiftStart && !r.id.startsWith("leave:")).map((r) => {
     const end = r.shiftEnd && r.shiftEnd <= r.shiftStart ? at(nextDay(r.date), r.shiftEnd) : at(r.date, r.shiftEnd || r.shiftStart);
     return {
       id: `shift:${r.id}`, typeId: "shift", title: r.staff.name, subtitle: `${r.role} · ${r.outlet}`, start: at(r.date, r.shiftStart), end,
