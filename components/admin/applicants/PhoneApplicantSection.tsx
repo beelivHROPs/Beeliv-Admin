@@ -46,24 +46,28 @@ function ApplicationPage({ a }: { a: ApplicantDetail }) {
     ["Assessment", a.assessmentState],
     ["Profile", `${a.profilePercent}% complete`],
     ["Documents", `${a.documentsPercent}% complete`],
-    ["Application ref.", a.applicationRef],
+    // Live rows carry the JOB's reference here (BLV-VAC-...), not an application reference: never show it as one.
+    ["Application ref.", /^BLV-VAC-/i.test(a.applicationRef) ? "" : a.applicationRef],
     ["Applicant ref.", a.reference],
   ];
+  // Nothing filled in = no row (lead 2026-12-23: what isn't added leaves no empty space).
+  const shownFacts = facts.filter(([, v]) => v !== null && v !== undefined && v !== "");
   const sections = [...a.submission.sections].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return (
     <>
-      <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
+      <div className="pa-card">{shownFacts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
       <p className="pa-sub m-0 px-1 whitespace-normal!">Submitted {formatDateTimeFull(a.submission.submittedAt)}. Read-only.</p>
       {sections.map((s) => {
-        const answered = s.fields.filter((f) => f.value !== null && !f.restricted).length;
+        // Only what the applicant actually answered (or what this person may not see). A section with nothing left is not drawn.
+        const fields = s.fields.filter((f) => f.value !== null || f.restricted);
+        if (fields.length === 0) return null;
         return (
           <section key={s.id} aria-label={s.title} className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3 px-1 pt-2">
               <h2 className="pa-sec">{s.title}</h2>
-              <span className="pa-sub flex-none">{answered} of {s.fields.length}</span>
             </div>
             <div className="pa-card">
-              {s.fields.length === 0 ? <p className="pa-empty">Nothing in this section.</p> : s.fields.map((f) => (
+              {fields.map((f) => (
                 <div key={f.id} className="pa-qa">
                   <span className="pa-q">{f.label}</span>
                   <span className="pa-a"><Answer f={f} /></span>
@@ -211,22 +215,28 @@ function ProfilePage({ a }: { a: ApplicantDetail }) {
   if (load.status === "error") return <div className="pa-card"><p className="pa-empty">The profile could not be loaded. Go back and open it again.</p></div>;
   if (Object.keys(load.p).length === 0) return <div className="pa-card"><p className="pa-empty">The applicant hasn&apos;t filled in their profile yet.</p></div>;
   const v = profileView(load.p);
-  const kv = (rows: { label: string; value: string }[]) => rows.map((r) => <div key={r.label} className="pa-kv"><span>{r.label}</span><b className={r.value ? undefined : "pa-ans-mute"}>{r.value || "Not added"}</b></div>);
-  const chips = (list: string[]) => list.length ? <div className="flex flex-wrap gap-1.5 p-3.5">{list.map((x) => <span key={x} className="pa-chip mu">{x}</span>)}</div> : <p className="pa-empty">Not added</p>;
+  // Only filled-in rows; a group with nothing filled in is not drawn (lead 2026-12-23).
+  const kvGroup = (title: string, rows: { label: string; value: string }[]) => {
+    const filled = rows.filter((r) => r.value);
+    return filled.length ? <Group title={title}>{filled.map((r) => <div key={r.label} className="pa-kv"><span>{r.label}</span><b>{r.value}</b></div>)}</Group> : null;
+  };
+  const chipGroup = (title: string, list: string[]) => (list.length ? <Group title={title}><div className="flex flex-wrap gap-1.5 p-3.5">{list.map((x) => <span key={x} className="pa-chip mu">{x}</span>)}</div></Group> : null);
   return (
     <>
-      <Group title="Personal information">{kv(v.personal)}</Group>
-      <Group title="Contact">{kv(v.contact)}</Group>
-      <Group title="Emergency contact">{kv(v.emergency)}</Group>
-      <Group title="Job preferences">{kv(v.prefs)}</Group>
-      <Group title="About me">{v.summary ? <p className="m-0 p-3.5 text-[15px] leading-relaxed">{v.summary}</p> : <p className="pa-empty">Not added</p>}</Group>
-      <Group title="Work experience" count={v.jobs.length ? `${v.jobs.length}` : undefined}>
-        {v.jobs.length ? v.jobs.map((j, i) => (
-          <div key={i} className="pa-qa"><span className="pa-a">{j.role}</span>{j.at ? <span className="pa-q">{j.at}</span> : null}{j.left ? <span className="pa-q">Left: {j.left}</span> : null}</div>
-        )) : <p className="pa-empty">Not added</p>}
-      </Group>
-      <Group title="Skills and expertise">{chips(v.skills)}</Group>
-      <Group title="Certifications">{chips(v.certs)}</Group>
+      {kvGroup("Personal information", v.personal)}
+      {kvGroup("Contact", v.contact)}
+      {kvGroup("Emergency contact", v.emergency)}
+      {kvGroup("Job preferences", v.prefs)}
+      {v.summary ? <Group title="About me"><p className="m-0 p-3.5 text-[15px] leading-relaxed">{v.summary}</p></Group> : null}
+      {v.jobs.length ? (
+        <Group title="Work experience" count={`${v.jobs.length}`}>
+          {v.jobs.map((j, i) => (
+            <div key={i} className="pa-qa"><span className="pa-a">{j.role}</span>{j.at ? <span className="pa-q">{j.at}</span> : null}{j.left ? <span className="pa-q">Left: {j.left}</span> : null}</div>
+          ))}
+        </Group>
+      ) : null}
+      {chipGroup("Skills and expertise", v.skills)}
+      {chipGroup("Certifications", v.certs)}
     </>
   );
 }

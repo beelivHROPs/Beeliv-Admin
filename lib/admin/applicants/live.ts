@@ -137,7 +137,8 @@ function docState(scan: string, review: string): DocState {
 }
 
 function field(id: string, label: string, value: string | undefined | null, items?: string[]): SubmissionField {
-  return { id, label, value: value && value.trim() ? value : items?.length ? null : null, ...(items?.length ? { items } : {}) };
+  // A list answer (skills, sectors) IS an answer: its value is the list as text, so it never reads "Not answered".
+  return { id, label, value: value && value.trim() ? value : items?.length ? items.join(", ") : null, ...(items?.length ? { items } : {}) };
 }
 
 const ACTION_LABEL: Record<string, string> = {
