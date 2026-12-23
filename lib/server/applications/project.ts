@@ -8,6 +8,8 @@ import type { AdminApplicationDetailDto, AdminApplicationRowDto, ApplicantApplic
 
 const LIFECYCLES: readonly string[] = ["submitted", "in_talent_pool", "not_selected", "withdrawn", "completed"];
 const SLOTS = ["cv", "passport-photo", "valid-id"] as const;
+/** Every history action the database allows (recruitment_application_events check). Anything else is dropped, never fatal. */
+const EVENT_ACTIONS: readonly string[] = ["draft_opened", "submitted", "shortlisted", "held", "resumed", "rejected", "talent_pool", "note", "interview_scheduled", "interview_rescheduled", "interview_cancelled", "interview_passed", "interview_not_passed", "documents_verified", "approved", "approval_declined"];
 
 const id = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 const str = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
@@ -44,8 +46,10 @@ export function projectAdminDetail(v: unknown): AdminApplicationDetailDto | null
     attachments.push({ slot: a.slot as AdminApplicationDetailDto["attachments"][number]["slot"], versionNumber: a.versionNumber, scanState: a.scanState, reviewState: a.reviewState });
   }
   const events: AdminApplicationDetailDto["events"] = [];
+  // Once HR acts (shortlist, hold...) more actions appear here. An action this code doesn't know is skipped, so one
+  // new kind of history entry can never stop the whole applicant from opening (it did: 23 Dec, after a shortlist).
   for (const e of v.events) {
-    if (!plain(e) || (e.action !== "draft_opened" && e.action !== "submitted") || !when(e.at)) return null;
+    if (!plain(e) || typeof e.action !== "string" || !EVENT_ACTIONS.includes(e.action) || !when(e.at)) continue;
     events.push({ action: e.action, at: e.at });
   }
   return { ...row, form: form.value, attachments, events };
