@@ -34,7 +34,7 @@ import { createVacancy, updateVacancy, useVacancy, useVacancyConfig } from "@/li
 import { VacancyValidationError, type FieldErrors, type SaveIntent, type VacancyConfig, type VacancyDetail } from "@/lib/admin/vacancies/types";
 import { listPublishedFor as listPublishedForms } from "@/lib/admin/tests/store";
 import { COMPETITIVE_PAY, STATUS_LABEL } from "./meta";
-import { emptyState, stateFromDetail, todayYmd, toInput, validateForm, type FormState } from "./formState";
+import { emptyState, errorList, formErrorsFromServer, stateFromDetail, todayYmd, toInput, validateForm, type FormState } from "./formState";
 import { SuggestionChips, TemplateChips } from "./SuggestionChips";
 import { experienceTemplates, groupedSuggestionsFor, type SuggestionField } from "@/lib/admin/vacancies/suggestions";
 import { JobPhotoSection } from "./JobPhotoSection";
@@ -211,7 +211,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
       router.push(`/admin/recruitment/vacancies/${d.id}?saved=${saved}`);
     } catch (e) {
       if (e instanceof VacancyValidationError) {
-        setErrors(e.fields);
+        setErrors(formErrorsFromServer(e.fields));
         flag();
       } else setFailure(e instanceof Error ? e.message : "We could not confirm the save. Reload the vacancy to check.");
       setBusy(null);
@@ -388,8 +388,8 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
         <PhoneStep phone={phone} n={2} title="Pay and hours" summary={s.salaryMin || s.salaryMax ? `NGN ${s.salaryMin || "?"} to ${s.salaryMax || "?"}, ${s.frequency}` : "Pay, benefits and hours"}>
         <Section title="Salary and benefits" summary={s.salaryMin || s.salaryMax ? `NGN ${s.salaryMin || "?"} to ${s.salaryMax || "?"}, ${s.frequency}` : "Pay range and benefits"}>
           <div className={GRID2}>
-            <Field id="vf-smin" label="Salary from (NGN)">
-              <input id="vf-smin" inputMode="numeric" className="ap-input" value={s.salaryMin} onChange={(e) => set("salaryMin", e.target.value.replace(/\D/g, ""))} />
+            <Field id="vf-smin" label="Salary from (NGN)" error={err("salaryMin")}>
+              <input id="vf-smin" inputMode="numeric" className="ap-input" value={s.salaryMin} onChange={(e) => set("salaryMin", e.target.value.replace(/\D/g, ""))} {...bad("salaryMin")} aria-describedby={err("salaryMin") ? "vf-smin-err" : undefined} />
             </Field>
             <Field id="vf-smax" label="Salary to (NGN)" error={err("salaryMax")}>
               <input id="vf-smax" inputMode="numeric" className="ap-input" value={s.salaryMax} onChange={(e) => set("salaryMax", e.target.value.replace(/\D/g, ""))} {...bad("salaryMax")} aria-describedby={err("salaryMax") ? "vf-smax-err" : undefined} />
@@ -489,9 +489,13 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
           </p>
         ) : null}
         {Object.keys(errors).length > 0 ? (
-          <p role="alert" className="text-[14px] font-semibold text-(--ap-rose) max-[767px]:order-[9]">
-            Some required fields need attention. They are marked above.
-          </p>
+          <div role="alert" className="text-[14px] font-semibold text-(--ap-rose) max-[767px]:order-[9]">
+            <p className="m-0 max-[767px]:hidden">Some required fields need attention. They are marked above.</p>
+            <p className="m-0 min-[768px]:hidden">Some required fields need attention:</p>
+            <ul className="m-0 mt-1.5 list-disc space-y-1 pl-5 font-medium min-[768px]:hidden">
+              {errorList(errors).map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          </div>
         ) : null}
 
         <div className="pf-bar flex flex-col-reverse gap-2.5 max-[767px]:order-[10] min-[700px]:flex-row min-[700px]:flex-wrap min-[700px]:justify-end">

@@ -190,6 +190,31 @@ export const todayYmd = (): string => {
 };
 
 /** Instant feedback only; the adapter validates again. `pastOk` lets an unchanged past deadline through when editing. */
+/** Server field paths (salary.min, experience.maxYears, image.alt...) to this form's keys, so the right field is marked. */
+const SERVER_KEYS: Record<string, string> = {
+  "salary.min": "salaryMin", "salary.max": "salaryMax", "experience.maxYears": "expMax", "image.alt": "photoAlt", "image.ref": "photoAlt", "image.source": "photoAlt",
+  screeningQuestions: "questions",
+};
+export function formErrorsFromServer(fields: FieldErrors): FieldErrors {
+  const out: FieldErrors = {};
+  for (const [k, v] of Object.entries(fields)) {
+    const key = SERVER_KEYS[k] ?? (k.startsWith("screeningQuestions.") ? "questions" : k.startsWith("journey") ? "journey" : k);
+    if (!out[key]) out[key] = v;
+  }
+  return out;
+}
+
+/** Plain names for the error list under the form (phone steps fold, so a mark alone can be out of sight). */
+const ERROR_NAMES: Record<string, string> = {
+  title: "Basics: Job title", employmentType: "Basics: Employment type", clientId: "Basics: Client", outletId: "Basics: Outlet", closesOn: "Basics: Closing date",
+  department: "Basics, More options: Department", location: "Basics, More options: Job location", openings: "Basics, More options: Openings", recruiterId: "Basics, More options: Assigned recruiter",
+  salaryMin: "Pay and hours: Salary from", salaryMax: "Pay and hours: Salary to", expMax: "About the role: Maximum years", photoAlt: "Publish: Photo description",
+  questions: "Documents: Screening questions", journey: "Documents: Journey steps",
+};
+export function errorList(errors: FieldErrors): string[] {
+  return Object.entries(errors).filter(([, v]) => !!v).map(([k, v]) => `${ERROR_NAMES[k] ?? (/^[0-9a-z-]{6,}$/i.test(k) ? "Documents: Interview step" : k)}: ${v}`);
+}
+
 export function validateForm(s: FormState, pastOk: boolean): FieldErrors {
   const e: FieldErrors = {};
   if (!s.title.trim()) e.title = "Enter the job title.";
@@ -204,6 +229,7 @@ export function validateForm(s: FormState, pastOk: boolean): FieldErrors {
   else if (!pastOk && s.closesOn < todayYmd()) e.closesOn = "The closing date cannot be in the past.";
   const min = num(s.salaryMin);
   const max = num(s.salaryMax);
+  if (min === null && s.visibility === "public" && max !== null) e.salaryMin = "Enter the lowest figure too, or make the pay internal.";
   if (min !== null && max !== null && max < min) e.salaryMax = "The highest figure cannot be below the lowest.";
   const emin = num(s.expMin) ?? 0;
   const emax = num(s.expMax);

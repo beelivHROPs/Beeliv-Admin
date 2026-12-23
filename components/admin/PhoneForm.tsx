@@ -78,7 +78,17 @@ export function FoldSection({ title, summary, right, children, className = "", s
   function toggle() {
     const next = !open;
     setOpen(next);
-    if (next) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { form: el.current?.closest("[data-pform-body]") ?? null, id } }));
+    if (next) {
+      window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { form: el.current?.closest("[data-pform-body]") ?? null, id } }));
+      // The section above closes as this one opens, which can leave the view at this section's end:
+      // bring its top (the step row) into view once the layout has settled.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const node = el.current;
+        if (!node) return;
+        const top = node.getBoundingClientRect().top + window.scrollY - 72;
+        window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }));
+    }
   }
 
   if (inStep !== null) {
