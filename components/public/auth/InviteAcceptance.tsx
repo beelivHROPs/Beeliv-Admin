@@ -255,8 +255,11 @@ function AcceptForm({
   // Dirty = the person has typed something.
   const dirty = !success && (!!fullName || !!phone || !!email || !!password || !!confirm);
 
+  /** Set synchronously, so a fast double tap or Enter + tap can never send the same code twice. */
+  const inFlight = useRef(false);
+
   async function attempt(resend = false) {
-    if (pending || checking || limit !== null) return;
+    if (inFlight.current || pending || checking || limit !== null) return;
     setSubmitted(true);
     setFailure(null);
     setCheckNote(null);
@@ -287,7 +290,9 @@ function AcceptForm({
     }
 
     setPending(true);
-    const res = await submitInvitation(
+    inFlight.current = true;
+    const sentWithCode = !!(codeSentTo && code && !resend);
+    let res = await submitInvitation(
       {
         portal: routePortal,
         token,
@@ -301,6 +306,13 @@ function AcceptForm({
       mode,
       demo,
     );
+    // A refusal after the code was checked can follow an accept that already went through (lead, 22 Dec: the invitation
+    // was accepted but the screen said the password was wrong). Ask the server before showing any refusal.
+    if (sentWithCode && !res.ok && (res.reason === "invalid_credentials" || res.reason === "invitation_unavailable")) {
+      const check = await checkInvitationCompletion({ portal: routePortal, token }, mode, demo).catch(() => null);
+      if (check?.ok && check.status === "completed") res = check;
+    }
+    inFlight.current = false;
     setPending(false);
     if (res.ok && res.status === "code_sent") {
       setCodeSentTo(res.emailMasked);
@@ -328,7 +340,8 @@ function AcceptForm({
         if (!flow.unknown) onGone();
         return;
       case "invalid_credentials":
-        setPassword("");
+        // On the code step the password boxes are hidden: emptying one would only surface "Create a password" later.
+        if (!codeSentTo) setPassword("");
         setSummary({ title: WRONG, items: [] });
         setSummaryKey((k) => k + 1);
         return;
