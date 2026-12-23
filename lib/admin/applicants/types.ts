@@ -246,6 +246,8 @@ export interface ApplicantDetail extends ApplicantRow {
   interviewState: string;
   assessmentState: string;
   nextRequired: NextRequiredAction;
+  /** The step kinds of the job's own journey, in order (live only). Undefined when unknown: then every step may show. */
+  journeyKinds?: string[];
   capabilities: ApplicantCapabilities;
   documents: ApplicantDocument[];
   screening: ScreeningAnswer[];
