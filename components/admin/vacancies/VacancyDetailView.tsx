@@ -54,6 +54,9 @@ const SAVED_TEXT: Record<string, string> = {
   published: "The vacancy was published.",
 };
 
+/** The stored reference carries the whole id (BLV-VAC-<32 hex>); people read the first 8. */
+const shortRef = (r: string) => r.replace(/^(BLV-VAC-[0-9A-F]{8})[0-9A-F]{24}$/i, "$1");
+
 const PRIMARY: VacancyAction[] = ["submit-for-approval", "publish", "resume"];
 
 export function VacancyDetailView({ id }: { id: string }) {
@@ -176,7 +179,7 @@ export function VacancyDetailView({ id }: { id: string }) {
           ) : null}
           <div className="min-w-0">
             <h1 className={`${DETAIL_TITLE} leading-tight break-words`}>{v.title}</h1>
-            <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{v.reference}</p>
+            <p className="mt-1 text-[13px] break-all text-(--ap-muted)">{shortRef(v.reference)}</p>
             <p className="mt-2 text-[15px] leading-snug break-words">
               {v.department} · <b>{v.client.name}</b>
               {v.outlet ? `, ${v.outlet.name}` : ""}

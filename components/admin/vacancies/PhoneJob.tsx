@@ -247,7 +247,7 @@ function SubPage({ v, view }: { v: VacancyDetail; view: View }) {
         <>
           <Kv
             rows={[
-              ["Reference", v.reference],
+              ["Reference", v.reference.replace(/^(BLV-VAC-[0-9A-F]{8})[0-9A-F]{24}$/i, "$1")],
               ["Department", v.department],
               ["Client", v.client.name],
               ["Outlet", v.outlet?.name ?? "Not set"],
