@@ -23,7 +23,7 @@ import { useId, useState, useSyncExternalStore, type ReactNode, useEffect } from
 import { type LucideIcon } from "@/components/applicant/icons";
 import { ConfirmActions, ConfirmHeader, ConfirmPortal, ConfirmShell, type ConfirmMeaning } from "./dialogs/ConfirmSheet";
 
-export type ConfirmTone = "danger" | "caution" | "neutral";
+export type ConfirmTone = "danger" | "caution" | "neutral" | "success";
 
 export type ConfirmOptions = {
   tone?: ConfirmTone;
@@ -34,6 +34,8 @@ export type ConfirmOptions = {
   points?: string[];
   confirmLabel: string;
   cancelLabel?: string;
+  /** One-button message (no way back needed). */
+  hideCancel?: boolean;
   /** Require typing this exact word (e.g. "DELETE") before confirming. */
   typeToConfirm?: string;
   /** Require ticking this acknowledgement before confirming. */
@@ -65,11 +67,12 @@ function close(ok: boolean) {
   r?.resolve(ok);
 }
 
-const MEANING: Record<ConfirmTone, ConfirmMeaning> = { danger: "danger", caution: "care", neutral: "info" };
+const MEANING: Record<ConfirmTone, ConfirmMeaning> = { danger: "danger", caution: "care", neutral: "info", success: "success" };
 const BOX: Record<ConfirmTone, { box: string; dot: string }> = {
   danger: { box: "bg-[#fff1f2] border-[#fecdd3]", dot: "bg-(--ap-rose)" },
   caution: { box: "bg-[#fffbeb] border-[#fde68a]", dot: "bg-[#f59e0b]" },
   neutral: { box: "bg-[#fbf8fd] border-(--ap-line)", dot: "bg-(--ap-violet)" },
+  success: { box: "bg-[#f0fbf4] border-[#bbf7d0]", dot: "bg-[#16a34a]" },
 };
 
 /*
@@ -139,7 +142,7 @@ function Dialog({ req }: { req: Request }) {
   }
 
   return (
-    <ConfirmShell onClose={() => close(false)} busy={busy} labelledBy={titleId} describedBy={req.description ? descId : undefined}>
+    <ConfirmShell z={160} onClose={() => close(false)} busy={busy} labelledBy={titleId} describedBy={req.description ? descId : undefined}>
       <ConfirmHeader meaning={MEANING[tone]} icon={req.icon} title={req.title} titleId={titleId} body={req.description} bodyId={descId} />
 
       {req.points?.length ? (
@@ -221,7 +224,7 @@ function Dialog({ req }: { req: Request }) {
       <ConfirmActions
         danger={tone === "danger"}
         primary={{ label: req.confirmLabel, onClick: confirm, disabled: !ready, busy, busyLabel: "Working…" }}
-        secondary={{ label: req.cancelLabel ?? "Go back", onClick: () => close(false) }}
+        secondary={req.hideCancel ? undefined : { label: req.cancelLabel ?? "Go back", onClick: () => close(false) }}
       />
     </ConfirmShell>
   );

@@ -21,7 +21,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CircleAlert, ShieldCheck, Trash2, type LucideIcon } from "@/components/applicant/icons";
 import { newsreader } from "@/components/applicant/fonts";
-import { SPRING, SwipeSheet, useIsClient, useIsPhone } from "@/components/applicant/motion";
+import { SPRING, useIsClient, useIsPhone } from "@/components/applicant/motion";
 
 export type ConfirmMeaning = "care" | "danger" | "success" | "info";
 
@@ -48,7 +48,7 @@ export function ConfirmShell({
 }: {
   onClose: () => void;
   busy?: boolean;
-  z?: 130 | 150;
+  z?: 130 | 150 | 160;
   role?: "alertdialog" | "dialog";
   labelledBy: string;
   describedBy?: string;
@@ -98,7 +98,7 @@ export function ConfirmShell({
 
   return (
     <motion.div
-      className={`applicant-shell ap-confirm ${newsreader.variable} fixed inset-0 flex items-end justify-center min-[768px]:items-center min-[768px]:p-6`}
+      className={`applicant-shell ap-confirm ${newsreader.variable} fixed inset-0 flex items-center justify-center p-5 min-[768px]:p-6`}
       style={{ zIndex: z, background: "rgba(17,17,27,.5)" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -111,9 +111,17 @@ export function ConfirmShell({
     >
       {behind}
       {isPhone ? (
-        <SwipeSheet {...aria} onClose={() => !busy && onClose()} className="px-5 pb-[calc(20px+env(safe-area-inset-bottom))]">
-          <div className="pt-4">{body}</div>
-        </SwipeSheet>
+        // Stage 3 phones (lead 2026-12-23): a centred pop-up, not a drawer, in the phone fonts and colours (Admin: components/admin/confirm-phone.css).
+        <motion.div
+          {...aria}
+          initial={{ opacity: 0, y: 10, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 6, scale: 0.97 }}
+          transition={SPRING}
+          className="pt-confirm max-h-[calc(100dvh-40px)] w-full max-w-[400px] overflow-y-auto rounded-[24px] bg-white p-[22px] shadow-[0_30px_80px_rgba(17,17,27,.28)]"
+        >
+          {body}
+        </motion.div>
       ) : (
         <motion.div
           {...aria}
@@ -122,7 +130,8 @@ export function ConfirmShell({
           exit={{ opacity: 0, y: 8, scale: 0.97 }}
           transition={SPRING}
           style={{ width }}
-          className="max-w-full rounded-[22px] bg-white p-7 shadow-[0_30px_80px_rgba(17,17,27,.28)]"
+          // Lead 2026-12-23: desktop uses the same bright confirm as phones.
+          className="pt-confirm max-w-full rounded-[24px] bg-white shadow-[0_30px_80px_rgba(17,17,27,.28)]"
         >
           {body}
         </motion.div>
@@ -164,7 +173,7 @@ export function ConfirmHeader({
   return (
     <div className={center ? "flex flex-col items-center text-center" : ""}>
       {disc ?? (
-        <span className={`mb-4 flex size-14 items-center justify-center rounded-full ${d.cls}`}>
+        <span data-disc="" data-meaning={meaning} className={`mb-4 flex size-14 items-center justify-center rounded-full ${d.cls}`}>
           <Icon className="size-6" aria-hidden="true" />
         </span>
       )}
