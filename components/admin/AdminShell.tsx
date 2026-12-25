@@ -59,6 +59,7 @@ import { pilotFilter, pilotFilterGroups } from "@/lib/pilot/menu";
 import { Restricted } from "./ops/parts";
 import { IDENTITY_OPTIONS, useLiveAdminProfile, opsSessionFrom, setAdminIdentity, useAdminIdentity, useAdminRole, type AdminIdentityId } from "@/lib/admin/ops/identity";
 import "./ops/ops-identity.css";
+import { useNotFoundFlag } from "@/components/shared/not-found-flag";
 import "./confirm-phone.css";
 import { InterviewSoonSound } from "./InterviewSoonSound";
 import { LiveEventSounds } from "./LiveEventSounds";
@@ -244,6 +245,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   };
   // An open Inbox conversation is a full-screen chat on phones: no top bar, no bottom nav, no page scroll.
   const chat = /^\/admin\/inbox\/[^/]+\/?$/.test(pathname);
+  const notFound = useNotFoundFlag(); // the in-app 404 keeps the phone bottom nav
 
   useEffect(() => applyDisplaySettings(), []);
 
@@ -298,7 +300,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <MobileTopbar unread={unread} pathname={pathname} session={session} />
           </div>
 
-          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
+          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) || notFound ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
             <PhoneUnreadContext.Provider value={unread}>
             <PhoneMoreContext.Provider value={moreData}>
             <PilotNotice />
@@ -320,7 +322,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {chat || !PHONE_BAR_PAGES.has(pathname) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => goAdd.push("/admin/add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
+        {chat || !(PHONE_BAR_PAGES.has(pathname) || notFound) ? null : <MobileBottomNav pathname={pathname} ops={isOps} counts={counts} onAdd={() => goAdd.push("/admin/add")} onMore={() => openSheet("admin")} moreActive={isNavActive(pathname, "/admin/people") || adminItems.some((i) => isNavActive(pathname, i.href))} />}
         <MobileSheets sheet={sheet === null || sheet.at !== pathname ? null : sheet.kind} onClose={() => setSheet(null)} counts={counts} session={session} adminItems={adminItems} opsItems={opsItems} peopleChildren={peopleChildren} recruitmentChildren={recruitmentChildren} can={(href) => canOpenRoute(navRole, href)} />
         <ConfirmHost />
       </div>

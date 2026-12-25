@@ -18,7 +18,7 @@ import { liveVacancyAdapter } from "@/lib/admin/vacancies/live";
 import { liveInterviewsAdapter } from "@/lib/admin/interviews/live";
 import { listAttendance } from "@/lib/admin/workforce/service";
 import type { HrOverview } from "@/lib/admin/types";
-import { HOME_METRICS, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
+import { HOME_METRICS, homeMetricLabel, homeMetricNote, homeMetricText, parseHomeSummary, type HomeMetricKey, type HomeSummary } from "./live-home-model";
 import "./calm.css";
 import { listCases } from "@/lib/admin/inbox/cases";
 import { listApplicants } from "@/lib/admin/applicants/service";
@@ -191,7 +191,7 @@ function StatStrip({ summary }: { summary: HomeSummary | null }) {
 function Needs({ summary, className = "" }: { summary: HomeSummary | null; className?: string }) {
   return <Flat title="Needs you today" className={className}><ul className="m-0 list-none p-0">{NEED_KEYS.map((key, i) => {
     const t = HOME_METRICS.find(m => m.key === key)!;
-    return <li key={key} className={rowLine(i)}><Link href={t.href} className="flex min-h-14 items-center gap-3 min-[768px]:min-h-11"><b className="w-8 shrink-0 text-right text-[20px] font-semibold text-(--ap-ink) tabular-nums">{homeMetricText(summary?.[key])}</b><span className="min-w-0 flex-1 text-[14px] text-(--ap-ink)">{t.label}<span className="block text-[12px] text-(--ap-muted)">{homeMetricNote(summary?.[key])}</span></span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>;
+    return <li key={key} className={rowLine(i)}><Link href={t.href} className="flex min-h-14 items-center gap-3 min-[768px]:min-h-11"><b className="w-8 shrink-0 text-right text-[20px] font-semibold text-(--ap-ink) tabular-nums">{homeMetricText(summary?.[key])}</b><span className="min-w-0 flex-1 text-[14px] text-(--ap-ink)">{homeMetricLabel(key, summary?.[key])}<span className="block text-[12px] text-(--ap-muted)">{homeMetricNote(summary?.[key])}</span></span><ChevronRight className="size-4 shrink-0 text-(--ap-faint)" aria-hidden="true" /></Link></li>;
   })}</ul></Flat>;
 }
 function RecentInvitations({ items, loading, className = "" }: { items: InvitationListItem[] | null; loading: boolean; className?: string }) {

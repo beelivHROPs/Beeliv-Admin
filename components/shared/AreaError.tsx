@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { NOT_FOUND_SVG } from "./not-found-art";
+import { useMarkNotFound } from "./not-found-flag";
 import { errorReference } from "@/lib/ui/error-reference";
 import { PUBLIC_CONTACT_MAILTO } from "@/lib/public-site/contact-address";
 
@@ -21,13 +23,17 @@ export function AreaError({
   homeHref,
   digest,
   onRetry,
+  inShell = false,
 }: {
   kind: "error" | "not-found";
+  /** Rendered inside the signed-in app frame (header + bottom nav), so it only fills the content area. */
+  inShell?: boolean;
   homeHref: string;
   digest?: unknown;
   onRetry?: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  useMarkNotFound(inShell && kind === "not-found");
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -35,40 +41,45 @@ export function AreaError({
   const isError = kind === "error";
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-5 py-10">
-      <div className="ap-card flex w-full flex-col gap-4 p-6 text-center sm:p-8" role={isError ? "alert" : undefined}>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-2xl font-semibold outline-none"
-          style={{ color: "var(--ap-ink)", fontFamily: "var(--font-newsreader), serif" }}
-        >
-          {isError ? "Something went wrong" : "We could not find that page"}
-        </h1>
-        <p className="text-base" style={{ color: "var(--ap-muted)" }}>
-          {isError
-            ? "We could not finish that. Please try again."
-            : "The page may have moved, or the link may be incorrect."}
-        </p>
-        <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:justify-center">
-          {isError && onRetry ? (
-            <button type="button" onClick={onRetry} className="ap-btn ap-btn-p min-h-11">
-              Try again
-            </button>
-          ) : null}
-          <Link href={homeHref} className={`ap-btn min-h-11 ${isError ? "ap-btn-o" : "ap-btn-p"}`}>
-            Go to home
-          </Link>
-        </div>
-        <a href={CONTACT_HREF} className="ap-ln inline-flex min-h-11 items-center justify-center">
+    <main
+      className={`mx-auto flex ${inShell ? "min-h-[calc(100dvh-240px)]" : "min-h-dvh"} w-full max-w-md flex-col items-center justify-center gap-3 px-6 py-10 text-center`}
+      style={{ fontFamily: "var(--font-phone-sans), system-ui, sans-serif" }}
+      role={isError ? "alert" : undefined}
+    >
+      {isError ? null : (
+        <div className="mb-4 w-full max-w-[260px]" dangerouslySetInnerHTML={{ __html: NOT_FOUND_SVG }} />
+      )}
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-[26px] leading-tight font-semibold outline-none"
+        style={{ color: "var(--ap-ink)", fontFamily: "var(--font-phone-serif), Georgia, serif" }}
+      >
+        {isError ? "Something went wrong" : "This page is not here"}
+      </h1>
+      <p className="max-w-[320px] text-[15px] leading-relaxed" style={{ color: "var(--ap-muted)" }}>
+        {isError
+          ? "We could not finish that. Please try again."
+          : "The link may be wrong, or the page has moved. Head back home and carry on from there."}
+      </p>
+      <div className="mt-3 flex w-full max-w-[320px] flex-col gap-2">
+        {isError && onRetry ? (
+          <button type="button" onClick={onRetry} className="ap-btn ap-btn-p min-h-12 w-full rounded-full!">
+            Try again
+          </button>
+        ) : null}
+        <Link href={homeHref} className={`ap-btn min-h-12 w-full rounded-full! ${isError && onRetry ? "ap-btn-o" : "ap-btn-p text-white!"}`}>
+          Go to home
+        </Link>
+        <a href={CONTACT_HREF} className="inline-flex min-h-11 items-center justify-center text-[15px] font-bold" style={{ color: "var(--ap-ink)" }}>
           Contact Beeliv
         </a>
-        {reference ? (
-          <p className="text-sm" style={{ color: "var(--ap-muted)" }}>
-            Reference: <span className="font-semibold tabular-nums">{reference}</span>
-          </p>
-        ) : null}
       </div>
+      {reference ? (
+        <p className="text-sm" style={{ color: "var(--ap-muted)" }}>
+          Reference: <span className="font-semibold tabular-nums">{reference}</span>
+        </p>
+      ) : null}
     </main>
   );
 }
