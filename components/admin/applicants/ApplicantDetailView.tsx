@@ -133,7 +133,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
       const ok = await confirmAction({
         tone: "neutral",
         title: "Mark the documents as verified?",
-        description: "The application goes to the Head of Operations for approval. The change is recorded in the history.",
+        description: "It goes to the Head of Operations for approval.",
         confirmLabel: "Documents verified",
       });
       if (ok) await run(action);
@@ -222,7 +222,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
                 const keep = await confirmAction({
                   tone: "neutral",
                   title: "Add to Talent Pool?",
-                  description: "This applicant was not selected. You can keep them for future roles. Their record and history stay either way.",
+                  description: "Keep them for future roles.",
                   confirmLabel: "Add to Talent Pool",
                   cancelLabel: "Not now",
                 });

@@ -236,7 +236,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
       const ok = await confirmAction({
         tone: "caution",
         title: `Use the ${t.name} template?`,
-        description: "This replaces the journey, documents, screening questions and test on this job. Your other details stay as they are. You can change anything afterwards.",
+        description: "It replaces the journey, documents, questions and test.",
         confirmLabel: "Use template",
         cancelLabel: "Keep mine",
       });

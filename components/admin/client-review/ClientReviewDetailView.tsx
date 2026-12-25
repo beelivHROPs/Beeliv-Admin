@@ -63,7 +63,7 @@ export function ClientReviewDetailView({ id }: { id: string }) {
     await confirmAction({
       tone: "neutral",
       title: `Move ${name} to the Talent Pool?`,
-      description: "They stay on record and can be matched to future roles. Their application and history are kept.",
+      description: "They can be matched to future roles.",
       points: ["The move is written to their activity history."],
       confirmLabel: "Move to Talent Pool",
       onConfirm: async () => {

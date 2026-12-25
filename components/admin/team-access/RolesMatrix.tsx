@@ -76,7 +76,7 @@ export function RolesMatrix() {
     const res = await teamRoleSetWire(pending.role, pending.row, pending.on).catch(() => ({ ok: false as const, reason: "unavailable" }));
     setBusy(false);
     if (res.ok) {
-      toast.add({ title: `${pending.label}: ${pending.on ? "on" : "off"} for ${pending.roleName}`, description: "It applies straight away, everywhere." });
+      toast.add({ title: `${pending.label}: ${pending.on ? "on" : "off"} for ${pending.roleName}`, description: undefined });
       setPending(null);
       live.retry();
     } else toast.add({ title: "That change didn't save", description: res.reason === "no_access" ? "You can't change that role." : "Please try again in a moment.", type: "error" });

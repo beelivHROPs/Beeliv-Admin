@@ -207,7 +207,7 @@ export function ShortlistingList() {
     const ok = await confirmAction({
       tone: p.action === "reject" ? "danger" : "neutral",
       title: `${COPY[p.action].verb} ${n} applicant${n === 1 ? "" : "s"}?`,
-      description: "Your screening note is saved with each applicant. Their record and history are kept.",
+      description: "Your note is saved with each applicant.",
       confirmLabel: COPY[p.action].verb,
     });
     if (ok) await run(p, note);

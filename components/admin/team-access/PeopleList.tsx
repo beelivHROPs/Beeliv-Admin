@@ -153,7 +153,7 @@ export function PeopleList({ list, caps, onNotice }: { list: AccessList; caps: T
   async function sendSetupLink(r: AccessRow) {
     const ok = await confirmAction({
       title: `Send ${r.name} a new set-up link?`,
-      description: `We'll email ${r.email} a link to set a password. They sign in with it and finish setting up their account.`,
+      description: `We'll email it to ${r.email}.`,
       confirmLabel: "Send link",
     });
     if (!ok) return;

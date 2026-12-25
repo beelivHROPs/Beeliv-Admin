@@ -102,7 +102,7 @@ export function QuestionEditor({
     const ok = await confirmAction({
       tone: "caution",
       title: "Confirm this answer key?",
-      description: "Only confirm it once Beeliv has approved the right answer. From then on, answers to this question are marked automatically.",
+      description: "Answers are then marked automatically.",
       confirmLabel: "Confirm key",
     });
     if (ok && q.answerKey) set({ answerKey: { ...q.answerKey, status: "confirmed" } });

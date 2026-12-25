@@ -51,7 +51,7 @@ function SampleSettingsBody() {
     tone: "neutral",
     icon: LogOut,
     title: "Sign out of Beeliv Admin?",
-    description: "You'll be signed out on this device. Sign back in any time.",
+    description: "You can sign back in any time.",
     confirmLabel: "Sign out",
     cancelLabel: "Stay signed in",
   });

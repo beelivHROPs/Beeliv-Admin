@@ -31,7 +31,7 @@ function copy(t: ActionTarget, action: ContentAction): { title: string; descript
     case "unpublish":
       return {
         title: `Unpublish ${t.title}?`,
-        description: "Staff will no longer be able to open it. It returns to Draft.",
+        description: "Staff can't open it. It goes back to Draft.",
         points: ["Progress and acceptances already recorded are kept.", "You can publish it again later.", "The change is added to the activity log."],
         tone: "caution",
         done: "was unpublished.",

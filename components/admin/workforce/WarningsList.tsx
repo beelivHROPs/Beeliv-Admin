@@ -278,7 +278,7 @@ export function IssueSheet({ options, onClose, onIssued, onFailed, asPage = fals
     const ok = await confirmAction({
       tone: "caution",
       title: `Issue this record to ${person?.name ?? "the staff member"}?`,
-      description: "It becomes part of their record and is shared with them.",
+      description: "They will see it on their record.",
       points: [f.requiresAcknowledgement ? "They are asked to acknowledge it." : "No acknowledgement is requested.", "Your name and the time are written to the history."],
       confirmLabel: "Issue record",
     });

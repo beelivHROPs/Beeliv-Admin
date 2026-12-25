@@ -282,7 +282,7 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
     const ok = await confirmAction({
       tone: "caution",
       title: `Reopen ${row.label}?`,
-      description: `It is verified. Reopen it only if something is wrong; ${row.name.split(" ")[0] || "the staff member"} keeps it as verified until you save a new decision.`,
+      description: "Only do this if something is wrong.",
       confirmLabel: "Reopen review",
       cancelLabel: "Keep it verified",
       input: { label: "Why are you reopening it?", placeholder: "For example: the photo is not clear enough", min: 3, max: 300, onChange: () => undefined },

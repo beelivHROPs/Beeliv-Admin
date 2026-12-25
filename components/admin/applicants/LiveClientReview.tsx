@@ -65,7 +65,7 @@ export function useCandidateShare(applicationId: string, clientName: string) {
     }
   }
   async function withdraw() {
-    const ok = await confirmAction({ tone: "danger", title: `Stop sharing with ${clientName}?`, description: "The client can no longer see this candidate. Their answer and comments are kept here.", confirmLabel: "Stop sharing" });
+    const ok = await confirmAction({ tone: "danger", title: `Stop sharing with ${clientName}?`, description: "The client will no longer see them.", confirmLabel: "Stop sharing" });
     if (!ok) return;
     setBusy(true);
     try {

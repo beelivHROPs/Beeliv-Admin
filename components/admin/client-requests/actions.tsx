@@ -64,7 +64,7 @@ export function useRequestActions(handlers: { onDone: (d: RequestDetail, message
     await confirmAction({
       tone: "caution",
       title: `Mark ${target.label} as fulfilled?`,
-      description: "Use this once the staff have been placed. The client sees the request as closed.",
+      description: "Do this once staff are placed. The client sees it as closed.",
       points: ["The request and its activity are kept.", "Your note is added to the activity."],
       confirmLabel: "Mark as fulfilled",
       onConfirm: () => go(target, () => markRequestFulfilled(target.id, { note }), "was marked as fulfilled."),

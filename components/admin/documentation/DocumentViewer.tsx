@@ -106,7 +106,7 @@ export function DocumentViewer({ id }: { id: string }) {
     await confirmAction({
       tone: "caution",
       title: `Ask ${doc.owner.name} to resubmit?`,
-      description: "The person is asked to upload a new version.",
+      description: "They are asked to upload a new copy.",
       points: ["Your reason is recorded in the history and shown with the request.", "The current file is kept in the version history."],
       confirmLabel: "Request resubmission",
       onConfirm: () => run(() => requestResubmission(doc.id, { reason }), "Resubmission was requested.", "We could not send the request. Nothing was changed. Please try again.", "saved"),

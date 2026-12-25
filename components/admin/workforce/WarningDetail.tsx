@@ -48,7 +48,7 @@ export function WarningDetail({ id }: { id: string }) {
     const ok = await confirmAction({
       tone: "danger",
       title: `Withdraw this ${w!.type.toLowerCase()} record?`,
-      description: "It stays in the history as withdrawn and is no longer active.",
+      description: "It stays in the history as withdrawn.",
       points: ["Your reason is written to the history.", "The staff member sees it as closed."],
       confirmLabel: "Withdraw record",
       cancelLabel: "Go back",

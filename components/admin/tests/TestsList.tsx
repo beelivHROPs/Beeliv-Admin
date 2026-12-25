@@ -117,7 +117,7 @@ function DesktopTestsList() {
     const ok = await confirmAction({
       tone: "caution",
       title: `Archive "${r.title}"?`,
-      description: "People will no longer be able to take it. Results already collected stay available, and you can restore it later.",
+      description: "No one can take it. Results are kept.",
       confirmLabel: "Archive",
     });
     if (!ok) return;

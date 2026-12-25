@@ -56,7 +56,7 @@ export function PasswordSheet({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       await changePassword({ current: cur, next });
-      toast.add({ title: "Changing your password isn't connected yet", description: "Available once Admin sign-in is connected. No account changes were made." });
+      toast.add({ title: "Not connected yet" });
       onClose();
     } catch (e) {
       toast.add({ title: "We couldn't change that", description: errorMessage(e), type: "error" });

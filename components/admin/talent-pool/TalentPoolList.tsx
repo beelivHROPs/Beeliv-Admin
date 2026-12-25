@@ -171,7 +171,7 @@ export function TalentPoolList() {
     await confirmAction({
       tone: "neutral",
       title: `Add ${row.name} to ${vac?.title ?? "this vacancy"}?`,
-      description: "Beeliv HR will see this in the applicant's activity history.",
+      description: "It shows in their history.",
       points: vac ? [`${vac.title}, ${vac.outlet}`, "The reason you gave is added to their activity history."] : undefined,
       confirmLabel: "Add to vacancy",
       onConfirm: async () => {
