@@ -298,7 +298,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             <MobileTopbar unread={unread} pathname={pathname} session={session} />
           </div>
 
-          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[116px] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
+          <main id="applicant-view" tabIndex={-1} data-phone-chat={chat ? "" : undefined} className={`${chat ? "max-[719px]:h-[calc(100dvh/var(--ps-zoom,1))] max-[719px]:overflow-hidden max-[719px]:p-0! max-[719px]:[&>div]:h-full " : ""}${PHONE_BAR_PAGES.has(pathname) ? "" : "max-[767px]:pb-8 "}relative mx-auto max-w-[1560px] px-[18px] pt-3 pb-[calc(116px+env(safe-area-inset-bottom,0px))] max-[380px]:px-3.5 min-[641px]:px-7 min-[768px]:pt-5 min-[768px]:pb-[72px] min-[1361px]:px-10 min-[1361px]:pb-20`}>
             <PhoneUnreadContext.Provider value={unread}>
             <PhoneMoreContext.Provider value={moreData}>
             <PilotNotice />

@@ -11,7 +11,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-export type AreaPoint = { label: string; value: number; /** Tooltip heading; defaults to label. */ title?: string };
+export type AreaPoint = { label: string; /** null = no data that day: the label stays on the axis and the line breaks there. */ value: number | null; /** Tooltip heading; defaults to label. */ title?: string };
 
 function useTheme() {
   const ref = useRef<HTMLDivElement>(null);
@@ -35,8 +35,10 @@ function useTheme() {
 export function BeelivArea({ points, name, unit = "", summary, height = 200, percent = false }: { points: AreaPoint[]; name: string; unit?: string; summary: string; height?: number; /** 0-100 values: zoom the axis to the data, capped at 100. */ percent?: boolean }) {
   const id = useId().replace(/:/g, "");
   const { ref, c } = useTheme();
-  if (points.length < 2) return null;
-  const vals = points.map((p) => p.value);
+  const vals = points.flatMap((p) => (p.value === null ? [] : [p.value]));
+  if (points.length < 2 || vals.length === 0) return null;
+  // A day with data but no neighbour with data would draw nothing on its own: give it a dot.
+  const lone = (i: number) => points[i]?.value !== null && points[i - 1]?.value == null && points[i + 1]?.value == null;
   const step = percent ? 5 : Math.max(1, Math.ceil((Math.max(...vals) - Math.min(...vals) + 1) / 4));
   let lo = Math.max(0, Math.floor((Math.min(...vals) - (percent ? 8 : step)) / step) * step);
   let hi = Math.ceil((Math.max(...vals) + (percent ? 3 : step)) / step) * step;
@@ -69,12 +71,13 @@ export function BeelivArea({ points, name, unit = "", summary, height = 200, per
               return (
                 <div style={{ background: c.surface, color: c.ink, borderColor: c.edge }} className="rounded-xl border px-3 py-2 text-[13px] shadow-md">
                   <b className="mb-1 block">{p.title ?? p.label}</b>
-                  <span className="flex items-center justify-between gap-4"><span className="flex items-center gap-1.5"><i className="size-2 rounded-full" style={{ background: c.line }} />{name}</span><b className="tabular-nums">{p.value}{unit}</b></span>
+                  <span className="flex items-center justify-between gap-4"><span className="flex items-center gap-1.5"><i className="size-2 rounded-full" style={{ background: c.line }} />{name}</span><b className="tabular-nums">{p.value === null ? "No data" : `${p.value}${unit}`}</b></span>
                 </div>
               );
             }}
           />
-          <Area type="monotone" dataKey="value" name={name} stroke={c.line} strokeWidth={3.5} strokeLinecap="round" fill={`url(#ba-fill-${id})`} style={{ filter: `url(#ba-glow-${id})` }} dot={false}
+          <Area type="monotone" dataKey="value" name={name} stroke={c.line} strokeWidth={3.5} strokeLinecap="round" fill={`url(#ba-fill-${id})`} style={{ filter: `url(#ba-glow-${id})` }}
+            dot={(d: { cx?: number; cy?: number; index?: number }) => (d.index !== undefined && lone(d.index) && d.cx !== undefined && d.cy !== undefined ? <circle key={d.index} cx={d.cx} cy={d.cy} r={4.5} fill={c.line} /> : <g key={d.index} />)}
             activeDot={{ r: 7, fill: c.surface, stroke: c.line, strokeWidth: 3.5 }} animationDuration={1100} animationEasing="ease-out" />
         </AreaChart>
       </ResponsiveContainer>
