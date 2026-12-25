@@ -46,7 +46,12 @@ export function PaBarChart({ caption, value, line, lineTone, bars, highlight, su
       <div className="mt-1 flex gap-2 text-[11.5px] text-(--ap-muted)" aria-hidden="true">
         {bars.length > 7 ? (
           /* Too many bars to label each: first, middle and last only, so no label is cut off. */
-          <span className="flex w-full justify-between">{[0, Math.floor((bars.length - 1) / 2), bars.length - 1].map((i) => <span key={bars[i].key}>{bars[i].label}</span>)}</span>
+          /* Long names (pipeline stages): first and last only, each cut to half the width, so they can never run together. */
+          <span className="flex w-full justify-between gap-3">
+            {(bars.every((b) => b.label.length <= 6) ? [0, Math.floor((bars.length - 1) / 2), bars.length - 1] : [0, bars.length - 1]).map((i, n, all) => (
+              <span key={bars[i].key} className={`min-w-0 truncate ${all.length === 2 ? "max-w-[48%]" : ""} ${n === all.length - 1 ? "text-right" : ""}`}>{bars[i].label}</span>
+            ))}
+          </span>
         ) : bars.map((b) => <span key={b.key} className="min-w-0 flex-1 truncate text-center">{b.label}</span>)}
       </div>
       {children}

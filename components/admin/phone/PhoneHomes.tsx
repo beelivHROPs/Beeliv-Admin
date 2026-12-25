@@ -125,8 +125,11 @@ const ATT = [
 
 function Attendance({ cards }: { cards: PhoneCards }) {
   const days = cards.attendance[0]?.days ?? [];
-  const points = days.flatMap((d) => { const n = d.present + d.late + d.absent; return n ? [{ label: d.label, title: d.title, value: Math.round((d.present / n) * 100) }] : []; });
-  const avg = points.length ? Math.round(points.reduce((a, p) => a + p.value, 0) / points.length) : null;
+  // Every day of the week stays on the axis; a day with no attendance is a gap (value null), not skipped.
+  const points = days.map((d) => { const n = d.present + d.late + d.absent; return { label: d.label, title: d.title, value: n ? Math.round((d.present / n) * 100) : null }; });
+  // The week's rate from its totals (on time / everyone recorded), so it matches the days, not an average of averages.
+  const recorded = days.reduce((a, d) => a + d.present + d.late + d.absent, 0);
+  const avg = recorded ? Math.round((days.reduce((a, d) => a + d.present, 0) / recorded) * 100) : null;
   const today = days.at(-1);
   return (
     <section>
@@ -136,10 +139,11 @@ function Attendance({ cards }: { cards: PhoneCards }) {
           <>
             <p className="pa-sub m-0" style={{ fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", fontSize: 12 }}>On-time rate · this week</p>
             <b className="block text-[30px] leading-tight tabular-nums">{avg}%</b>
-            <BeelivArea points={points} name="On time" unit="%" percent summary={`On-time rate by day: ${points.map((p) => `${p.title} ${p.value}%`).join(", ")}`} />
+            <BeelivArea points={points} name="On time" unit="%" percent summary={`On-time rate by day: ${points.map((p) => `${p.title} ${p.value === null ? "no attendance" : `${p.value}%`}`).join(", ")}`} />
           </>
         )}
-        {today ? <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Today">{ATT.map((a) => <span key={a.key} className={`pa-chip ${a.tone}`}><span className="pa-dot" aria-hidden="true" />{today[a.key]} {a.label}</span>)}</div> : null}
+        {today ? <p className="pa-sub m-0 mt-3" style={{ fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", fontSize: 12 }}>Today</p> : null}
+        {today ? <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Today">{ATT.map((a) => <span key={a.key} className={`pa-chip ${a.tone}`}><span className="pa-dot" aria-hidden="true" />{today[a.key]} {a.label}</span>)}</div> : null}
       </div>
     </section>
   );
