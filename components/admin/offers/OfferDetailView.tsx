@@ -125,7 +125,7 @@ export function OfferDetailView({ id }: { id: string }) {
       await confirmAction({
         tone: "neutral",
         title: `Approve the offer for ${o.applicant.name}?`,
-        description: "HR can then send the offer to the applicant. The applicant sees nothing until it is sent.",
+        description: "HR can then send it to the applicant.",
         points: ["Your decision is recorded with your name and the time.", "Status changes to Approved."],
         confirmLabel: "Approve offer",
         onConfirm: () => run(() => approveOffer(o.id), "The offer was approved. HR can now send it.", false, "approved"),
@@ -134,7 +134,7 @@ export function OfferDetailView({ id }: { id: string }) {
       await confirmAction({
         tone: "neutral",
         title: "Submit this offer for approval?",
-        description: `Operations reviews the offer for ${o.applicant.name}. You cannot edit it while it waits.`,
+        description: "You can't edit it while it waits.",
         points: ["Status changes from Draft to Submitted for approval.", "HR cannot approve an offer. Operations decides.", "The applicant sees nothing yet."],
         confirmLabel: "Submit for approval",
         onConfirm: () => run(() => submitOffer(o.id), "The offer was submitted for approval."),
@@ -143,7 +143,7 @@ export function OfferDetailView({ id }: { id: string }) {
       await confirmAction({
         tone: "neutral",
         title: `Send the offer to ${o.applicant.name}?`,
-        description: "They get an in-app notification and can review and respond in the Applicant app.",
+        description: "They can review and respond in their app.",
         points: ["This action does not send an email.", "You can withdraw the offer until it is accepted."],
         confirmLabel: "Send offer",
         onConfirm: () => run(() => sendOffer(o.id), "The offer was sent. The applicant gets an in-app notification.", false, "saved"),

@@ -81,7 +81,7 @@ export function TemplatesList() {
       const ok = await confirmAction({
         tone: "caution",
         title: `Delete ${t.name}?`,
-        description: "It can no longer be picked for new jobs. Jobs that already used it keep their own copy, and you can restore it from the deleted list.",
+        description: "New jobs can't use it. You can restore it later.",
         confirmLabel: "Delete template",
         cancelLabel: "Keep it",
       });

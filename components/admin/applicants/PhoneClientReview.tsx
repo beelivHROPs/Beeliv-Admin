@@ -54,7 +54,7 @@ function Sample({ a }: { a: ApplicantDetail }) {
         loading: !list.data && list.status === "loading", failed: false, retry: list.retry, item, canShare: true, busy: false,
         share: async (profile, interview) => {
           setLocal({ ...(item ?? { feedback: "", feedbackAt: "", comments: [] }), profile, interview, sharedAt: item?.sharedAt || new Date().toISOString(), withdrawn: false });
-          toast.add({ title: "Sample only", description: "Nothing was sent. Live sharing works on the real app.", type: "success" });
+          toast.add({ title: "Sample only", description: undefined, type: "success" });
           return null;
         },
         withdraw: () => item && setLocal({ ...item, withdrawn: true }),

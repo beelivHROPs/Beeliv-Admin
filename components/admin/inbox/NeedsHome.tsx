@@ -139,7 +139,7 @@ function NeedsHomeCard({ item }: { item: NeedsHomeItem }) {
     const ok = await confirmAction({
       tone: "caution",
       title: "Dismiss as spam?",
-      description: "It leaves this list and is kept for the record. It is not added to any case and the sender is not told.",
+      description: "It leaves this list. The sender is not told.",
       confirmLabel: "Dismiss as spam",
     });
     if (!ok) return;

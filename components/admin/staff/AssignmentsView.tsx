@@ -80,7 +80,7 @@ export function AssignmentsView() {
     const ok = await confirmAction({
       tone: "neutral",
       title: "Confirm this assignment?",
-      description: "The current assignment ends and the new one starts on the date you chose. Both stay in the history with your reason.",
+      description: "The new one starts on the date you chose.",
       confirmLabel: "Confirm",
     });
     if (!ok) return;

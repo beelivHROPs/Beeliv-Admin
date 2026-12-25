@@ -64,7 +64,7 @@ export function useReviewActions(handlers: { onDone: (d: ClientReviewDetail, mes
       await confirmAction({
         tone: "danger",
         title: `Withdraw ${target.name} from the client?`,
-        description: "The candidate disappears from the client's list.",
+        description: "The client will no longer see them.",
         points: ["The submission and its history are kept.", "Your reason is added to the history."],
         confirmLabel: "Withdraw submission",
         onConfirm: () => go(() => withdrawSubmission(target.id, { reason: f.reason.trim() }), "was withdrawn from the client."),
@@ -83,7 +83,7 @@ export function useReviewActions(handlers: { onDone: (d: ClientReviewDetail, mes
       await confirmAction({
         tone: "caution",
         title: `Return ${target.name} to the shortlist?`,
-        description: "The submission is closed and the candidate goes back to Shortlisting.",
+        description: "They go back to Shortlisting.",
         points: ["If the client could already see them, they are removed from the client's list.", "Your reason is added to the history."],
         confirmLabel: "Return to shortlist",
         onConfirm: () => go(() => returnToShortlist(target.id, { reason: f.reason.trim() }), "was returned to the shortlist."),
@@ -141,7 +141,7 @@ function ActionSheet({ target, action, onCancel, onSubmit }: { target: ReviewTar
   const copy =
     action === "withdraw"
       ? { title: `Withdraw ${target.name}`, description: "The candidate is removed from the client's list. The record and history are kept.", label: "Reason for withdrawing", danger: true }
-      : { title: `Return ${target.name} to the shortlist`, description: "The submission is closed and the candidate goes back to Shortlisting.", label: "Reason for returning", danger: false };
+      : { title: `Return ${target.name} to the shortlist`, description: "They go back to Shortlisting.", label: "Reason for returning", danger: false };
   return (
     <Sheet title={copy.title} description={copy.description} onCancel={onCancel} onSubmit={() => onSubmit(f)} confirmLabel="Continue" ready={reasonOk} danger={copy.danger}>
       <TextField label={copy.label} required value={f.reason} onChange={(v) => set({ reason: v })} hint="Required. Recorded in the history with your name and the time." />

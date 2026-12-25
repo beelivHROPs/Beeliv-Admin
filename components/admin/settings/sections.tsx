@@ -188,7 +188,7 @@ export function SecuritySection({ sessions, onChanged, onSignOut }: { sessions: 
       tone: "neutral",
       icon: LogOut,
       title: id ? "Sign out this session?" : "Sign out all other sessions?",
-      description: "Those devices will need to sign in again. This device stays signed in.",
+      description: "This device stays signed in.",
       confirmLabel: "Sign out",
       cancelLabel: "Cancel",
     });
@@ -198,7 +198,7 @@ export function SecuritySection({ sessions, onChanged, onSignOut }: { sessions: 
       if (id) await revokeSession(id);
       else await revokeOtherSessions();
       onChanged(id ? [id] : others.map((s) => s.id));
-      toast.add({ title: "Device preview updated", description: "Your real sign-in sessions have not changed." });
+      toast.add({ title: "Device preview updated", description: undefined });
     } catch (e) {
       failed(e);
     } finally {

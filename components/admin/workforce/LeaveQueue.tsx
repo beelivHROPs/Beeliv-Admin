@@ -118,7 +118,7 @@ export function LeaveQueue() {
     const ok = await confirmAction({
       tone: "danger",
       title: `Decline ${r.staff.name}'s request?`,
-      description: "The staff member is told it was declined and sees your reason.",
+      description: "They see your reason.",
       points: ["Your reason is written to the history."],
       confirmLabel: "Decline request",
       cancelLabel: "Go back",

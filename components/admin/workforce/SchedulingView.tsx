@@ -87,7 +87,7 @@ export function SchedulingView() {
     const ok = await confirmAction({
       tone: "neutral",
       title: `Publish the week of ${dayMonth(roster.weekStart)} for ${roster.outlet}?`,
-      description: "Staff and the Client can see the shifts once this is published.",
+      description: "Staff and the client will see the shifts.",
       points: [`${n} unpublished ${n === 1 ? "change becomes" : "changes become"} visible.`, "Shifts marked Removing are taken off the roster.", "Your name and the time are written to the week's history."],
       confirmLabel: "Publish week",
     });
@@ -98,7 +98,7 @@ export function SchedulingView() {
     const ok = await confirmAction({
       tone: "caution",
       title: `Unpublish the week of ${dayMonth(roster.weekStart)}?`,
-      description: "Staff and the Client no longer see this week.",
+      description: "Staff and the client will no longer see it.",
       points: ["Every shift goes back to a draft you can edit.", "You can publish it again at any time.", "Your name and the time are written to the week's history."],
       confirmLabel: "Unpublish week",
     });
@@ -109,7 +109,7 @@ export function SchedulingView() {
     const ok = await confirmAction({
       tone: "neutral",
       title: "Copy last week's shifts into this week?",
-      description: "Last week's shifts are added here as drafts, a week later.",
+      description: "They are added as drafts.",
       points: ["Nothing is overwritten: a person who already has a shift that day keeps it.", "Copied shifts stay hidden from staff until you publish."],
       confirmLabel: "Copy last week",
     });

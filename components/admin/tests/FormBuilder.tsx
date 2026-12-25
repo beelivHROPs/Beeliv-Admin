@@ -220,7 +220,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
       const ok = await confirmAction({
         tone: "caution",
         title: "Save changes to a published form?",
-        description: `This saves version ${meta.version + 1}. People who already took it keep their answers against the earlier version, and new people see the updated form.`,
+        description: `This saves version ${meta.version + 1}. Past answers are kept.`,
         confirmLabel: "Save new version",
       });
       if (!ok) return;

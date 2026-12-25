@@ -166,7 +166,7 @@ function Composer({ detail, permissions }: { detail: InboxCaseDetail; permission
       setDrafts((d) => ({ ...d, [mode]: "" }));
       toast.add({ title: isNote ? "Internal note saved" : "Reply queued", description: isNote ? undefined : "It will be emailed shortly.", type: "success" });
     } catch (e) {
-      toast.add({ title: isNote ? "Could not save the note" : "Could not send the reply", description: `${errorMessage(e, "Please try again.")} Your text is still here.`, type: "error" });
+      toast.add({ title: isNote ? "Could not save the note" : "Could not send the reply", description: errorMessage(e, "Your text is still here."), type: "error" });
     } finally {
       setBusy(false);
     }

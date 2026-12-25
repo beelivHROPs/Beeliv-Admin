@@ -82,7 +82,7 @@ export function CantAttendPanel({ info }: { info: InterviewRequestInfo }) {
           onSaved={(next, text) => {
             setIntent(null);
             live.setData(next);
-            toast.add({ title: "Interview rescheduled", description: `${text} The candidate has the new time.`, type: "success" });
+            toast.add({ title: "Interview rescheduled", description: undefined, type: "success" });
           }}
           onFailed={(text) => {
             setIntent(null);

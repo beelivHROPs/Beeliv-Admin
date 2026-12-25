@@ -111,7 +111,7 @@ export function PhoneContentDetail({ id }: { id: string }) {
     await confirmAction({
       tone: "danger",
       title: `Delete ${d.title} permanently?`,
-      description: "It is removed for good, with its versions, history and any uploaded PDF. This cannot be undone.",
+      description: "This can't be undone.",
       points: ["No staff member has confirmed reading it, so nothing staff signed is lost.", "To keep it for your records instead, choose Archive."],
       confirmLabel: "Delete permanently",
       onConfirm: async () => {

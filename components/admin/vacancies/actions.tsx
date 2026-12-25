@@ -37,7 +37,7 @@ const COPY: Record<VacancyAction, { title: (t: string) => string; description: s
   },
   pause: {
     title: (t) => `Pause ${t}?`,
-    description: "It is hidden from job listings. Existing applications continue.",
+    description: "It leaves job listings. Applications continue.",
     points: ["You can resume it later.", "Your reason is added to the vacancy activity."],
     tone: "caution",
     done: "was paused.",

@@ -32,7 +32,7 @@ export async function escalateCase(detail: InboxCaseDetail) {
   const ok = await confirmAction({
     tone: "caution",
     title: "Escalate this case?",
-    description: `It will be flagged for ${ESCALATION_TARGET[detail.category]}. The sender is not notified.`,
+    description: `${ESCALATION_TARGET[detail.category]} is alerted. The sender is not told.`,
     confirmLabel: "Escalate",
   });
   if (!ok) return;

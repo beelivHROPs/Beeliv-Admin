@@ -129,7 +129,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
     const ok = await confirmAction({
       tone: "neutral",
       title: `Send the invitation to ${i.name}?`,
-      description: "Invitations are never sent automatically. This sends it now.",
+      description: "It is sent now.",
       points: liveMode ? ["Email delivery must be enabled before this can be queued."] : ["Email delivery is connected later, so in the demo this is recorded only."],
       confirmLabel: "Send invitation",
     });
@@ -176,7 +176,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       const ok = await confirmAction({
         tone: "neutral",
         title: again ? `Create a new access link for ${i.name}?` : `Create an access link for ${i.name}?`,
-        description: "You share the link yourself. It is shown once and works one time.",
+        description: "It is shown once and works one time.",
         points: again ? ["The previous link stops working."] : undefined,
         confirmLabel: "Create access link",
       });
@@ -203,7 +203,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
     const ok = await confirmAction({
       tone: "neutral",
       title: `Issue a replacement for ${i.name}?`,
-      description: "A new invitation is created with a new link and expiry. It is not sent until you choose Send invitation.",
+      description: "It gets a new link. It is not sent yet.",
       confirmLabel: "Issue replacement",
     });
     if (!ok) return;
