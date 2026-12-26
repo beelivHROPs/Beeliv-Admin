@@ -23,6 +23,12 @@ export function parseHomeSummary(value: unknown): HomeSummary | null {
   if (typeof s.generatedAt !== "string" || !Number.isFinite(Date.parse(s.generatedAt)) || !HOME_METRICS.every(t => metric(s[t.key]))) return null;
   return Object.fromEntries([["generatedAt", s.generatedAt], ...HOME_METRICS.map(t => [t.key, { ...(s[t.key] as HomeMetric) }])]) as HomeSummary;
 }
+/** Row label that reads right after its number: "1 pending invitation", "2 pending invitations". */
+const ONE: Partial<Record<HomeMetricKey, string>> = { pendingInvitations: "Pending invitation", activeClients: "Client", activeOutlets: "Active outlet" };
+export function homeMetricLabel(key: HomeMetricKey, value: HomeMetric | undefined): string {
+  const base = HOME_METRICS.find(t => t.key === key)!.label;
+  return value?.status === "available" && value.count === 1 ? ONE[key] ?? base : base;
+}
 /** A missing/restricted metric is never a zero. Only the server may report zero. */
 export function homeMetricText(value: HomeMetric | undefined): string {
   return value?.status === "available" ? String(value.count) : "\u2014";
