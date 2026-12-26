@@ -7,7 +7,8 @@
  * useGlobalSearch. The phone sheet has its own touch-sized versions in PhoneSearch.tsx.
  */
 import { Search, X } from "@/components/applicant/icons";
-import { BoldTile, GlassIcon } from "@/components/shared/icons";
+import { BoldTile } from "@/components/shared/icons";
+import { SEARCH_EMPTY_SVG } from "@/components/shared/error-art";
 import { glyphForAction } from "./PhoneSearch";
 import type { SearchAction, SearchShortcut } from "./types";
 
@@ -121,8 +122,9 @@ export function DeskBrowse({ pages, onPick }: { pages: SearchShortcut[]; onPick:
 export function DeskNoResults({ term, onClear }: { term: string; onClear: () => void }) {
   return (
     <div className="flex flex-col items-center px-6 pt-7 pb-6 text-center">
-      <GlassIcon name="search" size={72} />
-      <p className="mt-2 text-[15px] font-bold text-(--ap-ink)">Nothing found for &quot;{term}&quot;</p>
+      {/* Desktop "nothing found" picture (lead 2026-12-27: a lens / nothing-found illustration; phones keep theirs). */}
+      <div className="w-full max-w-[180px]" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SEARCH_EMPTY_SVG }} />
+      <p className="mt-3 text-[15px] font-bold text-(--ap-ink)">Nothing found for &quot;{term}&quot;</p>
       <p className="mt-1 max-w-xs text-[13px] text-(--ap-muted)">Try a name, a reference or a shorter word.</p>
       <button type="button" onClick={onClear} className="mt-4 inline-flex h-9 items-center rounded-full bg-(--ap-violet) px-5 text-[13px] font-semibold text-white">
         Clear search

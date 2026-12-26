@@ -228,13 +228,39 @@ const NOT_CONNECTED = /NotConnectedError$/;
  * panel already does. Never a server sentence: only codes and our own error types are read.
  */
 export function loadFailureReason(error: unknown): string | null {
-  if (error instanceof Error && NOT_CONNECTED.test(error.name)) return LOAD_REASONS.switched_off;
-  if (error instanceof Error && error.name === "TypeError" && /fetch|network|load failed/i.test(error.message)) return NETWORK_MESSAGE;
-  if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) return NETWORK_MESSAGE;
+  const code = loadFailureCode(error);
+  return code ? LOAD_REASONS[code] : null;
+}
+
+/** Which kind of failure it was, to pick the error illustration (components/shared/error-art.ts). */
+export type ErrorCause = "network" | "session" | "access" | "mfa" | "rate" | "off" | "load" | "crash";
+const CAUSE_BY_CODE: Record<string, ErrorCause> = {
+  unauthenticated: "session",
+  session_ended: "session",
+  no_access: "access",
+  forbidden: "access",
+  mfa_required: "mfa",
+  rate_limited: "rate",
+  switched_off: "off",
+  network: "network",
+  offline: "network",
+};
+
+/** The cause of a failed load; "load" when it isn't one of the specific ones. */
+export function loadFailureCause(error: unknown): ErrorCause {
+  const code = loadFailureCode(error);
+  return (code && CAUSE_BY_CODE[code]) || "load";
+}
+
+/** The LOAD_REASONS key for a failed load, or null when it isn't a specific one. */
+function loadFailureCode(error: unknown): string | null {
+  if (error instanceof Error && NOT_CONNECTED.test(error.name)) return "switched_off";
+  if (error instanceof Error && error.name === "TypeError" && /fetch|network|load failed/i.test(error.message)) return "network";
+  if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) return "network";
   const tagged = error && typeof error === "object" ? (error as { code?: unknown }).code : undefined;
   const code = typeof tagged === "string" ? tagged : error instanceof Error ? error.message.trim() : "";
-  if (Object.hasOwn(LOAD_REASONS, code)) return LOAD_REASONS[code];
-  if (error instanceof Error && error.message === NETWORK_MESSAGE) return NETWORK_MESSAGE;
+  if (Object.hasOwn(LOAD_REASONS, code)) return code;
+  if (error instanceof Error && error.message === NETWORK_MESSAGE) return "network";
   return null;
 }
 
