@@ -133,7 +133,10 @@ export async function acceptInvitation(input: Record<string, unknown>): Promise<
     if (!/^\d{6}$/.test(code)) throw new AuthFailure("invalid_code", 400);
     const { data: verified, error: verifyError } = await client.auth.verifyOtp({ email: record.email, token: code, type: "email" });
     if (verifyError || !verified.user?.email_confirmed_at) throw new AuthFailure("invalid_code", 400);
-    const { error: passwordError } = await client.auth.updateUser({ password, data: { full_name: name, phone } });
+    // Lead 2026-12-27: set the FIRST password with the admin API. Setting it from the invitee's own session made
+    // Supabase send "Your Beeliv password was changed" to someone who had only just joined. Real changes and resets
+    // still go through the user's session, so their security notice is unchanged.
+    const { error: passwordError } = await adminClient(app).auth.admin.updateUserById(verified.user.id, { password, user_metadata: { full_name: name, phone } });
     if (passwordError) throw providerError(passwordError.code);
   }
   const { data, error } = await client.auth.signInWithPassword({ email: record.email, password });
