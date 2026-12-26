@@ -1,6 +1,7 @@
 "use client";
 
 /** Small presentational pieces shared by the search panel, the phone sheet and the full results page. */
+import { SEARCH_EMPTY_SVG } from "@/components/shared/error-art";
 import type { LucideIcon } from "@/components/applicant/icons";
 import { Search } from "@/components/applicant/icons";
 import { GlassIcon } from "@/components/shared/icons";
@@ -162,10 +163,10 @@ export function ChipRow({ chips, value, onPick, className = "" }: { chips: Searc
   );
 }
 
-export function Note({ title, children, glassSize }: { title: string; children?: React.ReactNode; /** Empty "nothing found" notes: show the glass search icon at this size (px). */ glassSize?: number }) {
+export function Note({ title, children, glassSize, art = false }: { title: string; children?: React.ReactNode; /** Empty "nothing found" notes: show the glass search icon at this size (px). */ glassSize?: number; /** Desktop "nothing found": the illustration instead of the icon (lead 2026-12-27). */ art?: boolean }) {
   return (
     <div className={`flex flex-col items-center px-6 text-center ${glassSize && glassSize <= 56 ? "py-5" : "py-9"}`}>
-      {glassSize ? <GlassIcon name="search" size={glassSize} /> : <Search className="size-6 text-(--ap-faint)" aria-hidden="true" />}
+      {art ? <div className="w-full max-w-[220px]" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SEARCH_EMPTY_SVG }} /> : glassSize ? <GlassIcon name="search" size={glassSize} /> : <Search className="size-6 text-(--ap-faint)" aria-hidden="true" />}
       <p className={`${glassSize ? "mt-1" : "mt-3"} text-[15px] font-semibold text-(--ap-ink)`}>{title}</p>
       {children ? <div className="mt-1 max-w-xs text-[13px] text-(--ap-muted)">{children}</div> : null}
     </div>

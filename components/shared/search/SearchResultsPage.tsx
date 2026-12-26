@@ -190,7 +190,7 @@ export function SearchResultsPage({ provider }: { provider: SearchProvider }) {
             </button>
           </Note>
         ) : null}
-        {status === "ready" && searching && all.length === 0 ? <Note glassSize={96} title={`Nothing found for "${term}"`}>Try a name or a reference, or a shorter word.</Note> : null}
+        {status === "ready" && searching && all.length === 0 ? <Note art glassSize={96} title={`Nothing found for "${term}"`}>Try a name or a reference, or a shorter word.</Note> : null}
         {!searching && status !== "failed" ? (
           <div>
             <p className="px-2.5 py-3 text-[13px] text-(--ap-faint)">{text.trim().length > 0 ? `Type at least ${MIN_QUERY} letters to search everything.` : provider.hint}</p>
