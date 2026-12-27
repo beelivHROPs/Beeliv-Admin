@@ -339,7 +339,7 @@ export const mockTeamAccessAdapter: TeamAccessAdapter = {
       scopeLabel = `${clientName(clientId)}${outletIds.length ? `, ${outletNames(outletIds)}` : ""}${input.startDate ? `, starts ${input.startDate}` : ""}`;
     }
     const inv: Invitation = {
-      id: nid("inv"), reference: `BLV-INV-PLACEHOLDER-${invites.length + 1}`, kind: input.kind, email, name: input.name.trim(), ...(jobTitle ? { jobTitle } : {}), roleLabel, scopeLabel, status: "pending", invitedBy: ME,
+      id: nid("inv-new"), reference: `BLV-INV-PLACEHOLDER-${invites.length + 1}`, kind: input.kind, email, name: input.name.trim(), ...(jobTitle ? { jobTitle } : {}), roleLabel, scopeLabel, status: "pending", invitedBy: ME,
       invitedAt: new Date().toISOString(), expiresAt: isoOffset(input.expiresInDays, 10), resendCount: 0, link: "",
       delivery: { status: "not-sent", lastAttemptAt: null },
     };
@@ -402,7 +402,7 @@ export const mockTeamAccessAdapter: TeamAccessAdapter = {
     await sleep(350);
     const old = invites.find((x) => x.id === id);
     if (!old || (old.status !== "expired" && old.status !== "revoked")) throw new Error("Not available");
-    const inv: Invitation = { ...old, id: nid("inv"), reference: `BLV-INV-PLACEHOLDER-${invites.length + 1}`, status: "pending", invitedAt: new Date().toISOString(), expiresAt: isoOffset(7, 10), resendCount: 0, delivery: { status: "not-sent", lastAttemptAt: null } };
+    const inv: Invitation = { ...old, id: nid("inv-new"), reference: `BLV-INV-PLACEHOLDER-${invites.length + 1}`, status: "pending", invitedAt: new Date().toISOString(), expiresAt: isoOffset(7, 10), resendCount: 0, delivery: { status: "not-sent", lastAttemptAt: null } };
     inv.link = linkFor(inv.kind, inv.id);
     invites.unshift(inv);
     note(inv.id, `Issued as a replacement for ${old.reference}. Not sent yet.`);
