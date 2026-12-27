@@ -14,6 +14,14 @@ import { record, uuid, type Template } from "./mail/model";
 import { retrieveResendStatus } from "./mail/provider";
 import { mailGateway } from "./mail/gateway";
 import { accessLinkUrl, appForKind, newAccessToken } from "./access-link";
+/** First word of the invitee's full name, as entered on the invitation. Any failure = "" (the email says "Hi there"). */
+async function invitationFirstName(client:ReturnType<typeof adminClient>,email:string):Promise<string>{
+ try{
+  const {data}=await client.from("auth_people").select("full_name").eq("email",email.toLowerCase()).maybeSingle();
+  const first=String(data?.full_name??"").trim().split(/\s+/)[0]??"";
+  return first.slice(0,60);
+ }catch{return "";}
+}
 export type ManagementAction="invite-create-draft"|"invite-edit-draft"|"invite-review"|"invite-send"|"invite-resend"|"invite-revoke"|"invite-replace"|"invite-status"|"invite-copy-link";
 const draftKeys=["kind","email","role","personId","scopes","allClients","jobTitle"];
 export function parseManagementInput(action:ManagementAction,input:Record<string,unknown>) {
@@ -85,8 +93,10 @@ export async function manageInvitation(action:ManagementAction,input:Record<stri
   if(!keyVersion||!Object.hasOwn(config.keys,keyVersion))throw new AuthFailure("unavailable",503);
   const token=randomBytes(32).toString("base64url");const id=randomUUID();
   const metadata={id,invitationId:String(invite.id),tokenRevision:prepare.tokenRevision+1,templateId:template.id,keyVersion};
-  const message=renderInvitation(template,{app:prepare.app as "admin"|"client"|"talent",kind:invite.kind as "staff"|"client"|"internal",recipient:invite.email,token,firstName:""},config.settings);
-  queue={id,tokenRevision:metadata.tokenRevision,templateId:template.id,keyVersion,tokenHash:createHash("sha256").update(token).digest("hex"),encryptedPayload:sealPayload({token,firstName:"",message},metadata,config.keys[keyVersion])};
+  // Greet by the first name entered on the invitation (the invitee's person record). No name = "Hi there".
+  const firstName=await invitationFirstName(gateway,invite.email);
+  const message=renderInvitation(template,{app:prepare.app as "admin"|"client"|"talent",kind:invite.kind as "staff"|"client"|"internal",recipient:invite.email,token,firstName},config.settings);
+  queue={id,tokenRevision:metadata.tokenRevision,templateId:template.id,keyVersion,tokenHash:createHash("sha256").update(token).digest("hex"),encryptedPayload:sealPayload({token,firstName,message},metadata,config.keys[keyVersion])};
  }
  const result=await gateway.rpc("auth_invitation_apply",{...args,p_queue:queue,p_draft_hash:action==="invite-create-draft"||action==="invite-replace"?createHash("sha256").update(randomBytes(32)).digest("hex"):null});
  if(result.error)throw new AuthFailure("outcome_unknown",503);
