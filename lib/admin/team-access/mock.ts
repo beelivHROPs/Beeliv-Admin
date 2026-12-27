@@ -24,6 +24,8 @@ const listeners = new Set<(e: AdapterEvent) => void>();
 const ME = "Funke Sample";
 const linkFor = (kind: string, key: string | number) => `https://${kind === "client" ? "client" : kind === "staff" ? "talent" : "admin"}.beeliv.co/invite/PLACEHOLDER-${key}`;
 const COOLDOWN_MS = 60_000;
+/** After an email is sent, Resend waits 6 hours (lead 2026-12-27). Access links keep the short wait. */
+const RESEND_WAIT_MS = 6 * 60 * 60_000;
 /** Seed delivery: pending ones are mostly sent; one failed, one not yet sent, one still in cooldown. */
 const delivery = (status: string, i: number): Invitation["delivery"] =>
   status === "pending" && i === 3 ? { status: "failed", lastAttemptAt: isoOffset(-1, 11), failureReason: "The mailbox does not exist (bounced).", retryAt: null }
@@ -356,7 +358,7 @@ export const mockTeamAccessAdapter: TeamAccessAdapter = {
     if (i.delivery.retryAt && Date.parse(i.delivery.retryAt) > Date.now()) throw new Error("cooldown");
     const now = new Date();
     i.resendCount += 1;
-    i.delivery = { status: "sent", lastAttemptAt: now.toISOString(), retryAt: new Date(now.getTime() + COOLDOWN_MS).toISOString() };
+    i.delivery = { status: "sent", lastAttemptAt: now.toISOString(), retryAt: new Date(now.getTime() + RESEND_WAIT_MS).toISOString() };
     note(id, i.delivery.failureReason ? "Retried sending (recorded only; nothing was emailed)" : "Resent the invitation (recorded only; nothing was emailed)");
     changed();
     return { ...i };
@@ -366,7 +368,7 @@ export const mockTeamAccessAdapter: TeamAccessAdapter = {
     const i = invites.find((x) => x.id === id);
     if (!i || i.status !== "pending" || i.delivery.status !== "not-sent") throw new Error("Not available");
     const now = new Date();
-    i.delivery = { status: "sent", lastAttemptAt: now.toISOString(), retryAt: new Date(now.getTime() + COOLDOWN_MS).toISOString() };
+    i.delivery = { status: "sent", lastAttemptAt: now.toISOString(), retryAt: new Date(now.getTime() + RESEND_WAIT_MS).toISOString() };
     note(id, "Sent the invitation (recorded only; nothing was emailed, email delivery is connected later)");
     changed();
     return { ...i };
