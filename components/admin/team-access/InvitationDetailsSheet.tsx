@@ -25,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function InvitationDetailsSheet({ invitation, onClose, actions, inline = false }: { invitation: Invitation; onClose: () => void; actions?: ReactNode; /** Phone: the same details as a page, no drawer. Desktop never sets it. */ inline?: boolean }) {
+export function InvitationDetailsSheet({ invitation, onClose, actions, inline = false, earlier = [] }: { invitation: Invitation; onClose: () => void; actions?: ReactNode; /** Older invitations to the same person, newest first. */ earlier?: Invitation[]; /** Phone: the same details as a page, no drawer. Desktop never sets it. */ inline?: boolean }) {
   const live = teamAccessMode() === "live";
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ attempt: number; item: Invitation | null } | null>(null);
@@ -56,6 +56,7 @@ export function InvitationDetailsSheet({ invitation, onClose, actions, inline = 
     ...(item.status !== "pending" ? [{ icon: Clock, text: INVITE_LABEL[item.status], when: invitationTiming(item) }] : []),
     ...(item.resendCount ? [{ icon: Mail, text: `Sent again ${item.resendCount}×`, when: "" }] : []),
     { icon: Mail, text: "Invitation created", when: [invitationCreator(item).replace(/^Created by /, ""), created].filter(Boolean).join(" - ") },
+    ...earlier.map((e) => ({ icon: Clock, text: `Earlier invitation${e.reference ? ` ${e.reference}` : ""}: ${INVITE_LABEL[e.status]}`, when: invitationTiming(e) })),
   ];
 
   const body = (

@@ -346,7 +346,25 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   const dates = invitationTiming;
   // The open panel follows the list, so it updates after Send now (it used to keep the old copy).
   const openDetails = details ? (page.rows.find((r) => r.id === details.id) ?? details) : null;
-  const tabRows = status === "all" ? page.rows : page.rows.filter((r) => r.status === status);
+  // Lead 2026-12-27: one row per person. The newest invitation for an email shows; older ones move into its history.
+  // Group only by a real email: two different people can share a name.
+  const groupKey = (r: Invitation) => (r.email ? `${r.kind}|${r.email.trim().toLowerCase()}` : r.id);
+  const byNewest = [...page.rows].sort((a, b) => (Date.parse(b.invitedAt) || 0) - (Date.parse(a.invitedAt) || 0));
+  const earlierOf = new Map<string, Invitation[]>();
+  const heads: Invitation[] = [];
+  const headFor = new Map<string, Invitation>();
+  for (const r of byNewest) {
+    const k = groupKey(r);
+    const head = headFor.get(k);
+    if (!head) { headFor.set(k, r); heads.push(r); earlierOf.set(r.id, []); }
+    else earlierOf.get(head.id)!.push(r);
+  }
+  const rowsInOrder = page.rows.filter((r) => earlierOf.has(r.id));
+  const groupCounts = { all: rowsInOrder.length, pending: 0, accepted: 0, expired: 0, revoked: 0 } as typeof page.statusCounts;
+  for (const r of rowsInOrder) groupCounts[r.status]++;
+  const earlierCount = (r: Invitation) => earlierOf.get(r.id)?.length ?? 0;
+  const earlierNote = (r: Invitation) => { const n = earlierCount(r); return n ? ` · ${n} earlier` : ""; };
+  const tabRows = status === "all" ? rowsInOrder : rowsInOrder.filter((r) => r.status === status);
   const shown = tabRows.slice(0, limit);
   const sheets = (
     <>
@@ -375,7 +393,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       const inv = page.rows.find((x) => x.id === inviteId) ?? (fresh?.id === inviteId ? fresh : null);
       return (
         <>
-          {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} onClose={() => window.history.back()} actions={phoneActionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
+          {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} earlier={earlierOf.get(inv.id)} onClose={() => window.history.back()} actions={phoneActionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
           {sheets}
         </>
       );
@@ -392,7 +410,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label="Search invitations" />
           </label>
-          <PhoneStatusFilter value={status} order={INVITE_ORDER} label={(st) => (st === "all" ? "All" : INVITE_LABEL[st])} counts={page.statusCounts} onChange={(st) => setStatus(st as InvitationStatus | "all")} noun={["invitation", "invitations"]} />
+          <PhoneStatusFilter value={status} order={INVITE_ORDER} label={(st) => (st === "all" ? "All" : INVITE_LABEL[st])} counts={groupCounts} onChange={(st) => setStatus(st as InvitationStatus | "all")} noun={["invitation", "invitations"]} />
         </div>
         {tabRows.length === 0 ? (
           <div className="pa-card"><p className="pa-empty">{narrowed ? "No invitations match." : "No invitations to show."}</p></div>
@@ -406,6 +424,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
                   <span className="min-w-0 flex-1">
                     <span className="pa-nm block truncate">{who}</span>
                     <span className={`pa-sub block truncate ${i.delivery.status === "failed" ? "text-(--ap-rose)!" : ""}`}>{i.delivery.status === "failed" ? "Email not delivered" : `${KIND_LABEL[i.kind]} · ${dates(i)}`}</span>
+                    {earlierCount(i) ? <span className="pa-sub block truncate">{earlierCount(i) === 1 ? "1 earlier invitation" : `${earlierCount(i)} earlier invitations`}</span> : null}
                   </span>
                   <StatusChip tone={INVITE_TONE[i.status]}>{INVITE_LABEL[i.status]}</StatusChip>
                   <PaArrow />
@@ -425,7 +444,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       <ListCard flat title="Invitations" summary={`${tabRows.length} ${tabRows.length === 1 ? "invitation" : "invitations"}${narrowed ? " match your filters" : ""}`}>
       <ListToolbar
         tabsLabel="Filter invitations by status"
-        tabs={INVITE_ORDER.map((st) => ({ key: st, label: st === "all" ? "All" : INVITE_LABEL[st], count: page.statusCounts[st] }))}
+        tabs={INVITE_ORDER.map((st) => ({ key: st, label: st === "all" ? "All" : INVITE_LABEL[st], count: groupCounts[st] }))}
         tab={status}
         onTab={(k: InvitationStatus | "all") => setStatus(k)}
         search={{ value: search, onChange: setSearch, label: "Search invitations", placeholder: "Search name, email or role" }}
@@ -487,7 +506,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
                                   <span className={`inline-flex h-[22px] shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold ${TAG[i.kind]}`}>{KIND_LABEL[i.kind]}</span>
                                 </span>
                                 <span className="mt-1 block truncate text-[14px] text-(--ap-muted)" title={`${i.roleLabel} · ${i.scopeLabel}`}>
-                                  {i.kind === "internal" ? `${i.roleLabel} · ` : ""}{i.scopeLabel} · <span className={soon ? "font-bold text-(--ap-warn)" : ""}>{dates(i)}</span>
+                                  {i.kind === "internal" ? `${i.roleLabel} · ` : ""}{i.scopeLabel} · <span className={soon ? "font-bold text-(--ap-warn)" : ""}>{dates(i)}</span>{earlierNote(i)}
                                 </span>
                                 {i.delivery.status === "failed" ? <span className="mt-1 block text-[13px] font-semibold text-(--ap-rose)">Email not delivered{i.delivery.failureReason ? `: ${i.delivery.failureReason}` : ""}</span> : null}
                               </div>
@@ -512,7 +531,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       <p className="mt-3 text-[13px] text-(--ap-muted)">{liveMode ? "Create an invitation, then choose email delivery or an access link. Queued email is not confirmation of delivery." : "Invitations are never sent automatically. Email delivery is connected later, so sending is recorded only."}</p>
       </ListCard>
 
-      {openDetails ? <InvitationDetailsSheet key={`${openDetails.id}:${openDetails.revision}`} invitation={openDetails} onClose={() => setDetails(null)} actions={actionsFor(openDetails)} /> : null}
+      {openDetails ? <InvitationDetailsSheet key={`${openDetails.id}:${openDetails.revision}`} invitation={openDetails} earlier={earlierOf.get(openDetails.id)} onClose={() => setDetails(null)} actions={actionsFor(openDetails)} /> : null}
       {sheets}
       {/* Client type: businesses nobody has been invited for yet (same list as Client users), so a link can be created. */}
       {kind === "client" && onInviteClient ? <ClientsNotInvited canInvite={caps.canInviteClient} onInvite={onInviteClient} /> : null}

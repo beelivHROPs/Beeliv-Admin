@@ -52,9 +52,13 @@ export type InvitationListItem = {
  id: string; displayName: string; reference: string | null; kind: ManagedInvitation["kind"]; role: ManagedInvitation["role"] | "head_of_operations";
  scopeSummary: string; status: InvitationListStatus; deliveryStatus: ManagedInvitation["deliveryStatus"]; revision: number;
  inviter: string; invitedAt: string; expiresAt: string; resendCount: number;
+ /** Optional: lets Admin group an email's invitations into one row (lead 2026-12-27). */
+ email?: string;
 };
 export type InvitationListResult = { ok: true; items: InvitationListItem[]; next: InvitationListCursor | null } | AuthWireFailure;
 const LIST_KEYS = ["id", "displayName", "reference", "kind", "role", "scopeSummary", "status", "deliveryStatus", "revision", "inviter", "invitedAt", "expiresAt", "resendCount"];
+/** Optional list keys: accepted when present, never required (older servers omit them). */
+const LIST_OPTIONAL_KEYS = ["email"];
 const FORBIDDEN_KEY = /token|hash|secret|link|url|proof|cipher|payload|password|key/i;
 const DELIVERY = ["not_sent", "queued", "sent", "delivered", "delayed", "failed", "bounced", "complained", "unknown", "suppressed", "copied"];
 /** Postgres timestamptz as JSON: kept verbatim (microseconds matter for the keyset cursor). */
@@ -73,14 +77,15 @@ export function parseInvitationList(value: unknown): InvitationListResult {
  const items: InvitationListItem[] = [];
  for (const raw of v.items) {
   const i = asRecord(raw);
-  if (!i || Object.keys(i).some(k => !LIST_KEYS.includes(k)) || LIST_KEYS.some(k => !Object.hasOwn(i, k))) return authFailure();
+  if (!i || Object.keys(i).some(k => !LIST_KEYS.includes(k) && !LIST_OPTIONAL_KEYS.includes(k)) || LIST_KEYS.some(k => !Object.hasOwn(i, k))) return authFailure();
+  if (Object.hasOwn(i, "email") && !(text(i.email, 254) && /^[^@\s]+@[^@\s]+$/.test(i.email))) return authFailure();
   if (typeof i.id !== "string" || !uuid.test(i.id) || !text(i.displayName, 254) || !(i.reference === null || text(i.reference, 64)) || !["client", "staff", "internal"].includes(String(i.kind))
    || !["client", "talent", "hr_officer", "hr_manager", "head_of_operations"].includes(String(i.role)) || !text(i.scopeSummary, 600)
    || !(INVITATION_LIST_STATUSES as readonly string[]).includes(String(i.status)) || !DELIVERY.includes(String(i.deliveryStatus))
    || !Number.isSafeInteger(i.revision) || Number(i.revision) < 1 || !text(i.inviter, 254) || !timestamp(i.invitedAt) || !timestamp(i.expiresAt)
    || !Number.isSafeInteger(i.resendCount) || Number(i.resendCount) < 0 || Number(i.resendCount) > 100000) return authFailure();
   if (i.kind === "client" ? i.role !== "client" : i.kind === "staff" ? i.role !== "talent" : !["hr_officer", "hr_manager", "head_of_operations"].includes(String(i.role))) return authFailure();
-  items.push({ id: i.id, displayName: i.displayName, reference: i.reference as string | null, kind: i.kind as InvitationListItem["kind"], role: i.role as InvitationListItem["role"], scopeSummary: i.scopeSummary, status: i.status as InvitationListStatus, deliveryStatus: i.deliveryStatus as InvitationListItem["deliveryStatus"], revision: Number(i.revision), inviter: i.inviter, invitedAt: i.invitedAt, expiresAt: i.expiresAt, resendCount: Number(i.resendCount) });
+  items.push({ id: i.id, displayName: i.displayName, reference: i.reference as string | null, kind: i.kind as InvitationListItem["kind"], role: i.role as InvitationListItem["role"], scopeSummary: i.scopeSummary, status: i.status as InvitationListStatus, deliveryStatus: i.deliveryStatus as InvitationListItem["deliveryStatus"], revision: Number(i.revision), inviter: i.inviter, invitedAt: i.invitedAt, expiresAt: i.expiresAt, resendCount: Number(i.resendCount), ...(typeof i.email === "string" ? { email: i.email } : {}) });
  }
  if (new Set(items.map(i => i.id)).size !== items.length) return authFailure();
  let next: InvitationListCursor | null = null;
