@@ -1,10 +1,12 @@
 import "server-only";
 import { validateSettings, type MailSettings } from "./render";
 import type { AuthApp } from "../policy";
+import { authMode } from "@/lib/auth/mode";
 export function mailGate() {
-  if (["AUTH_BACKEND_ENABLED","AUTH_SCHEMA_READY","AUTH_MAIL_ENABLED","AUTH_MAIL_SCHEMA_READY"].some(name => process.env[name] !== "true")) throw new Error("mail_unconfigured");
+  // Live builds always send auth mail: no on/off switches (lead 2026-12-27).
+  if (authMode() !== "live") throw new Error("mail_unconfigured");
 }
-function required(name: string) { const value=process.env[name]; if (!value) throw new Error("mail_unconfigured"); return value; }
+function required(name: string) { const value=process.env[name]; if (!value) { console.error(`[mail] missing setting: ${name}`); throw new Error("mail_unconfigured"); } return value; }
 export function webhookConfig() {
   mailGate(); const secret=required("RESEND_WEBHOOK_SECRET");
   if (!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(secret) || Buffer.from(secret.slice(6),"base64").length<16) throw new Error("mail_unconfigured");
