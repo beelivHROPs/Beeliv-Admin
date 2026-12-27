@@ -17,7 +17,7 @@ import { PhoneStatusFilter } from "./PhoneStatusFilter";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { playAdminSound } from "@/lib/admin/sound";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { PaArrow } from "@/components/admin/phone/PaList";
 import { StatusChip } from "@/components/client/StatusChip";
@@ -90,6 +90,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   const [details, setDetails] = useState<Invitation | null>(null);
   /** The draft just issued by "Issue replacement": opened straight away with "Send now" (lead 2026-12-27). */
   const [fresh, setFresh] = useState<Invitation | null>(null);
+  const [checkFailed, setCheckFailed] = useState<string | null>(null);
   const [shownLink, setShownLink] = useState<{ name: string; link: AccessLink } | null>(null);
   const [busy, setBusy] = useState(false);
   const [unknownLinks, setUnknownLinks] = useState<string[]>([]);
@@ -259,80 +260,79 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   async function loadActions(i: Invitation) {
     if (busy || !page) return;
     setBusy(true);
+    setCheckFailed(null);
     try {
       const updated = await getInvitationDetails(i.id, i.revision);
       live.setData({ ...page, rows: page.rows.map((row) => row.id === i.id ? updated : row) });
     } catch (e) {
+      setCheckFailed(i.id);
       onNotice({ kind: "error", text: explainCaught(e, "We could not confirm the available actions. Reload Invitations and check again.", "invite") });
     } finally { setBusy(false); }
   }
 
-  /** Primary action as a visible button (so a cooldown can show); the rest in the menu. */
-  const actionsFor = (i: Invitation) => {
+  type Act = { label: string; run: () => void; disabled?: boolean };
+  type MenuItem = { label: string; onSelect?: () => void; href?: string; tone?: "default" | "danger" };
+  /** The actions an invitation allows: one primary (visible, so a cooldown can show) and the rest. Shared by desktop and phone. */
+  const actionModel = (i: Invitation): { primary: Act | null; menu: MenuItem[]; needsCheck: boolean } => {
     const can = canFor(i.kind);
     const left = i.delivery.retryAt ? Date.parse(i.delivery.retryAt) - now : 0;
     const inCooldown = left > 0;
-    const menu: { label: string; onSelect?: () => void; href?: string; tone?: "default" | "danger" }[] = [];
-    let primary: React.ReactNode = null;
-    const btn = "ap-btn ap-btn-s ap-btn-sm whitespace-nowrap";
+    const menu: MenuItem[] = [];
+    let primary: Act | null = null;
     if (liveMode && can && i.status !== "accepted" && !i.actions) {
-      primary = <button type="button" className={btn} disabled={busy} onClick={() => void loadActions(i)}>{busy ? "Checking..." : "Check actions"}</button>;
+      return { primary: { label: busy ? "Checking..." : "Check actions", run: () => void loadActions(i), disabled: busy }, menu, needsCheck: true };
     } else if (i.status === "accepted" && !liveMode) {
       menu.push({ label: "Manage access", href: `${TEAM_HREF}?tab=${MANAGE_TAB[i.kind]}` });
     } else if (can && (!liveMode || i.actions?.replace === true) && (i.status === "expired" || i.status === "revoked")) {
-      primary = (
-        <button type="button" className={btn} disabled={busy} onClick={() => void replace(i)}>
-          Issue replacement
-        </button>
-      );
+      primary = { label: "Issue replacement", run: () => void replace(i), disabled: busy };
     } else if (can && i.status === "pending") {
-      const edit = {
-        label: "Edit email",
-        onSelect: () => {
-          setErr(null);
-          setEditing(i);
-        },
-      };
-      const revokeItem = {
-        label: "Revoke",
-        tone: "danger" as const,
-        onSelect: () => {
-          setErr(null);
-          setRevoking(i);
-        },
-      };
+      const edit = { label: "Edit email", onSelect: () => { setErr(null); setEditing(i); } };
+      const revokeItem = { label: "Revoke", tone: "danger" as const, onSelect: () => { setErr(null); setRevoking(i); } };
       const linkItem = { label: i.delivery.status === "copied" ? "Create a new access link" : "Create access link", onSelect: () => void makeLink(i) };
       if (i.delivery.status === "not-sent") {
-        primary = (
-          <button type="button" className={btn} disabled={busy || (liveMode && i.actions?.send !== true)} onClick={() => void send(i)}>
-            {fresh?.id === i.id ? "Send now" : "Send invitation"}
-          </button>
-        );
+        primary = { label: fresh?.id === i.id ? "Send now" : "Send invitation", run: () => void send(i), disabled: busy || (liveMode && i.actions?.send !== true) };
         if (!liveMode || i.actions?.copyLink === true) menu.push(linkItem);
         if (!liveMode || i.actions?.edit === true) menu.push(edit);
         if (!liveMode || i.actions?.revoke === true) menu.push(revokeItem);
       } else {
         const label = i.delivery.status === "failed" ? "Retry sending" : "Resend";
-        primary = i.delivery.status === "copied" ? (
-          <button type="button" className={btn} disabled={busy || inCooldown || (liveMode && i.actions?.copyLink !== true)} onClick={() => void makeLink(i)}>
-            {inCooldown ? `New link in ${wait(left)}` : "New access link"}
-          </button>
-        ) : (
-          <button type="button" className={btn} disabled={busy || inCooldown || (liveMode && i.actions?.resend !== true)} onClick={() => void resend(i)}>
-            {inCooldown ? `${label} in ${wait(left)}` : label}
-          </button>
-        );
+        primary = i.delivery.status === "copied"
+          ? { label: inCooldown ? `New link in ${wait(left)}` : "New access link", run: () => void makeLink(i), disabled: busy || inCooldown || (liveMode && i.actions?.copyLink !== true) }
+          : { label: inCooldown ? `${label} in ${wait(left)}` : label, run: () => void resend(i), disabled: busy || inCooldown || (liveMode && i.actions?.resend !== true) };
         if (i.delivery.status !== "copied" && (!liveMode || i.actions?.copyLink === true)) menu.push(linkItem);
         if (i.delivery.status === "failed" && (!liveMode || i.actions?.edit === true)) menu.push(edit);
         if (!liveMode || i.actions?.revoke === true) menu.push(revokeItem);
       }
     }
+    return { primary, menu, needsCheck: false };
+  };
+  /** Desktop rows and panel: primary button + menu (unchanged). */
+  const actionsFor = (i: Invitation) => {
+    const { primary, menu } = actionModel(i);
     // Redesign (lead 2026-11-22): the row opens the details; "View details" stays first in the menu for keyboards.
     const items = [{ label: "View details", onSelect: () => setDetails(i) }, ...menu];
     return (
       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-        {primary}
+        {primary ? <button type="button" className="ap-btn ap-btn-s ap-btn-sm whitespace-nowrap" disabled={primary.disabled} onClick={primary.run}>{primary.label}</button> : null}
         <RowMenu keep label={`More actions for the invitation to ${i.name}`} items={items} />
+      </div>
+    );
+  };
+  /** Phone invitation page (lead 2026-12-27): actions load by themselves, one full-width primary, the rest as plain buttons. No menu. */
+  const phoneActionsFor = (i: Invitation) => {
+    const { primary, menu, needsCheck } = actionModel(i);
+    if (needsCheck) return <PhoneAutoCheck run={primary!.run} failed={checkFailed === i.id} />;
+    if (!primary && !menu.length) return null;
+    return (
+      <div className="flex flex-col gap-2">
+        {primary ? <button type="button" className="pa-pbtn" disabled={primary.disabled} onClick={primary.run}>{primary.label}</button> : null}
+        {menu.map((m) =>
+          m.href ? (
+            <a key={m.label} href={m.href} className="pa-gbtn w-full">{m.label}</a>
+          ) : (
+            <button key={m.label} type="button" disabled={busy} onClick={m.onSelect} className={`pa-gbtn w-full ${m.tone === "danger" ? "text-(--ap-rose)!" : ""}`}>{m.label}</button>
+          ),
+        )}
       </div>
     );
   };
@@ -368,7 +368,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       const inv = page.rows.find((x) => x.id === inviteId) ?? (fresh?.id === inviteId ? fresh : null);
       return (
         <>
-          {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} onClose={() => window.history.back()} actions={actionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
+          {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} onClose={() => window.history.back()} actions={phoneActionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
           {sheets}
         </>
       );
@@ -561,4 +561,16 @@ function EmailSheet({ inv, busy, error, onCancel, onSubmit }: { inv: Invitation;
       ) : null}
     </SheetFrame>
   );
+}
+
+/** Phone: asks the server which actions are allowed as soon as the page opens, instead of a "Check actions" button. */
+function PhoneAutoCheck({ run, failed }: { run: () => void; failed: boolean }) {
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    run();
+  }, [run]);
+  if (failed) return <button type="button" className="pa-gbtn w-full" onClick={run}>Try again</button>;
+  return <p role="status" className="m-0 text-sm text-(--ap-muted)">Loading actions...</p>;
 }
