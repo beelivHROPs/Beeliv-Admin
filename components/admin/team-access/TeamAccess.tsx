@@ -13,6 +13,7 @@
  */
 import { useState, useSyncExternalStore } from "react";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
+import { toast } from "@/components/ui/toast";
 import "@/components/admin/phone/pa.css";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { NeedsConfirmation } from "@/components/admin/offers/parts";
@@ -56,6 +57,11 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   // Phone (Stage 3, PA_Team): no invite buttons, one pill row, and a person / invitation is its own page.
   const phone = useIsPhone() === true;
+  /** Phone uses the current toast (lead 2026-12-27); desktop keeps its message card. */
+  const say = (n: { kind: "ok" | "error"; text: string }) => {
+    if (phone) toast.add({ title: n.text, type: n.kind === "ok" ? "success" : "error" });
+    else setNotice(n);
+  };
   const subPage = phone && (url.get("person") !== "" || url.get("invite") !== "");
 
   const heading = (right?: React.ReactNode, boardRight?: React.ReactNode) => <BoardHeading title="Team & Access" lead={LEAD} phoneRight={right} right={boardRight ?? right} />;
@@ -114,7 +120,7 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
         </div>
       ) : null}
 
-      {notice ? (
+      {notice && !phone ? (
         <div role={notice.kind === "error" ? "alert" : "status"} className="ap-card mb-4 flex items-center gap-3 rounded-2xl p-3.5">
           <Disc icon={notice.kind === "ok" ? Check : Exclaim} tone={notice.kind === "ok" ? "ok" : "urgent"} />
           <p className="min-w-0 flex-1 text-[15px] font-semibold text-(--ap-ink)">{notice.text}</p>
@@ -144,15 +150,15 @@ export function TeamAccess({ initialTab }: { initialTab?: TeamTab }) {
       />
       )}
 
-      {tab === "internal" ? <PeopleList key="internal" list="internal" caps={c} onNotice={setNotice} /> : null}
-      {tab === "clients" ? <PeopleList key="clients" list="clients" caps={c} onNotice={setNotice} /> : null}
+      {tab === "internal" ? <PeopleList key="internal" list="internal" caps={c} onNotice={say} /> : null}
+      {tab === "clients" ? <PeopleList key="clients" list="clients" caps={c} onNotice={say} /> : null}
       {tab === "clients" && !phone ? <ClientsNotInvited canInvite={c.canInviteClient} onInvite={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
-      {tab === "accounts" ? <PeopleList key="accounts" list="accounts" caps={c} onNotice={setNotice} /> : null}
+      {tab === "accounts" ? <PeopleList key="accounts" list="accounts" caps={c} onNotice={say} /> : null}
       {/* Live (team-access-read.sql): Internal team, Client users, Accounts and Roles show REAL people and permissions. */}
-      {tab === "invitations" ? <InvitationsList caps={c} onNotice={setNotice} onInviteClient={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
+      {tab === "invitations" ? <InvitationsList caps={c} onNotice={say} onInviteClient={(id) => { setInviteClientId(id); setInviting("client"); }} /> : null}
       {tab === "roles" ? <RolesMatrix /> : null}
 
-      {inviting ? <InviteSheet kind={inviting} prefill={inviting === "client" && inviteClientId ? { clientId: inviteClientId } : undefined} onClose={() => { setInviting(null); setInviteClientId(null); }} onDone={() => setNotice({ kind: "ok", text: liveMode ? "Invitation created. Choose Send invitation or create an access link from Invitations." : "Invitation recorded as pending. Email delivery is connected later." })} /> : null}
+      {inviting ? <InviteSheet kind={inviting} prefill={inviting === "client" && inviteClientId ? { clientId: inviteClientId } : undefined} onClose={() => { setInviting(null); setInviteClientId(null); }} onDone={() => say({ kind: "ok", text: liveMode ? "Invitation created. Choose Send invitation or create an access link from Invitations." : "Invitation recorded as pending. Email delivery is connected later." })} /> : null}
 
       {!liveMode && SHOW_PROTOTYPE_CONTROLS ? <PreviewAccessSwitch /> : null}
     </div>
