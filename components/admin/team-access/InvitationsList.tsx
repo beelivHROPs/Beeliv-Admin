@@ -88,6 +88,8 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
   const [revoking, setRevoking] = useState<Invitation | null>(null);
   const [editing, setEditing] = useState<Invitation | null>(null);
   const [details, setDetails] = useState<Invitation | null>(null);
+  /** The draft just issued by "Issue replacement": opened straight away with "Send now" (lead 2026-12-27). */
+  const [fresh, setFresh] = useState<Invitation | null>(null);
   const [shownLink, setShownLink] = useState<{ name: string; link: AccessLink } | null>(null);
   const [busy, setBusy] = useState(false);
   const [unknownLinks, setUnknownLinks] = useState<string[]>([]);
@@ -203,15 +205,23 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
     const ok = await confirmAction({
       tone: "neutral",
       title: `Issue a replacement for ${i.name}?`,
-      description: "It gets a new link. It is not sent yet.",
+      description: "It gets a new link. The new invitation opens next, ready to send.",
       confirmLabel: "Issue replacement",
     });
     if (!ok) return;
     setBusy(true);
     try {
-      await replaceInvitation(i.id, i.revision);
+      const made = await replaceInvitation(i.id, i.revision);
+      const draft = { ...made, name: made.name && made.name !== made.email ? made.name : i.name };
       playAdminSound("saved");
-      onNotice({ kind: "ok", text: `A replacement invitation for ${i.name} was created. It has not been sent yet.` });
+      setFresh(draft);
+      onNotice({ kind: "ok", text: `A replacement invitation for ${i.name} is ready. Choose Send now to email it.` });
+      // Open the NEW draft instead of leaving the expired one on screen.
+      if (phone) {
+        const q = new URLSearchParams(window.location.search);
+        q.set("invite", draft.id);
+        window.history.replaceState(null, "", `${window.location.pathname}?${q}`);
+      } else setDetails(draft);
     } catch (e) {
       fail(e);
     } finally { setBusy(false); }
@@ -295,7 +305,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       if (i.delivery.status === "not-sent") {
         primary = (
           <button type="button" className={btn} disabled={busy || (liveMode && i.actions?.send !== true)} onClick={() => void send(i)}>
-            Send invitation
+            {fresh?.id === i.id ? "Send now" : "Send invitation"}
           </button>
         );
         if (!liveMode || i.actions?.copyLink === true) menu.push(linkItem);
@@ -327,6 +337,8 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
     );
   };
   const dates = invitationTiming;
+  // The open panel follows the list, so it updates after Send now (it used to keep the old copy).
+  const openDetails = details ? (page.rows.find((r) => r.id === details.id) ?? details) : null;
   const tabRows = status === "all" ? page.rows : page.rows.filter((r) => r.status === status);
   const shown = tabRows.slice(0, limit);
   const sheets = (
@@ -353,7 +365,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
     // Phone (Stage 3, PA_Team): rows with the status badge on the right; an invitation opens on its own page (?invite=).
     const inviteId = sp.get("invite");
     if (inviteId) {
-      const inv = page.rows.find((x) => x.id === inviteId) ?? null;
+      const inv = page.rows.find((x) => x.id === inviteId) ?? (fresh?.id === inviteId ? fresh : null);
       return (
         <>
           {inv ? <InvitationDetailsSheet inline key={`${inv.id}:${inv.revision}`} invitation={inv} onClose={() => window.history.back()} actions={actionsFor(inv)} /> : <div className="pa-card"><p className="pa-empty">This invitation is no longer in the list.</p></div>}
@@ -493,7 +505,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       <p className="mt-3 text-[13px] text-(--ap-muted)">{liveMode ? "Create an invitation, then choose email delivery or an access link. Queued email is not confirmation of delivery." : "Invitations are never sent automatically. Email delivery is connected later, so sending is recorded only."}</p>
       </ListCard>
 
-      {details ? <InvitationDetailsSheet key={`${details.id}:${details.revision}`} invitation={details} onClose={() => setDetails(null)} actions={actionsFor(details)} /> : null}
+      {openDetails ? <InvitationDetailsSheet key={`${openDetails.id}:${openDetails.revision}`} invitation={openDetails} onClose={() => setDetails(null)} actions={actionsFor(openDetails)} /> : null}
       {sheets}
       {/* Client type: businesses nobody has been invited for yet (same list as Client users), so a link can be created. */}
       {kind === "client" && onInviteClient ? <ClientsNotInvited canInvite={caps.canInviteClient} onInvite={onInviteClient} /> : null}
