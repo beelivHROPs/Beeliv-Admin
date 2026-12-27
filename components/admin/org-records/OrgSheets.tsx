@@ -94,7 +94,9 @@ function PhoneField({ label, value, onChange }: { label: string; value: string; 
   return (
     <>
       <label htmlFor={id} className={LABEL}>{label} (optional)</label>
-      <div className="mt-1.5"><PhoneInput quiet id={id} value={value} onChange={onChange} invalid={Boolean(value) && !isValidPhone(value)} /></div>
+      <div className="mt-1.5"><PhoneInput quiet id={id} value={value} onChange={onChange} invalid={Boolean(value) && !isValidPhone(value)} describedBy={Boolean(value) && !isValidPhone(value) ? `${id}-err` : undefined} /></div>
+      {/* The red border alone left people unsure why Create invitation stayed off (lead 2026-12-27). */}
+      {Boolean(value) && !isValidPhone(value) ? <p id={`${id}-err`} className="mt-1.5 text-[13px] font-semibold text-[#C8102E]">Enter the full number, or leave it empty.</p> : null}
     </>
   );
 }
