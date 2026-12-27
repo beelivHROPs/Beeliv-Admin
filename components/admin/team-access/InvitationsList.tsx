@@ -63,7 +63,14 @@ function useNow(active: boolean) {
   return now;
 }
 const LINK_UNKNOWN = "We could not confirm the link was created. Reload this page, then create a new link.";
-const wait = (ms: number) => (ms >= 60_000 ? `${Math.ceil(ms / 60_000)} min` : `${Math.max(1, Math.ceil(ms / 1000))} s`);
+/** Countdown text. Resend waits 6 hours after a sent email (lead 2026-12-27), so hours show too. */
+const wait = (ms: number) => {
+  if (ms < 60_000) return `${Math.max(1, Math.ceil(ms / 1000))} s`;
+  const mins = Math.ceil(ms / 60_000);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
 
 /** Redesign helpers (lead 2026-11-22). Status names stay the approved ones (Pending / Accepted / Expired / Revoked). */
 const GROUPS: [InvitationStatus, string][] = [["pending", "Pending"], ["expired", "Expired"], ["accepted", "Accepted"], ["revoked", "Revoked"]];
@@ -163,7 +170,7 @@ export function InvitationsList({ caps, onNotice, onInviteClient }: { caps: Team
       playAdminSound("saved");
       onNotice({ kind: "ok", text: liveMode ? `The invitation to ${i.name} was queued for delivery.` : `The invitation to ${i.name} was ${retry ? "sent again" : "resent"} (recorded only).` });
     } catch (e) {
-      if (e instanceof Error && e.message === "cooldown") onNotice({ kind: "error", text: "Please wait for the cooldown to finish before resending." });
+      if (e instanceof Error && e.message === "cooldown") onNotice({ kind: "error", text: "You can resend once the wait shown on the button is over." });
       else fail(e);
     } finally { setBusy(false); }
   }
