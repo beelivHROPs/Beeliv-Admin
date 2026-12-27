@@ -1,4 +1,5 @@
 import "server-only";
+import { authMode } from "@/lib/auth/mode";
 import { requestMailSend } from "@/lib/server/scan-dispatch";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sessionClient, adminClient } from "./session";
@@ -32,7 +33,7 @@ export function parseManagementInput(action:ManagementAction,input:Record<string
 }
 export async function manageInvitation(action:ManagementAction,input:Record<string,unknown>) {
  const parsed=parseManagementInput(action,input);
- if(process.env.AUTH_INVITATIONS_ENABLED!=="true"||process.env.AUTH_INVITATION_SCHEMA_READY!=="true")throw new AuthFailure("unavailable",503);
+ if(authMode()!=="live")throw new AuthFailure("unavailable",503);
  const client=await sessionClient("admin");
  const {data:identity,error:identityError}=await client.auth.getUser();
  const {data:proof,error:proofError}=await client.auth.getClaims();
@@ -151,7 +152,7 @@ export function parseListInput(input:Record<string,unknown>):InvitationListInput
 }
 export async function listInvitations(input:Record<string,unknown>) {
  const parsed=parseListInput(input);
- if(process.env.AUTH_INVITATIONS_ENABLED!=="true"||process.env.AUTH_INVITATION_SCHEMA_READY!=="true")throw new AuthFailure("unavailable",503);
+ if(authMode()!=="live")throw new AuthFailure("unavailable",503);
  const client=await sessionClient("admin");
  const {data:identity,error:identityError}=await client.auth.getUser();
  const {data:proof,error:proofError}=await client.auth.getClaims();
