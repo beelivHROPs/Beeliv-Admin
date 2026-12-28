@@ -143,6 +143,8 @@ export type AdminInterviewDto = {
   interviewerName: string; scores: InterviewScores | null; recommendation: InterviewRecommendation | null; outcome: InterviewOutcome | null;
   note: string | null; updatedAt: string; applicationId: string; applicationRevision: number; applicantName: string;
   vacancyId: string; vacancyTitle: string; clientName: string; outletName: string | null;
+  /** Client-requested interview (client-interview.sql): who asked, whether they join, and whether they said they can't make it. */
+  candidateId: string | null; clientJoins: boolean; clientDeclined: boolean; clientDeclineNote: string | null; requestedBy: string | null;
 };
 export type AdminInterviewListDto = { canManage: boolean; items: AdminInterviewDto[] };
 /** Applicant: date, time, length, type, place and state ONLY. Never scores, notes, recommendation or interviewer. */
@@ -153,7 +155,7 @@ export type InterviewRecordReceiptDto = { interviewId: string; revision: number;
 
 export type InterviewsGateway = {
   interviewAdminList(args: { actorUid: string; sessionId: string; from: string | null; to: string | null; applicationId: string | null }): PromiseLike<RpcReply>;
-  interviewAdminSave(args: { actorUid: string; sessionId: string; applicationId: string; interviewId: string | null; expectedRevision: number | null; startsAt: string; durationMins: number; mode: InterviewMode; location: string; interviewerName: string; note: string | null }): PromiseLike<RpcReply>;
+  interviewAdminSave(args: { actorUid: string; sessionId: string; applicationId: string; interviewId: string | null; expectedRevision: number | null; startsAt: string; durationMins: number; mode: InterviewMode; location: string; interviewerName: string; note: string | null; candidateId: string | null; clientJoins: boolean | null }): PromiseLike<RpcReply>;
   interviewAdminCancel(args: { actorUid: string; sessionId: string; interviewId: string; expectedRevision: number; note: string }): PromiseLike<RpcReply>;
   interviewAdminRecord(args: { actorUid: string; sessionId: string; interviewId: string; expectedRevision: number; scores: InterviewScores; recommendation: InterviewRecommendation; outcome: InterviewOutcome; note: string | null }): PromiseLike<RpcReply>;
   interviewApplicantList(args: { actorUid: string; sessionId: string }): PromiseLike<RpcReply>;

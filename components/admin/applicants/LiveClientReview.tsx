@@ -4,6 +4,7 @@
  * Share this applicant with the client (live, docs/contracts/client-recruitment.sql). HR writes what the client reads; the client
  * sees that, the role, experience, skills and the names of verified documents, and answers. It never moves the application.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { FoldCard } from "@/components/admin/Fold";
 import { CancelButton, FIELD_LABEL, PrimaryButton, SheetFrame } from "@/components/admin/offers/Sheet";
@@ -17,7 +18,8 @@ import { teamAccessMode } from "@/lib/admin/team-access/mode";
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
-interface Item { profile: string; interview: string; sharedAt: string; withdrawn: boolean; feedback: string; feedbackAt: string; comments: { id: string; text: string; at: string; by: string }[] }
+interface ClientInterview { id: string; state: string; startsAt: string; declined: boolean }
+interface Item { join: boolean; iv: ClientInterview | null; profile: string; interview: string; sharedAt: string; withdrawn: boolean; feedback: string; feedbackAt: string; comments: { id: string; text: string; at: string; by: string }[] }
 const ANSWER: Record<string, { tone: "ok" | "warn" | "mute"; text: string }> = { interested: { tone: "ok", text: "Interested" }, "interview-requested": { tone: "warn", text: "Wants an interview" }, "not-suitable": { tone: "mute", text: "Not suitable" } };
 
 async function call(action: string, body: Rec): Promise<Rec> {
@@ -31,7 +33,8 @@ async function call(action: string, body: Rec): Promise<Rec> {
 function toItem(raw: unknown): Item | null {
   const i = rec(raw);
   if (!str(i.id)) return null;
-  return { profile: str(i.profileSummary), interview: str(i.interviewSummary), sharedAt: str(i.sharedAt), withdrawn: i.withdrawn === true, feedback: str(i.feedback), feedbackAt: str(i.feedbackAt), comments: (Array.isArray(i.comments) ? i.comments : []).map(rec).map((c) => ({ id: str(c.id), text: str(c.text), at: str(c.at), by: str(c.by) || "Client" })) };
+  const iv = rec(i.interview);
+  return { join: i.interviewJoin === true, iv: str(iv.id) ? { id: str(iv.id), state: str(iv.state), startsAt: str(iv.startsAt), declined: iv.declined === true } : null, profile: str(i.profileSummary), interview: str(i.interviewSummary), sharedAt: str(i.sharedAt), withdrawn: i.withdrawn === true, feedback: str(i.feedback), feedbackAt: str(i.feedbackAt), comments: (Array.isArray(i.comments) ? i.comments : []).map(rec).map((c) => ({ id: str(c.id), text: str(c.text), at: str(c.at), by: str(c.by) || "Client" })) };
 }
 const message = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
 
@@ -81,6 +84,19 @@ export function useCandidateShare(applicationId: string, clientName: string) {
   return { data, failed, busy, load, item, shared, share, withdraw };
 }
 export type { Item as SharedCandidate };
+
+/** The client asked to interview them: book it here (it then shows as booked, done, or "can't make it"). */
+export function clientInterviewOf(item: Item | null, applicationId: string, clientName: string): { text: string; href: string; action: string; warn: boolean } | null {
+  if (!item || item.withdrawn || item.feedback !== "interview-requested") return null;
+  const base = `/admin/recruitment/interviews/${applicationId}`;
+  const iv = item.iv;
+  if (iv && iv.state === "scheduled") {
+    const at = new Date(iv.startsAt).toLocaleString("en-GB", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    return iv.declined ? { text: `${clientName} can't make ${at}. Pick a new time.`, href: `${base}.${iv.id}`, action: "Rebook", warn: true } : { text: `Booked for ${at}${item.join ? `, ${clientName} joining` : ""}`, href: `${base}.${iv.id}`, action: "Open", warn: false };
+  }
+  if (iv && iv.state === "completed") return { text: "Interview done", href: `${base}.${iv.id}`, action: "Open", warn: false };
+  return { text: item.join ? `${clientName} wants an interview and will join it` : `${clientName} wants an interview. Beeliv runs it`, href: `${base}.new`, action: "Book interview", warn: true };
+}
 export { ANSWER as CLIENT_ANSWER };
 
 function Body({ applicationId, clientName }: { applicationId: string; clientName: string }) {
@@ -126,6 +142,15 @@ function Body({ applicationId, clientName }: { applicationId: string; clientName
               {item.feedbackAt ? <span className="text-[14px] text-(--ap-muted)">{formatDate(item.feedbackAt)}</span> : null}
             </div>
           ) : null}
+          {(() => {
+            const ci = clientInterviewOf(item, applicationId, clientName);
+            return ci ? (
+              <div className={`flex flex-wrap items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[15px] ${ci.warn ? "bg-(--ap-warn-bg)" : "bg-(--ap-tint-soft)"}`}>
+                <span className="min-w-0 flex-1">{ci.text}</span>
+                <Link href={ci.href} className="ap-btn ap-btn-s ap-btn-sm">{ci.action}</Link>
+              </div>
+            ) : null;
+          })()}
           {item?.comments.length ? (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {item.comments.map((c) => (

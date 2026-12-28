@@ -68,7 +68,7 @@ const dayDiff = (from: string, to: string) => Math.round((Date.parse(`${to}T00:0
 
 /* ---------- commands ---------- */
 export type InterviewListCommand = { from: string | null; to: string | null; applicationId: string | null };
-export type InterviewSaveCommand = { applicationId: string; interviewId: string | null; expectedRevision: number | null; startsAt: string; durationMins: number; mode: InterviewMode; location: string; interviewerName: string; note: string | null };
+export type InterviewSaveCommand = { applicationId: string; interviewId: string | null; expectedRevision: number | null; startsAt: string; durationMins: number; mode: InterviewMode; location: string; interviewerName: string; note: string | null; candidateId: string | null; clientJoins: boolean | null };
 export type InterviewCancelCommand = { interviewId: string; expectedRevision: number; note: string };
 export type InterviewRecordCommand = { interviewId: string; expectedRevision: number; scores: InterviewScores; recommendation: InterviewRecommendation; outcome: InterviewOutcome; note: string | null };
 
@@ -88,7 +88,7 @@ export function validateInterviewList(raw: unknown): Checked<InterviewListComman
 
 /** Schedule (no interviewId) or reschedule (interviewId + expectedRevision). */
 export function validateInterviewSave(raw: unknown, now = Date.now()): Checked<InterviewSaveCommand> {
-  if (!onlyKeys(raw, ["applicationId", "startsAt", "durationMins", "mode"], ["interviewId", "expectedRevision", "location", "interviewerName", "note"])) return bad;
+  if (!onlyKeys(raw, ["applicationId", "startsAt", "durationMins", "mode"], ["interviewId", "expectedRevision", "location", "interviewerName", "note", "candidateId", "clientJoins"])) return bad;
   const applicationId = uuid(raw.applicationId);
   const resched = raw.interviewId !== undefined || raw.expectedRevision !== undefined;
   const interviewId = resched ? uuid(raw.interviewId) : null;
@@ -106,9 +106,13 @@ export function validateInterviewSave(raw: unknown, now = Date.now()): Checked<I
   const interviewerName = text(raw.interviewerName, INTERVIEW_LIMITS.interviewer);
   const note = text(raw.note, INTERVIEW_LIMITS.note, true);
   if (location === null || interviewerName === null || note === null) return bad;
+  const candidateId = raw.candidateId === undefined || raw.candidateId === null ? null : uuid(raw.candidateId);
+  if (candidateId === null && raw.candidateId != null) return bad;
+  if (raw.clientJoins !== undefined && raw.clientJoins !== null && typeof raw.clientJoins !== "boolean") return bad;
+  const clientJoins = typeof raw.clientJoins === "boolean" ? raw.clientJoins : null;
   // A video interview's place is its meeting link: https only, so the applicant's Join button can never run script.
   if (mode === "video" && location && !/^https:\/\/\S+$/i.test(location)) return bad;
-  return { ok: true, value: { applicationId, interviewId, expectedRevision, startsAt: new Date(at).toISOString(), durationMins: durationMins as number, mode, location, interviewerName, note: note || null } };
+  return { ok: true, value: { applicationId, interviewId, expectedRevision, startsAt: new Date(at).toISOString(), durationMins: durationMins as number, mode, location, interviewerName, note: note || null, candidateId: candidateId || null, clientJoins } };
 }
 
 export function validateInterviewCancel(raw: unknown): Checked<InterviewCancelCommand> {
@@ -168,6 +172,8 @@ export function projectAdminInterview(v: unknown): AdminInterviewDto | null {
     interviewerName: v.interviewerName, scores, recommendation: (v.recommendation as InterviewRecommendation | null), outcome: (v.outcome as InterviewOutcome | null),
     note: v.note as string | null, updatedAt: v.updatedAt, applicationId: v.applicationId, applicationRevision: v.applicationRevision, applicantName: v.applicantName,
     vacancyId: v.vacancyId, vacancyTitle: v.vacancyTitle, clientName: (v.clientName as string | null) ?? "", outletName: (v.outletName as string | null | undefined) ?? null,
+    candidateId: id(v.candidateId) ? v.candidateId : null, clientJoins: v.clientJoins === true, clientDeclined: v.clientDeclined === true,
+    clientDeclineNote: str(v.clientDeclineNote, INTERVIEW_LIMITS.note) ? v.clientDeclineNote : null, requestedBy: str(v.requestedBy, 200) ? v.requestedBy : null,
   };
 }
 

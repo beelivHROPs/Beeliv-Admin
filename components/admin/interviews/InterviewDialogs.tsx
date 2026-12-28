@@ -97,6 +97,8 @@ function ScheduleForm({ intent, interviewers, schedulable, onClose, onSaved, onF
   const [location, setLocation] = useState(cur?.location ?? "");
   const [link, setLink] = useState(cur?.link ?? "");
   const [reason, setReason] = useState("");
+  const ask = cur?.clientRequest ?? null;
+  const [joins, setJoins] = useState(ask?.joins ?? false);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<{ key: string; list: Conflict[] } | null>(null);
@@ -137,7 +139,7 @@ function ScheduleForm({ intent, interviewers, schedulable, onClose, onSaved, onF
     setTried(true);
     if (invalid || !whenIso || !method) return;
     setBusy(true);
-    const input = { at: whenIso, durationMins: Number(duration), interviewerId, interviewerName: interviewerName.trim(), method, location: location.trim(), link: link.trim(), reason: reason.trim() };
+    const input = { at: whenIso, durationMins: Number(duration), interviewerId, interviewerName: interviewerName.trim(), method, location: location.trim(), link: link.trim(), reason: reason.trim(), ...(ask ? { clientCandidateId: ask.candidateId, clientJoins: joins } : {}) };
     const row = cur ?? null;
     try {
       const d = resched ? await rescheduleInterview(targetId, input) : await scheduleInterview(targetId, input);
@@ -194,6 +196,32 @@ function ScheduleForm({ intent, interviewers, schedulable, onClose, onSaved, onF
             {cur.candidateName}, {cur.stageName} <span className="font-normal text-(--ap-muted)">({cur.vacancy})</span>
           </p>
         )}
+        {ask ? (
+          <div className="rounded-2xl bg-(--ap-tint-soft) p-3.5">
+            <p className="text-[14px] text-(--ap-muted)">
+              Requested by <b className="text-(--ap-ink)">{ask.by}</b>
+            </p>
+            {ask.declined ? (
+              <p role="status" className="mt-1.5 text-[14px] font-semibold text-(--ap-rose)">
+                {ask.by} can&apos;t make the current time{ask.declineNote ? `: "${ask.declineNote}"` : "."} Pick a new time.
+              </p>
+            ) : null}
+            <span className={`${label} mt-3`} id={`${uid}-j`}>
+              Does {ask.by} join the call?
+            </span>
+            <div role="radiogroup" aria-labelledby={`${uid}-j`} className="grid grid-cols-2 gap-2">
+              {[
+                { v: true, t: "Yes, they join" },
+                { v: false, t: "No, Beeliv runs it" },
+              ].map((o) => (
+                <button key={o.t} type="button" role="radio" aria-checked={joins === o.v} disabled={busy} onClick={() => setJoins(o.v)} className={`h-11 rounded-xl bg-(--ap-surface,#fff) px-2 text-[14.5px] font-bold text-(--ap-ink) ${joins === o.v ? "border-2 border-(--ap-violet)" : "border border-(--ap-line)"}`}>
+                  {o.t}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[13px] text-(--ap-muted)">{joins ? `${ask.by} gets the time, the place or link, and a reminder the day before.` : `${ask.by} is told it is booked and gets the summary after.`}</p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-3">
           <div>
             <label htmlFor={`${uid}-d`} className={label}>
