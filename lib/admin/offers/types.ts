@@ -130,7 +130,8 @@ export interface OffersPage {
 /** Choices for the offer form: all configurable adapter data. */
 export interface OfferFacets {
   applicants: { id: string; name: string; vacancyId: string }[];
-  vacancies: { id: string; name: string; clientId: string; outletId: string; role: string }[];
+  /** `pay`, `startDate` and `employmentType` come from the job (live: its published salary and expected start) to fill a new offer. */
+  vacancies: { id: string; name: string; clientId: string; outletId: string; role: string; pay?: string; startDate?: string; employmentType?: string }[];
   clients: { id: string; name: string }[];
   outlets: { id: string; clientId: string; name: string }[];
   roles: string[];

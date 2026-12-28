@@ -31,7 +31,11 @@ import { NeedsConfirmation, Restricted } from "./parts";
 import { FIELD_LABEL } from "./Sheet";
 import { explainCaught } from "@/lib/shared/error-messages";
 
-const blankPay = (): PayLine[] => [{ key: "p1", label: "Basic pay", value: "", visibility: "public" }];
+const blankPay = (value = ""): PayLine[] => [{ key: "p1", label: "Basic pay", value, visibility: "public" }];
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Lead 2026-12-28: a new offer is filled in from the job, so HR only checks it and sends. */
+const jobStart = (v?: { startDate?: string }) => (v?.startDate && v.startDate >= ymd(new Date()) ? v.startDate : "");
+const p0 = (pay: PayLine[]) => pay.some((x) => x.value.trim());
 
 function initialFrom(facets: OfferFacets, existing: OfferDetail | null, applicantId: string): OfferInput {
   if (existing) {
@@ -59,12 +63,12 @@ function initialFrom(facets: OfferFacets, existing: OfferDetail | null, applican
     clientId: vac?.clientId ?? "",
     outletId: vac?.outletId ?? "",
     role: vac?.role ?? "",
-    startDate: "",
-    employmentType: facets.employmentTypes[0] ?? "",
+    startDate: jobStart(vac),
+    employmentType: vac?.employmentType || (facets.employmentTypes[0] ?? ""),
     location: outlet && client ? `${outlet.name}, ${client.name}` : "",
     reportingTo: "",
-    expiresAt: "",
-    pay: blankPay(),
+    expiresAt: "", // empty = 14 days from when it is sent (the database sets it)
+    pay: blankPay(vac?.pay ?? ""),
   };
 }
 
@@ -170,14 +174,16 @@ function FormBody({ facets, existing, initialApplicantId }: { facets: OfferFacet
 
   function pickApplicant(id: string) {
     const next = initialFrom(facets, null, id);
-    setF((p) => ({ ...next, startDate: p.startDate, expiresAt: p.expiresAt, reportingTo: p.reportingTo, pay: p.pay, employmentType: p.employmentType }));
+    // What HR already typed stays; anything still empty is filled from the new applicant's job.
+    const typed = p0(f.pay);
+    setF((p) => ({ ...next, startDate: p.startDate || next.startDate, expiresAt: p.expiresAt, reportingTo: p.reportingTo, pay: typed ? p.pay : next.pay, employmentType: p.employmentType || next.employmentType }));
   }
   function pickVacancy(id: string) {
     const v = facets.vacancies.find((x) => x.id === id);
     if (!v) return;
     const o = facets.outlets.find((x) => x.id === v.outletId);
     const c = facets.clients.find((x) => x.id === v.clientId);
-    setF((p) => ({ ...p, vacancyId: id, clientId: v.clientId, outletId: v.outletId, role: v.role, location: o && c ? `${o.name}, ${c.name}` : p.location }));
+    setF((p) => ({ ...p, vacancyId: id, clientId: v.clientId, outletId: v.outletId, role: v.role, location: o && c ? `${o.name}, ${c.name}` : p.location, startDate: p.startDate || jobStart(v), employmentType: v.employmentType || p.employmentType, pay: p0(p.pay) ? p.pay : blankPay(v.pay ?? "") }));
   }
 
   const missing: string[] = [];
