@@ -12,7 +12,6 @@
  * This shell is presentation only. Real protection is server-side (Admin auth
  * -> role -> client / outlet scope -> RLS) and arrives with the backend.
  */
-import { PhoneTypingWatch } from "@/components/admin/phone/TypingWatch";
 import { isAppAuthPath } from "@/lib/auth/portals";
 import { HiringTabs } from "@/components/admin/HiringTabs";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
@@ -1125,7 +1124,7 @@ function MoreSheet({ open, onClose, title, children }: { open: boolean; onClose:
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   if (isAppAuthPath(pathname, "admin")) return <>{children}</>;
-  return <AdminReaccept><PhoneTypingWatch /><AdminShellInner>{children}</AdminShellInner></AdminReaccept>;
+  return <AdminReaccept><AdminShellInner>{children}</AdminShellInner></AdminReaccept>;
 }
 
 /** Re-acceptance gate: replaces the whole shell (no business hooks run) while a required agreement is pending. */
