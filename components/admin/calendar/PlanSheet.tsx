@@ -117,12 +117,9 @@ export function PlanSheet({ plan, draft, setup, onClose }: { plan?: Plan | null;
       wide
       onClose={onClose}
       footer={
-        readOnly ? (
-          <button type="button" onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>Close</button>
-        ) : (
+        readOnly ? null : (
           <>
             {base ? <button type="button" disabled={busy} onClick={() => setConfirmCancel(true)} className={`ap-btn ap-btn-s ${SHEET_BTN} text-(--ap-rose)! min-[768px]:mr-auto`}>Cancel plan</button> : null}
-            <button type="button" disabled={busy} onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>Close</button>
             <button type="button" disabled={busy} onClick={save} className={`ap-btn ap-btn-p ${SHEET_BTN} text-white!`}>{busy ? "Saving..." : base ? "Save changes" : "Add plan"}</button>
           </>
         )

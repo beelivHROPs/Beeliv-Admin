@@ -10,10 +10,11 @@
  * StatusChip (via parts), QuestionField (components/forms), useUrlParams.
  */
 import Link from "next/link";
+import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
-import { FileText, Plus } from "@/components/applicant/icons";
+import { FileText, Plus, X } from "@/components/applicant/icons";
 import { DETAIL_TITLE, EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
@@ -40,7 +41,10 @@ function useJobOptions(): { value: string; label: string }[] {
     .map((r) => ({ value: r.id, label: `${r.title} - ${r.outlet?.name ?? r.client.name}` }));
 }
 
-export function FormBuilder({ id }: { id: string | null }) {
+/** Opened on top of a job (its Test step): the test is for that job, and Publish / Close return to the job. */
+export type BuilderEmbed = { job: string; onClose: () => void; onPublished: () => void };
+
+export function FormBuilder({ id, embed }: { id: string | null; embed?: BuilderEmbed }) {
   const live = useFormRecord(id);
   const facets = useFacets();
   const jobs = useJobOptions();
@@ -73,7 +77,7 @@ export function FormBuilder({ id }: { id: string | null }) {
   }
   if (id !== null && !live.data) return <DetailSkeleton label="Loading test or form" />;
   const form = live.data?.form ?? null;
-  return <Body key={id ?? "new"} initial={form} submissionCount={live.data?.submissionCount ?? 0} departments={facets?.departments ?? []} clients={facets?.clients ?? []} jobs={jobs} />;
+  return <Body key={id ?? "new"} initial={form} submissionCount={live.data?.submissionCount ?? 0} departments={facets?.departments ?? []} clients={facets?.clients ?? []} jobs={jobs} embed={embed} />;
 }
 
 /* ---------------- editing model ---------------- */
@@ -151,12 +155,16 @@ const FieldError = ({ text }: { text?: string }) => (text ? <p role="alert" clas
 
 /* ---------------- the builder ---------------- */
 
-function Body({ initial, submissionCount, departments, clients, jobs }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[]; jobs: { value: string; label: string }[] }) {
+function Body({ initial, submissionCount, departments, clients, jobs, embed }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[]; jobs: { value: string; label: string }[]; embed?: BuilderEmbed }) {
   const phone = useIsPhone() === true;
   const router = useRouter();
   const url = useUrlParams();
   const [meta, setMeta] = useState<{ id: string | null; status: FormStatus; version: number }>({ id: initial?.id ?? null, status: initial?.status ?? "draft", version: initial?.version ?? 1 });
-  const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
+  // Opened from a job's Test step (?job=): the test is for that job's applicants, and publishing goes back to the job.
+  const urlJob = /^[0-9a-z-]{1,64}$/i.test(url.get("job") ?? "") ? (url.get("job") as string) : "";
+  const job = embed?.job ?? urlJob;
+  const jobHref = job && !embed ? `/admin/recruitment/vacancies/${job}/edit` : "";
+  const [draft, setDraft] = useState<Draft>(() => (!initial && job ? { ...toDraft(null), vacancyId: job } : toDraft(initial)));
   const [saved, setSaved] = useState(() => JSON.stringify(toInput(toDraft(initial))));
   const [errors, setErrors] = useState<Errors>({ q: {} });
   const [busy, setBusy] = useState(false);
@@ -229,7 +237,8 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
     }
     const f = await persist(published);
     if (!f) return;
-    if (isNew) router.replace(`${formHref(f.id)}?saved=created`);
+    if (isNew && embed) setNotice({ kind: "ok", text: "Saved as a draft. Applicants can't see it until you publish it." });
+    else if (isNew) router.replace(`${formHref(f.id)}?saved=created${job ? `&job=${job}` : ""}`);
     else setNotice({ kind: "ok", text: published ? `Saved as version ${f.version}.` : "Draft saved." });
   }
 
@@ -253,6 +262,16 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
     if (!f) return;
     const p = await setFormStatus(f.id, "published");
     setMeta({ id: p.id, status: p.status, version: p.version });
+    if (embed) {
+      toast.add({ title: "Published. It is now in the job's Test step.", type: "success" });
+      embed.onPublished();
+      return;
+    }
+    if (jobHref) {
+      toast.add({ title: "Published. It is now in the job's Test step.", type: "success" });
+      router.push(jobHref);
+      return;
+    }
     if (isNew) router.replace(`${formHref(p.id)}?saved=created`);
     setNotice({ kind: "ok", text: "Published. It is now available to take." });
   }
@@ -300,14 +319,30 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
 
   return (
     <PhoneFormBody className="@container">
-      <PhoneFormHead backHref={isNew ? TESTS_HREF : formHref(meta.id as string)} backLabel={isNew ? "tests and forms" : "the test"} title={isNew ? "New test or form" : draft.title.trim() || "Edit test"} />
+      {embed ? (
+        <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center gap-3 border-b border-(--ap-line) bg-(--ap-surface,#fff) px-4 py-3 min-[768px]:-mx-8 min-[768px]:px-8">
+          <b className="min-w-0 flex-1 truncate text-[16px]">{isNew ? "New test for this job" : draft.title.trim() || "Edit test"}</b>
+          <button
+            type="button"
+            aria-label="Close"
+            className="ap-hit -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-line-2)"
+            onClick={async () => {
+              if (dirty && !(await confirmAction({ tone: "caution", title: "Close without saving?", description: "Your changes to this test will be lost.", confirmLabel: "Close", cancelLabel: "Keep editing" }))) return;
+              embed.onClose();
+            }}
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+      {embed ? null : <PhoneFormHead backHref={isNew ? TESTS_HREF : formHref(meta.id as string)} backLabel={isNew ? "tests and forms" : "the test"} title={isNew ? "New test or form" : draft.title.trim() || "Edit test"} />}
       {/* Phones: a status row and the sticky bar replace the desktop header card. */}
       <div className="mb-3 flex flex-wrap items-center gap-2 min-[768px]:hidden">
         <KindChip kind={draft.kind} />
         <FormStatusChip status={meta.status} />
         {dirty ? <span className="text-[13px] font-semibold text-(--ap-warn)">Unsaved changes</span> : null}
         <span className="flex-1" />
-        {!isNew && submissionCount > 0 ? (
+        {!isNew && !embed && submissionCount > 0 ? (
           <Link href={resultsHref(meta.id as string)} className="text-[14px] font-bold text-(--ap-violet)">
             View results
           </Link>
@@ -316,24 +351,43 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
           <RowMenu keep
             label="More actions"
             items={[
-              { label: "Duplicate", onSelect: () => void duplicate() },
+              ...(embed ? [] : [{ label: "Duplicate", onSelect: () => void duplicate() }]),
               ...(published ? [{ label: "Unpublish", onSelect: () => void changeStatus("draft") }] : []),
               ...(meta.status === "archived" ? [{ label: "Restore to draft", onSelect: () => void changeStatus("draft") }] : [{ label: "Archive", tone: "danger" as const, onSelect: () => void changeStatus("archived") }]),
             ]}
           />
         ) : null}
       </div>
-      <div className="pf-bar min-[768px]:hidden">
-        <button type="button" disabled={busy} onClick={() => void saveDraft()} className="ap-btn ap-btn-s">
-          {published ? "Save changes (new version)" : "Save draft"}
-        </button>
-        {!published ? (
-          <button type="button" disabled={busy} onClick={() => void publish()} className="ap-btn ap-btn-p">
-            Publish
+      {embed ? (
+        // On top of a job: its own bar at the bottom of the layer (the page's shared bar sits under the layer).
+        <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-0.5 bg-(--ap-surface,#fff) px-[18px] pt-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_rgba(60,30,80,0.1)] min-[768px]:hidden">
+          {!published ? (
+            <button type="button" disabled={busy} onClick={() => void publish()} className="h-[54px] w-full rounded-[27px] bg-(--admin-primary) text-[16px] font-extrabold text-white disabled:opacity-55">
+              Publish
+            </button>
+          ) : null}
+          <button type="button" disabled={busy} onClick={() => void saveDraft()} className={published ? "h-[54px] w-full rounded-[27px] bg-(--admin-primary) text-[16px] font-extrabold text-white disabled:opacity-55" : "h-[42px] w-full text-[15px] font-bold text-(--admin-primary) disabled:opacity-55"}>
+            {published ? "Save changes (new version)" : "Save draft"}
           </button>
-        ) : null}
-      </div>
-      <div className="max-[767px]:hidden"><BackLink /></div>
+        </div>
+      ) : (
+        <div className="pf-bar min-[768px]:hidden">
+          <button type="button" disabled={busy} onClick={() => void saveDraft()} className="ap-btn ap-btn-s">
+            {published ? "Save changes (new version)" : "Save draft"}
+          </button>
+          {!published ? (
+            <button type="button" disabled={busy} onClick={() => void publish()} className="ap-btn ap-btn-p">
+              Publish
+            </button>
+          ) : null}
+        </div>
+      )}
+      {embed ? null : <div className="max-[767px]:hidden">{jobHref ? <BackLink href={jobHref} label="Back to the job" /> : <BackLink />}</div>}
+      {jobHref ? (
+        <p className="mb-3 text-[14px] text-(--ap-muted) min-[768px]:hidden">
+          This test is for the job&apos;s applicants. <Link href={jobHref} className="font-bold text-(--ap-violet)">Back to the job</Link>
+        </p>
+      ) : null}
       <header className="ap-card mb-4 rounded-[20px] p-5 max-[767px]:hidden min-[768px]:p-6">
         <div className="flex flex-col gap-4 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
           <div className="min-w-0">
@@ -347,7 +401,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 max-[600px]:flex-col max-[600px]:items-stretch">
-            {!isNew && submissionCount > 0 ? (
+            {!isNew && !embed && submissionCount > 0 ? (
               <Link href={resultsHref(meta.id as string)} className="ap-btn ap-btn-s h-12 px-5 text-[15px] font-semibold">
                 View results
               </Link>
@@ -364,7 +418,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
               <RowMenu keep
                 label="More actions"
                 items={[
-                  { label: "Duplicate", onSelect: () => void duplicate() },
+                  ...(embed ? [] : [{ label: "Duplicate", onSelect: () => void duplicate() }]),
                   ...(published ? [{ label: "Unpublish", onSelect: () => void changeStatus("draft") }] : []),
                   ...(meta.status === "archived" ? [{ label: "Restore to draft", onSelect: () => void changeStatus("draft") }] : [{ label: "Archive", tone: "danger" as const, onSelect: () => void changeStatus("archived") }]),
                 ]}

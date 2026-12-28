@@ -14,7 +14,7 @@ import { useRef, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { ANY, ListToolbar, NoResults, type FilterGroup } from "@/components/admin/listKit";
-import { CancelButton, SheetFrame } from "@/components/admin/offers/Sheet";
+import { SheetFrame } from "@/components/admin/offers/Sheet";
 import { SHOW_MORE_STEP, ShowMore } from "@/components/admin/ShowMore";
 import { ChevronRight, FileCheck2, LockKeyhole } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -217,7 +217,6 @@ function DetailSheet({ e, onClose }: { e: ActivityEvent; onClose: () => void }) 
       width={520}
       footer={
         <>
-          <CancelButton onClick={onClose} label="Close" />
           {e.entityHref ? (
             <Link href={e.entityHref} className="ap-btn ap-btn-p h-12 w-full text-[15px] font-semibold text-white! min-[768px]:h-11 min-[768px]:w-auto">
               Open the record

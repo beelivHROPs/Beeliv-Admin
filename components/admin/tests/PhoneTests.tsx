@@ -24,6 +24,7 @@ import type { FormQuery, FormRow, FormSort, FormTab, FormsPage, ResultsPage, Sub
 import type { FormStatus } from "@/lib/forms/types";
 import { timeAgo } from "@/lib/client/format";
 import { KIND_LABEL, NEW_FORM_HREF, STATUS_LABEL, SUBMISSION_LABEL, formHref, resultsHref, submissionHref } from "./parts";
+import { X } from "@/components/applicant/icons";
 
 const STEP = 30;
 const TABS: { key: FormTab; label: string }[] = [
@@ -122,7 +123,7 @@ export function PhoneTestsList() {
         {TABS.map((t) => <button key={t.key} type="button" className="pa-pill" aria-pressed={tab === t.key && !drafts} onClick={() => set({ tab: t.key === "all" ? undefined : t.key, status: drafts ? undefined : status || undefined })}>{t.label}{page && t.key === "all" && !drafts ? ` ${page.tabCounts.all}` : ""}</button>)}
         <button type="button" className="pa-pill" aria-pressed={drafts} onClick={() => set({ tab: undefined, status: drafts ? undefined : "draft" })}>Drafts</button>
       </div>
-      {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role="status"><span className="flex-1 text-[14px]">{notice}</span><button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button></div> : null}
+      {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role="status"><span className="flex-1 text-[14px]">{notice}</span><button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></button></div> : null}
       {live.status === "restricted" ? <Box>Your role cannot open Tests and forms.</Box>
         : live.status === "error" && !page ? <div className="pa-card"><p className="pa-empty">Tests and forms could not load. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={live.retry}>Try again</button></div></div>
         : !page ? <Loading />

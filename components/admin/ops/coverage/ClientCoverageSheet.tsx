@@ -261,7 +261,7 @@ export function ClientCoverageSheet({ client, coverage, startAssigning = false, 
             )}
           </div>
         </div>
-        <div className="flex gap-2.5 border-t border-(--ap-line) px-5 py-3">
+        {assigning || canAssign ? <div className="flex gap-2.5 border-t border-(--ap-line) px-5 py-3">
           {assigning ? (
             <>
               <button type="button" disabled={busy} onClick={() => (client.inCharge || !canAssign ? setAssigning(false) : onClose())} className="ap-btn ap-btn-o h-11 flex-1">
@@ -272,20 +272,11 @@ export function ClientCoverageSheet({ client, coverage, startAssigning = false, 
               </button>
             </>
           ) : canAssign ? (
-            <>
-              <button type="button" onClick={onClose} className="ap-btn ap-btn-o h-11 flex-1">
-                Close
-              </button>
-              <button type="button" onClick={() => setAssigning(true)} className="ap-btn ap-btn-p h-11 flex-1 text-white!">
-                {client.inCharge ? "Change" : "Assign HR"}
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={onClose} className="ap-btn ap-btn-o h-11 flex-1">
-              Close
+            <button type="button" onClick={() => setAssigning(true)} className="ap-btn ap-btn-p h-11 flex-1 text-white!">
+              {client.inCharge ? "Change" : "Assign HR"}
             </button>
-          )}
-        </div>
+          ) : null}
+        </div> : null}
       </div>
     </div>
   );

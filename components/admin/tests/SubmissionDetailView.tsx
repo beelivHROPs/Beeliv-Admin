@@ -11,7 +11,7 @@
 import { PaHead } from "@/components/admin/phone/PaHead";
 import Link from "next/link";
 import { useState } from "react";
-import { FileText } from "@/components/applicant/icons";
+import { FileText, X } from "@/components/applicant/icons";
 import { DETAIL_TITLE, EmptyState } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
@@ -129,7 +129,7 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
     return (
       <div className="pa pa-body" style={{ gap: 12, paddingBottom: isTest ? 96 : 24 }}>
         <PaHead avatar={<AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />} name={s.takerName} sub={`${form.title}${isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}`} chip={[chip.text, chip.tone]} />
-        {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}><span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span><button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button></div> : null}
+        {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}><span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span><button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></button></div> : null}
         {isTest && d.score ? <p className="pa-sub whitespace-normal! text-[13px]!">{d.score.markedCount} of {d.score.markableCount} marked, {d.score.awaitingMarking} waiting. {pass === null ? "Pass mark: Beeliv to confirm." : `Pass mark ${pass}%, for guidance only.`}</p> : null}
         <p className="pa-cap" style={{ marginBottom: -6 }}>Answers</p>
         <div className="pa-card overflow-hidden">

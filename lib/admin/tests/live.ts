@@ -119,7 +119,7 @@ export const liveTestsAdapter: TestsAdapter = {
   async listForms(q) {
     const j = await call("list", {});
     const all: FormRow[] = arr(j.items).map(toForm).map((f) => ({
-      id: f.id, title: f.title, kind: f.kind, audience: f.audience, clientName: f.clientName, vacancyTitle: f.vacancyTitle, status: f.status, version: f.version,
+      id: f.id, title: f.title, kind: f.kind, audience: f.audience, clientName: f.clientName, vacancyTitle: f.vacancyTitle, vacancyId: f.vacancyId, status: f.status, version: f.version,
       questionCount: f.questions.length, submissionCount: f.submissionCount ?? 0, updatedAt: f.updatedAt, updatedBy: f.updatedBy,
     }));
     const tabCounts = { all: all.length, tests: all.filter((r) => r.kind === "test").length, appraisals: all.filter((r) => r.kind === "appraisal").length };

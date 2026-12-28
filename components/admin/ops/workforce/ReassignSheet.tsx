@@ -95,7 +95,14 @@ export function ReassignSheet({ staffId: fixedId, choices, onClose, onDone }: { 
   );
 
   let footer;
-  if (conflict) footer = actions({ label: "Close", onClick: onClose }, { label: "Look again", onClick: () => setConflict(false) });
+  if (conflict)
+    footer = (
+      <div className="flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:justify-end">
+        <button type="button" onClick={() => setConflict(false)} className={MAIN_BTN}>
+          Look again
+        </button>
+      </div>
+    );
   else if (step === "confirm") footer = actions({ label: "Back", onClick: () => setStep("pick") }, { label: busy ? "Saving..." : "Confirm reassign", onClick: save });
   else footer = actions({ label: "Cancel", onClick: onClose }, { label: "Review", onClick: () => setStep("confirm"), disabled: !ready });
 
