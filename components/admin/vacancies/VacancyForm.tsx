@@ -191,7 +191,8 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
 
   async function save(intent: SaveIntent) {
     const pastOk = !!existing && existing.closesOn === s.closesOn && intent === "save";
-    const found = validateForm(s, pastOk);
+    const going = intent !== "save" || (!!existing && existing.status !== "draft");
+    const found = validateForm(s, pastOk, going);
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length) {
