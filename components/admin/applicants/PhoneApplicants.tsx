@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TopbarMenu } from "@/components/admin/PhoneDetail";
+import { useMatches } from "./Match";
 import { bulkSheet, fits, useBulk, type BulkKind } from "./Bulk";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
@@ -54,6 +55,7 @@ export function PhoneApplicants() {
 
   // Bulk (lead 2026-12-28), same gesture as Shortlisting: tap opens; press and hold starts selecting; then taps add/remove.
   const bulk = useBulk(live.retry);
+  const matchFor = useMatches(page?.rows);
   const router = useRouter();
   const selecting = bulk.selected.size > 0;
   const [menu, setMenu] = useState(false);
@@ -125,7 +127,8 @@ export function PhoneApplicants() {
             ) : null}
             <div className="pa-card overflow-hidden">
               {page.rows.map((r) => {
-                const c = chipOf(r);
+                const m = matchFor(r);
+                const c = m ?? chipOf(r);
                 const on = bulk.selected.has(r.id);
                 return (
                   <div key={r.id} role="button" tabIndex={0} aria-pressed={selecting ? on : undefined}
@@ -137,7 +140,7 @@ export function PhoneApplicants() {
                     <AdminAvatar name={r.name} placementId={r.id} size={40} />
                     <span className="min-w-0 flex-1">
                       <span className="pa-nm flex items-center gap-1.5">{r.name}{r.needsAttention ? <span aria-label="Needs attention" className="size-2 flex-none rounded-full bg-[#b4233c]" /> : null}</span>
-                      <span className="pa-sub">{r.vacancy} · {r.nextAction ?? timeAgo(r.appliedAt)}</span>
+                      <span className="pa-sub">{r.vacancy} · {m ? m.detail : r.nextAction ?? timeAgo(r.appliedAt)}</span>
                     </span>
                     <span className={`pa-chip ${c.tone}`}><span className="pa-dot" aria-hidden="true" />{c.text}</span>
                   </div>

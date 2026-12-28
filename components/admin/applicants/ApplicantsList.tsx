@@ -27,6 +27,7 @@ import { APPLICANT_SORTS, type ApplicantRow, type ApplicantsPage, type Applicant
 import { InitialsAvatar, StageMark } from "./parts";
 import { X } from "@/components/applicant/icons";
 import { NoteSheet } from "./NoteSheet";
+import { useMatches, type Match } from "./Match";
 import { bulkSheet, fits, useBulk, type BulkKind } from "./Bulk";
 import { useUrlParams } from "./url";
 
@@ -61,6 +62,7 @@ export function ApplicantsList() {
   const [shown, setShown] = useState<ApplicantsPage | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
   const page = live.data ?? shown;
+  const matchFor = useMatches(page?.rows);
 
   const [searchText, setSearchText] = useState(query.search);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -208,7 +210,7 @@ export function ApplicantsList() {
                 onClear={bulk.clear}
               />
             ) : null}
-            <ApplicantTable rows={page.rows} menuFor={menuFor} sel={bulk} />
+            <ApplicantTable rows={page.rows} menuFor={menuFor} sel={bulk} matchFor={matchFor} />
             <ApplicantCards rows={page.rows} menuFor={menuFor} sel={bulk} />
           </>
         )}
@@ -233,10 +235,11 @@ export function ApplicantsList() {
 
 const COLS = "grid-cols-[28px_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.5fr)_40px]";
 
-type Sel = { selected: Set<string>; toggle: (id: string) => void; setSelected: (s: Set<string>) => void };
+type Sel = { selected: Set<string>; toggle: (id: string) => void; pick: (id: string, ids: string[], shift: boolean) => void; setSelected: (s: Set<string>) => void };
 
-function Tick({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
-  return <input type="checkbox" checked={on} onChange={onChange} aria-label={label} className="size-[18px] cursor-pointer accent-(--ap-violet)" />;
+/** onPick gets whether Shift was held (range select). */
+function Tick({ on, label, onChange, onPick }: { on: boolean; label: string; onChange?: () => void; onPick?: (shift: boolean) => void }) {
+  return <input type="checkbox" checked={on} onChange={onChange ?? (() => undefined)} onClick={onPick ? (e) => onPick(e.shiftKey) : undefined} aria-label={label} className="size-[18px] cursor-pointer accent-(--ap-violet)" />;
 }
 
 /** Shown while people are ticked: what to do with all of them at once. */
@@ -245,7 +248,7 @@ function BulkBar({ rows, busy, onShortlist, onNote, onClear }: { rows: Applicant
   const btn = "ap-btn ap-btn-s ap-btn-sm whitespace-nowrap";
   return (
     <div role="toolbar" aria-label="Actions for the selected applicants" className="sticky top-[72px] z-20 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-(--ap-line) bg-(--ap-surface) px-4 py-2.5 shadow-[0_8px_24px_-16px_rgba(28,18,40,.35)]">
-      <b className="mr-auto text-[14px]">{rows.length} selected</b>
+      <span className="mr-auto flex items-baseline gap-3"><b className="text-[14px]">{rows.length} selected</b><span className="text-[12.5px] text-(--ap-muted) max-[1100px]:hidden">Shift + click to select a range · Esc to clear</span></span>
       <button type="button" disabled={busy || n("shortlist") === 0} onClick={onShortlist} className="ap-btn ap-btn-p ap-btn-sm whitespace-nowrap text-white!">{busy ? "Working..." : `Shortlist${n("shortlist") !== rows.length ? ` ${n("shortlist")}` : ""}`}</button>
       <button type="button" disabled={busy || n("hold") === 0} onClick={() => onNote("hold")} className={btn}>Put on hold</button>
       <button type="button" disabled={busy || n("reject") === 0} onClick={() => onNote("reject")} className={btn}>Reject</button>
@@ -255,8 +258,22 @@ function BulkBar({ rows, busy, onShortlist, onNote, onClear }: { rows: Applicant
   );
 }
 
-function ApplicantTable({ rows, menuFor, sel }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode; sel: Sel }) {
+const MATCH_TONE: Record<Match["tone"], string> = { ok: "bg-[#bdf2cf] text-[#075c2b]", wn: "bg-[#ffe07a] text-[#5c3d00]", mu: "bg-[#e4e0ea] text-[#3f3a48]" };
+const MATCH_DOT: Record<Match["tone"], string> = { ok: "bg-[#16a34a]", wn: "bg-[#d97706]", mu: "bg-[#8a8494]" };
+/** Good match badge under the stage while screening (see ./Match). */
+function MatchMark({ m }: { m: Match | null }) {
+  if (!m) return null;
+  return (
+    <span className="mt-1.5 flex items-center gap-2 whitespace-nowrap text-[12.5px] text-(--ap-muted)">
+      <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-bold ${MATCH_TONE[m.tone]}`}><span className={`size-[7px] rounded-full ${MATCH_DOT[m.tone]}`} aria-hidden="true" />{m.text}</span>
+      {m.detail}
+    </span>
+  );
+}
+
+function ApplicantTable({ rows, menuFor, sel, matchFor }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode; sel: Sel; matchFor: (r: ApplicantRow) => Match | null }) {
   const all = rows.length > 0 && rows.every((r) => sel.selected.has(r.id));
+  const ids = rows.map((r) => r.id);
   return (
     <div role="table" aria-label="Applicants" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[820px]:block`}>
       <div role="row" className={`sticky top-[72px] z-10 grid ${COLS} items-end gap-x-4 rounded-t-xl border-b border-(--ap-line-2) bg-(--ap-surface) px-4 py-3 ${TH}`}>
@@ -270,8 +287,11 @@ function ApplicantTable({ rows, menuFor, sel }: { rows: ApplicantRow[]; menuFor:
         </span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0 ${sel.selected.has(r.id) ? "bg-[color-mix(in_srgb,var(--ap-violet)_6%,var(--ap-surface))]" : ""}`}>
-          <div role="cell" className="flex items-center"><Tick on={sel.selected.has(r.id)} label={`Select ${r.name}`} onChange={() => sel.toggle(r.id)} /></div>
+        <div key={r.id} role="row"
+          // Ctrl/Cmd + click or Shift + click anywhere on the row selects instead of opening.
+          onClickCapture={(e) => { if ((e.target as HTMLElement).closest("input,button,[role=menu]")) return; if (e.ctrlKey || e.metaKey || e.shiftKey) { e.preventDefault(); e.stopPropagation(); sel.pick(r.id, ids, e.shiftKey); } }}
+          className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0 ${sel.selected.has(r.id) ? "bg-[color-mix(in_srgb,var(--ap-violet)_6%,var(--ap-surface))]" : ""}`}>
+          <div role="cell" className="flex items-center"><Tick on={sel.selected.has(r.id)} label={`Select ${r.name}`} onPick={(shift) => sel.pick(r.id, ids, shift)} /></div>
           <div role="cell" className="flex min-w-0 items-center gap-3">
             <InitialsAvatar name={r.name} applicationId={r.id} size={36} />
             <div className="min-w-0 leading-tight">
@@ -289,6 +309,7 @@ function ApplicantTable({ rows, menuFor, sel }: { rows: ApplicantRow[]; menuFor:
           </div>
           <div role="cell" className="min-w-0">
             <StageMark row={r} />
+            <MatchMark m={matchFor(r)} />
           </div>
           <div role="cell" className="min-w-0">
             <NextState row={r} />
