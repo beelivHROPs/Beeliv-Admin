@@ -8,19 +8,20 @@
 import { FileText } from "@/components/applicant/icons";
 import { EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
-import { SubmissionDetailView } from "@/components/admin/tests/SubmissionDetailView";
+import { SubmissionDetailView, type NextAction } from "@/components/admin/tests/SubmissionDetailView";
+import { RECO_LABEL } from "@/components/admin/tests/parts";
 import { useApplicantTest } from "@/lib/admin/tests/hooks";
 import { StatCard } from "@/components/admin/detail/DetailKit";
 import type { ApplicantDetail } from "@/lib/admin/applicants/types";
 
-export function TestPanel({ a }: { a: ApplicantDetail }) {
+export function TestPanel({ a, next = null }: { a: ApplicantDetail; next?: NextAction }) {
   const t = useApplicantTest(a.id, a.vacancyId);
   if (t.status === "loading") return <div className="ap-shimmer h-[240px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading the test" />;
   if (t.status === "error") return <ErrorPanel title="We could not load the test" retry={t.retry} />;
   if (t.status === "restricted") return <Empty title="Test answers are not shared with your account" text="Ask your Beeliv team if you need to see them." />;
   if (!t.data) return <Empty title="This job has no test" text="Add one from the job's Test step if you want applicants to take one." />;
   if (!t.data.submissionId) return <Empty title="Not taken yet" text={`${a.name.split(" ")[0]} has not sent "${t.data.title}" yet. Their answers will appear here.`} />;
-  return <SubmissionDetailView formId={t.data.formId} submissionId={t.data.submissionId} embedded />;
+  return <SubmissionDetailView formId={t.data.formId} submissionId={t.data.submissionId} embedded next={next} />;
 }
 
 function Empty({ title, text }: { title: string; text: string }) {
@@ -39,5 +40,6 @@ export function TestStat({ a }: { a: ApplicantDetail }) {
   if (t.status === "loading") return <div className="ap-shimmer h-[120px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading the test" />;
   if (t.status !== "ready" || !t.data) return null;
   const sent = !!t.data.submissionId;
-  return <StatCard label="Test" value={sent ? "Sent" : "Not yet"} caption={sent ? "See answers" : "Not taken"} href="?tab=test" />;
+  const reco = t.data.recommendation;
+  return <StatCard label="Test" value={sent ? "Sent" : "Not yet"} caption={!sent ? "Not taken" : reco ? `You said: ${RECO_LABEL[reco]}` : "See answers"} href="?tab=test" />;
 }

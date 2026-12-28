@@ -35,7 +35,9 @@ const NONE = "__none";
 const RECO_OPTIONS = [{ value: NONE, label: "Not decided yet" }, ...(Object.keys(RECO_LABEL) as Reco[]).map((r) => ({ value: r, label: RECO_LABEL[r] }))];
 
 /** `embedded`: shown inside the applicant's own page (their Test tab), so no back link, no name header and no profile link. */
-export function SubmissionDetailView({ formId, submissionId, embedded = false }: { formId: string; submissionId: string; embedded?: boolean }) {
+/** `next`: the applicant's next-step action (applicant page only). Offered in one tap once the saved recommendation is Proceed. */
+export type NextAction = { label: string; run: () => void } | null;
+export function SubmissionDetailView({ formId, submissionId, embedded = false, next = null }: { formId: string; submissionId: string; embedded?: boolean; next?: NextAction }) {
   const live = useSubmission(submissionId);
   const back = embedded ? null : <span className="max-[767px]:hidden"><BackLink href={resultsHref(formId)} label="Results" /></span>;
   if (live.status === "error") {
@@ -65,10 +67,10 @@ export function SubmissionDetailView({ formId, submissionId, embedded = false }:
     );
   }
   if (!live.data) return <DetailSkeleton label="Loading submission" />;
-  return <Detail key={live.data.submission.id} d={live.data} back={back} onSaved={live.setData} embedded={embedded} />;
+  return <Detail key={live.data.submission.id} d={live.data} back={back} onSaved={live.setData} embedded={embedded} next={next} />;
 }
 
-function Detail({ d, back, onSaved, embedded }: { d: SubmissionDetail; back: React.ReactNode; onSaved: (d: SubmissionDetail) => void; embedded: boolean }) {
+function Detail({ d, back, onSaved, embedded, next }: { d: SubmissionDetail; back: React.ReactNode; onSaved: (d: SubmissionDetail) => void; embedded: boolean; next: NextAction }) {
   const { form, submission: s } = d;
   const isTest = form.kind === "test";
   const [marks, setMarks] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(s.marks ?? {}).map(([k, v]) => [k, String(v)])));
@@ -83,6 +85,10 @@ function Detail({ d, back, onSaved, embedded }: { d: SubmissionDetail; back: Rea
     const q = form.questions.find((x) => x.id === qid);
     return !!q && q.marking !== "none" && !!q.points && autoMark(q, s.answers[q.id]) === null;
   };
+
+  // Lead 2026-12-28: a saved "Proceed" offers the applicant's next step right here, so nobody has to go looking for it.
+  const proceed = isTest && s.recommendation === "proceed" && next ? next : null;
+  const first = s.takerName.split(" ")[0] || "this applicant";
 
   async function save() {
     const next: Record<string, number> = {};
@@ -160,7 +166,14 @@ function Detail({ d, back, onSaved, embedded }: { d: SubmissionDetail; back: Rea
           {s.takerType === "applicant" && !embedded ? <Link href={applicantProfileHref(s.takerId)} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link> : null}
           {isTest ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen("history")} className="pa-row w-full text-left"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">History</span><span className="pa-sub block">{s.submittedAt ? `Submitted ${formatDateTimeFull(s.submittedAt)}` : `Started ${formatDateTimeFull(s.startedAt)}`}</span></span>{CH}</button> : null}
         </div>
-        {isTest ? <div className={embedded ? "" : "pa-foot pa-foot-bare"}><button type="button" className={`pa-pbtn ${embedded ? "w-full" : ""}`} disabled={busy || s.status === "in-progress"} onClick={() => void save()}>{busy ? "Saving..." : "Save marks"}</button></div> : null}
+        {proceed ? (
+          <div className="pa-card" style={{ padding: 16 }}>
+            <p className="pa-nm text-[15px]!">You recommended Proceed</p>
+            <p className="pa-sub mt-0.5 mb-3 whitespace-normal!">Move {first} on to the next step.</p>
+            <button type="button" className="pa-pbtn w-full" disabled={busy} onClick={proceed.run}>{proceed.label}</button>
+          </div>
+        ) : null}
+        {isTest ? <div className={embedded ? "" : "pa-foot pa-foot-bare"}><button type="button" className={`${proceed ? "pa-gbtn" : "pa-pbtn"} ${embedded ? "w-full" : ""}`} disabled={busy || s.status === "in-progress"} onClick={() => void save()}>{busy ? "Saving..." : "Save marks"}</button></div> : null}
 
         <PaSheet title={openQ ? `Question ${form.questions.indexOf(openQ.q) + 1}` : ""} open={!!openQ} onClose={() => setOpen(null)} foot={<button type="button" className="pa-pbtn w-full" onClick={() => setOpen(null)}>Done</button>}>
           {openQ ? (
@@ -319,6 +332,15 @@ function Detail({ d, back, onSaved, embedded }: { d: SubmissionDetail; back: Rea
               <button type="button" disabled={busy || s.status === "in-progress"} onClick={() => void save()} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white! max-[600px]:w-full min-[601px]:w-fit">
                 {busy ? "Saving..." : "Save marks and recommendation"}
               </button>
+              {proceed ? (
+                <div className="mt-2 flex flex-col gap-3 rounded-2xl bg-(--ap-surface-2) p-4 min-[601px]:flex-row min-[601px]:items-center min-[601px]:justify-between">
+                  <div>
+                    <p className="text-[15px] font-bold">You recommended Proceed</p>
+                    <p className="text-[14px] text-(--ap-muted)">Move {first} on to the next step.</p>
+                  </div>
+                  <button type="button" disabled={busy} onClick={proceed.run} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white! max-[600px]:w-full">{proceed.label}</button>
+                </div>
+              ) : null}
             </div>
           </Section>
         ) : null}

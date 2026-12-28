@@ -242,14 +242,14 @@ function ProfilePage({ a }: { a: ApplicantDetail }) {
   );
 }
 
-export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantDetail; section: ApplicantSection; onAddNote: (body: string) => Promise<void> }) {
+export function PhoneApplicantSection({ a, section, onAddNote, next = null }: { a: ApplicantDetail; section: ApplicantSection; onAddNote: (body: string) => Promise<void>; next?: { label: string; run: () => void } | null }) {
   return (
     <div className="pa pa-body" style={{ gap: 12 }}>
       <div className="px-1">
         <h1 className="pa-h1 text-[24px]!">{SECTION_TITLE[section]}</h1>
         <p className="pa-sub m-0 mt-1 whitespace-normal!">{a.name} · {a.vacancy}</p>
       </div>
-      {section === "profile" ? <ProfilePage a={a} /> : section === "application" ? <ApplicationPage a={a} /> : section === "test" ? <TestPanel a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
+      {section === "profile" ? <ProfilePage a={a} /> : section === "application" ? <ApplicationPage a={a} /> : section === "test" ? <TestPanel a={a} next={next} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
     </div>
   );
 }

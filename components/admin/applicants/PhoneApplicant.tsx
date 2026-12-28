@@ -84,7 +84,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
     ...(a.expectedSalary.allowed && a.expectedSalary.value ? [["Expected pay", a.expectedSalary.value] as [string, ReactNode]] : []),
   ];
 
-  if (open) return <PhoneApplicantSection a={a} section={open as ApplicantSection} onAddNote={onAddNote} />;
+  if (open) return <PhoneApplicantSection a={a} section={open as ApplicantSection} onAddNote={onAddNote} next={primary} />;
 
   return (
     <div className="pa pa-body" style={{ gap: 12, paddingBottom: primary ? 96 : undefined }}>
