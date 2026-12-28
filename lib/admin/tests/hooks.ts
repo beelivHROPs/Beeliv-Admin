@@ -80,6 +80,10 @@ export function useSubmission(id: string): Live<SubmissionDetail> {
   return useLoad(() => service.getSubmission(id), id, (d) => d === null);
 }
 
+/** The applicant's test on their profile (null = their job has no test). */
+export function useApplicantTest(applicationId: string, vacancyId: string): Live<service.ApplicantTest> {
+  return useLoad(() => service.findApplicantTest(applicationId, vacancyId), `applicant-test:${applicationId}:${vacancyId}`, (d) => !d, false);
+}
 export const saveForm = service.saveForm;
 export const setFormStatus = service.setFormStatus;
 export const duplicateForm = service.duplicateForm;

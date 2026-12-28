@@ -38,11 +38,13 @@ import { PhoneApplicant } from "./PhoneApplicant";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { ProgressRail } from "./Rail";
 import { useUrlParams } from "./url";
+import { TestPanel } from "./TestPanel";
 import { explainCaught } from "@/lib/shared/error-messages";
 
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "application", label: "Application" },
+  { key: "test", label: "Test" },
   { key: "documents", label: "Documents" },
   { key: "interviews", label: "Interviews" },
   { key: "client-review", label: "Client review" },
@@ -50,8 +52,8 @@ const TABS = [
   { key: "history", label: "History" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
-/** Older links: Screening now sits in Application, Assessments in Interviews, Activity is History. */
-const LEGACY_TAB: Record<string, TabKey> = { screening: "application", assessments: "interviews", activity: "history" };
+/** Older links: Screening now sits in Application, Assessments in Test, Activity is History. */
+const LEGACY_TAB: Record<string, TabKey> = { screening: "application", assessments: "test", activity: "history" };
 
 const SHEETS: Partial<Record<RecruitmentAction, NoteSheetConfig>> = {
   hold: { title: "Put this application on hold", description: "The application is kept, not rejected. A note is required.", label: "Reason for the hold", confirmLabel: "Put on hold", tone: "neutral" },
@@ -179,6 +181,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
   const panel = {
     overview: <OverviewPanel a={a} />,
     application: panel_application,
+    test: <TestPanel a={a} />,
     documents: <DocumentsPanel a={a} />,
     interviews: panel_interviews,
     "client-review": <ClientReviewPanel a={a} />,
@@ -187,6 +190,8 @@ export function ApplicantDetailView({ id }: { id: string }) {
   }[tab];
 
   const setTab = (k: TabKey) => url.set({ tab: k === "overview" ? undefined : k });
+  // The Test tab shows when the job has a test step (or the steps are not known).
+  const tabs = TABS.filter((t) => t.key !== "test" || !a.journeyKinds || a.journeyKinds.includes("test-or-form"));
 
   const dialogs = (
     <>
@@ -267,9 +272,9 @@ export function ApplicantDetailView({ id }: { id: string }) {
           <div className="min-w-0">
             {/* Tabs: wrapping pills from tablet up, a dropdown on phones. */}
             <div className="max-[767px]:mb-3">
-              <DetailTabs label="Applicant sections" tabs={TABS} value={tab} onChange={setTab} idBase={tabId} className="max-[767px]:hidden" />
+              <DetailTabs label="Applicant sections" tabs={tabs} value={tab} onChange={setTab} idBase={tabId} className="max-[767px]:hidden" />
               <div className="min-[768px]:hidden">
-                <FilterDropdown label="Applicant section" prefix="Section" options={TABS.map((t) => ({ key: t.key, label: t.label }))} current={TABS.find((t) => t.key === tab) ?? TABS[0]} onChange={setTab} />
+                <FilterDropdown label="Applicant section" prefix="Section" options={tabs.map((t) => ({ key: t.key, label: t.label }))} current={tabs.find((t) => t.key === tab) ?? tabs[0]} onChange={setTab} />
               </div>
             </div>
             <ApplicantSteps a={a} />

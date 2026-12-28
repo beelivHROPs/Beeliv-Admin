@@ -8,7 +8,7 @@
  */
 import type { LucideIcon } from "@/components/applicant/icons";
 import { Briefcase, Calendar, Clock3, FileCheck2, LayoutDashboard, Mail, ScrollText, Settings, ShieldCheck, UsersRound } from "@/components/applicant/icons";
-import { Activity, BarChart3, ShieldAlert, Store, Wallet } from "@/components/client/icons";
+import { Activity, BarChart3, ClipboardList, ShieldAlert, Store, Wallet } from "@/components/client/icons";
 import { BookOpen } from "@/components/staff/icons";
 
 /** Sidebar badge sources. approvals / hrCoverage only appear on the Operations menu. */
@@ -85,9 +85,11 @@ export const HR_NAV: AdminNavGroup[] = [
           { href: "/admin/staff/documents", label: "Documents" },
           { href: "/admin/recruitment/applicants", label: "Applicants" },
           { href: "/admin/recruitment/applicants?stage=talent-pool", label: "Talent pool" },
+          { href: "/admin/recruitment/tests", label: "Appraisals", also: ["/admin/recruitment/assessments"] },
         ],
       },
       { href: "/admin/staff/documents", label: "Documents", icon: FileCheck2 },
+      { href: "/admin/recruitment/tests", label: "Appraisals", icon: ClipboardList, also: ["/admin/recruitment/assessments"] },
     ],
   },
   {
@@ -105,7 +107,6 @@ export const HR_NAV: AdminNavGroup[] = [
         children: [
           { href: "/admin/jobs", label: "Jobs", also: ["/admin/recruitment/vacancies", "/admin/recruitment/shortlisting"] },
           { href: "/admin/recruitment/interviews", label: "Interviews" },
-          { href: "/admin/recruitment/tests", label: "Tests & forms", also: ["/admin/recruitment/assessments"] },
           { href: "/admin/recruitment/client-review", label: "Client review" },
           { href: "/admin/recruitment/offers", label: "Offers" },
           { href: "/admin/recruitment/documentation", label: "Documentation", countKey: "documentation" },

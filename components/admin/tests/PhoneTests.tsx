@@ -27,16 +27,19 @@ import { KIND_LABEL, NEW_FORM_HREF, STATUS_LABEL, SUBMISSION_LABEL, formHref, re
 import { X } from "@/components/applicant/icons";
 
 const STEP = 30;
-const TABS: { key: FormTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "tests", label: "Tests" },
-  { key: "appraisals", label: "Appraisals" },
+/** People > Appraisals (lead 2026-12-28): staff appraisals and forms only. Applicant tests live in each job's Test step
+ *  and their answers on the applicant's own page. Tabs are the status: Active, Drafts, Closed. */
+const STATUS_TABS: { key: FormStatus; label: string }[] = [
+  { key: "published", label: "Active" },
+  { key: "draft", label: "Drafts" },
+  { key: "archived", label: "Closed" },
 ];
+const KIND: FormTab = "appraisals";
+const NEW_APPRAISAL_HREF = `${NEW_FORM_HREF}?kind=appraisal`;
 const SORTS: { value: FormSort; label: string }[] = [
   { value: "updated", label: "Last updated" },
   { value: "title", label: "Title (A to Z)" },
 ];
-const STATUSES: FormStatus[] = ["draft", "published", "archived"];
 const STATUS_CHIP: Record<FormStatus, { tone: string; text: string }> = { published: { tone: "ok", text: "Live" }, draft: { tone: "mu", text: "Draft" }, archived: { tone: "mu", text: "Archived" } };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const FILE = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>;
@@ -66,13 +69,11 @@ export function PhoneTestsList() {
   const canManage = useCan("tests.manage");
   const router = useRouter();
   const url = useUrlParams();
-  const rawTab = url.get("tab");
-  const tab: FormTab = TABS.some((t) => t.key === rawTab) ? (rawTab as FormTab) : "all";
   const sort: FormSort = SORTS.some((s) => s.value === url.get("sort")) ? (url.get("sort") as FormSort) : "updated";
   const rawStatus = url.get("status");
-  const status = (STATUSES as string[]).includes(rawStatus) ? (rawStatus as FormStatus) : "";
+  const status: FormStatus = STATUS_TABS.some((t) => t.key === rawStatus) ? (rawStatus as FormStatus) : "published";
   const [limit, setLimit] = useState(STEP);
-  const query: FormQuery = { search: url.get("q"), tab, status, sort, pageSize: limit };
+  const query: FormQuery = { search: url.get("q"), tab: KIND, status, sort, pageSize: limit };
   const live = useForms(query);
   const [last, setLast] = useState<FormsPage | null>(null);
   if (live.data && live.data !== last) setLast(live.data);
@@ -84,8 +85,7 @@ export function PhoneTestsList() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const set = (p: Record<string, string | undefined>) => { url.set(p); setLimit(STEP); };
   const onSearch = (v: string) => { setText(v); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => set({ q: v.trim() || undefined }), 250); };
-  const drafts = status === "draft" && tab === "all";
-  const narrowed = (status && !drafts ? 1 : 0) + (sort !== "updated" ? 1 : 0);
+  const narrowed = sort !== "updated" ? 1 : 0;
 
   // Tap opens; press-and-hold (450ms) opens the row's actions.
   const hold = useRef<{ t: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ t: null, fired: false, x: 0, y: 0 });
@@ -116,19 +116,18 @@ export function PhoneTestsList() {
   return (
     <div className="pa pa-body" style={{ gap: 12 }}>
       <div className="flex gap-2">
-        <SearchField value={text} onChange={onSearch} label="Search tests and forms" placeholder="Search title or client" />
+        <SearchField value={text} onChange={onSearch} label="Search appraisals" placeholder="Search title or client" />
         <button type="button" className="pa-gbtn flex-none" onClick={() => setFilters(true)} style={narrowed ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : undefined}>{narrowed ? `Filters · ${narrowed}` : "Filters"}</button>
       </div>
       <div role="group" aria-label="Filter" className="pa-pills">
-        {TABS.map((t) => <button key={t.key} type="button" className="pa-pill" aria-pressed={tab === t.key && !drafts} onClick={() => set({ tab: t.key === "all" ? undefined : t.key, status: drafts ? undefined : status || undefined })}>{t.label}{page && t.key === "all" && !drafts ? ` ${page.tabCounts.all}` : ""}</button>)}
-        <button type="button" className="pa-pill" aria-pressed={drafts} onClick={() => set({ tab: undefined, status: drafts ? undefined : "draft" })}>Drafts</button>
+        {STATUS_TABS.map((t) => <button key={t.key} type="button" className="pa-pill" aria-pressed={status === t.key} onClick={() => set({ status: t.key === "published" ? undefined : t.key })}>{t.label}</button>)}
       </div>
       {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role="status"><span className="flex-1 text-[14px]">{notice}</span><button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></button></div> : null}
-      {live.status === "restricted" ? <Box>Your role cannot open Tests and forms.</Box>
-        : live.status === "error" && !page ? <div className="pa-card"><p className="pa-empty">Tests and forms could not load. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={live.retry}>Try again</button></div></div>
+      {live.status === "restricted" ? <Box>Your role cannot open Appraisals.</Box>
+        : live.status === "error" && !page ? <div className="pa-card"><p className="pa-empty">Appraisals could not load. Check your connection and try again.</p><div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={live.retry}>Try again</button></div></div>
         : !page ? <Loading />
-        : page.workspaceEmpty ? <Box>No tests or forms yet. Create a test to score applicants, or an appraisal form to hear from staff. Drafts stay private until you publish them.</Box>
-        : page.total === 0 ? <Box>{query.search || narrowed ? "Nothing matches. Try another title or clear the filters." : drafts ? "No drafts." : "Nothing here yet."}</Box>
+        : page.workspaceEmpty ? <Box>No appraisals yet. Create one to hear from Beeliv staff or a client&apos;s staff. Drafts stay private until you publish them.</Box>
+        : page.total === 0 ? <Box>{query.search || narrowed ? "Nothing matches. Try another title or clear the filters." : status === "draft" ? "No drafts." : status === "archived" ? "Nothing closed yet." : "No active appraisals."}</Box>
         : (
           <>
             <div className="pa-card overflow-hidden">
@@ -147,14 +146,10 @@ export function PhoneTestsList() {
           </>
         )}
       <div className="flex flex-wrap gap-2">
-        {canManage ? <Link href={NEW_FORM_HREF} className="pa-gbtn self-start">{PLUS}New test or form</Link> : null}
-        <Link href="/admin/recruitment/assessments" className="pa-gbtn self-start">Assessments</Link>
+        {canManage ? <Link href={NEW_APPRAISAL_HREF} className="pa-gbtn self-start">{PLUS}New appraisal</Link> : null}
       </div>
 
       <PaSheet title="Filters" open={filters} onClose={() => setFilters(false)} foot={<button type="button" className="pa-pbtn w-full" onClick={() => setFilters(false)}>Show results</button>}>
-        <p className="pa-cap">Status</p>
-        <PaSheetRow title="All statuses" selected={!status} onClick={() => set({ status: undefined })} />
-        {STATUSES.map((s) => <PaSheetRow key={s} title={STATUS_LABEL[s]} selected={status === s} onClick={() => set({ status: s })} />)}
         <p className="pa-cap">Sort</p>
         {SORTS.map((s) => <PaSheetRow key={s.value} title={s.label} selected={sort === s.value} onClick={() => set({ sort: s.value === "updated" ? undefined : s.value })} />)}
       </PaSheet>

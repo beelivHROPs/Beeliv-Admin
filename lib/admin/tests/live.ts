@@ -163,7 +163,7 @@ export const liveTestsAdapter: TestsAdapter = {
     const rows: SubmissionRow[] = r.subs
       .filter((s) => !needle || s.takerName.toLowerCase().includes(needle))
       .sort((a, b) => (q.sort === "newest" ? 1 : -1) * String(b.submittedAt ?? b.startedAt).localeCompare(String(a.submittedAt ?? a.startedAt)))
-      .map((s) => ({ id: s.id, takerId: s.takerId, takerName: s.takerName, takerType: s.takerType, submittedAt: s.submittedAt, status: s.status, score: r.form.kind === "test" ? scoreSubmission(r.form, s) : null, recommendation: s.recommendation ?? null }));
+      .map((s) => ({ id: s.id, applicationId: s.applicationId, takerId: s.takerId, takerName: s.takerName, takerType: s.takerType, submittedAt: s.submittedAt, status: s.status, score: r.form.kind === "test" ? scoreSubmission(r.form, s) : null, recommendation: s.recommendation ?? null }));
     return { form: r.form, rows: rows.slice(0, q.pageSize), total: rows.length, submittedTotal: r.subs.length };
   },
   async getSummary(formId) {

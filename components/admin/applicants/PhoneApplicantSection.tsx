@@ -6,6 +6,7 @@
  * applicant). Every section is drawn natively for phones: a small section heading over a card of rows (grey label,
  * dark value; status chip on the right). Data and writes are the desktop view's (live documents keep their own).
  */
+import { TestPanel } from "./TestPanel";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AdminFileViewButton } from "@/components/admin/documentation/DemoFile";
@@ -20,8 +21,8 @@ import { formatDateTimeFull } from "@/lib/admin/sort";
 import type { ApplicantDetail, DocState, SubmissionField, SubmissionSectionKind } from "@/lib/admin/applicants/types";
 import { chipOf } from "./PhoneApplicants";
 
-export type ApplicantSection = "profile" | "application" | "documents" | "interviews" | "client-review" | "notes";
-export const SECTION_TITLE: Record<ApplicantSection, string> = { profile: "Profile", application: "Application and answers", documents: "CV and documents", interviews: "Interview and tests", "client-review": "Client review", notes: "Notes and history" };
+export type ApplicantSection = "profile" | "application" | "test" | "documents" | "interviews" | "client-review" | "notes";
+export const SECTION_TITLE: Record<ApplicantSection, string> = { profile: "Profile", application: "Application and answers", test: "Test", documents: "CV and documents", interviews: "Interviews", "client-review": "Client review", notes: "Notes and history" };
 
 /** Screening first: it is what HR reads; then the order the applicant filled them in. */
 const ORDER: SubmissionSectionKind[] = ["screening", "personal", "experience", "education", "skills", "availability", "documents", "declarations"];
@@ -248,7 +249,7 @@ export function PhoneApplicantSection({ a, section, onAddNote }: { a: ApplicantD
         <h1 className="pa-h1 text-[24px]!">{SECTION_TITLE[section]}</h1>
         <p className="pa-sub m-0 mt-1 whitespace-normal!">{a.name} · {a.vacancy}</p>
       </div>
-      {section === "profile" ? <ProfilePage a={a} /> : section === "application" ? <ApplicationPage a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
+      {section === "profile" ? <ProfilePage a={a} /> : section === "application" ? <ApplicationPage a={a} /> : section === "test" ? <TestPanel a={a} /> : section === "documents" ? <DocumentsPage a={a} /> : section === "interviews" ? <InterviewsPage a={a} /> : section === "client-review" ? <ApplicantClientReview a={a} /> : <NotesPage a={a} onAddNote={onAddNote} />}
     </div>
   );
 }

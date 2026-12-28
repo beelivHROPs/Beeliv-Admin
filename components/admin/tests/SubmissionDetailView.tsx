@@ -34,9 +34,10 @@ type Reco = NonNullable<FormSubmission["recommendation"]>;
 const NONE = "__none";
 const RECO_OPTIONS = [{ value: NONE, label: "Not decided yet" }, ...(Object.keys(RECO_LABEL) as Reco[]).map((r) => ({ value: r, label: RECO_LABEL[r] }))];
 
-export function SubmissionDetailView({ formId, submissionId }: { formId: string; submissionId: string }) {
+/** `embedded`: shown inside the applicant's own page (their Test tab), so no back link, no name header and no profile link. */
+export function SubmissionDetailView({ formId, submissionId, embedded = false }: { formId: string; submissionId: string; embedded?: boolean }) {
   const live = useSubmission(submissionId);
-  const back = <span className="max-[767px]:hidden"><BackLink href={resultsHref(formId)} label="Results" /></span>;
+  const back = embedded ? null : <span className="max-[767px]:hidden"><BackLink href={resultsHref(formId)} label="Results" /></span>;
   if (live.status === "error") {
     return (
       <>
@@ -64,10 +65,10 @@ export function SubmissionDetailView({ formId, submissionId }: { formId: string;
     );
   }
   if (!live.data) return <DetailSkeleton label="Loading submission" />;
-  return <Detail key={live.data.submission.id} d={live.data} back={back} onSaved={live.setData} />;
+  return <Detail key={live.data.submission.id} d={live.data} back={back} onSaved={live.setData} embedded={embedded} />;
 }
 
-function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNode; onSaved: (d: SubmissionDetail) => void }) {
+function Detail({ d, back, onSaved, embedded }: { d: SubmissionDetail; back: React.ReactNode; onSaved: (d: SubmissionDetail) => void; embedded: boolean }) {
   const { form, submission: s } = d;
   const isTest = form.kind === "test";
   const [marks, setMarks] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(s.marks ?? {}).map(([k, v]) => [k, String(v)])));
@@ -127,8 +128,13 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
     const openQ = open && open !== "reco" && open !== "history" ? markOf(open) : null;
     const CH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>;
     return (
-      <div className="pa pa-body" style={{ gap: 12, paddingBottom: isTest ? 96 : 24 }}>
-        <PaHead avatar={<AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />} name={s.takerName} sub={`${form.title}${isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}`} chip={[chip.text, chip.tone]} />
+      <div className={embedded ? "flex flex-col" : "pa pa-body"} style={{ gap: 12, paddingBottom: isTest && !embedded ? 96 : embedded ? 0 : 24 }}>
+        {embedded ? (
+          <div className="pa-card flex items-center gap-3 px-3.5 py-3">
+            <span className="min-w-0 flex-1"><span className="pa-nm block">{form.title}</span><span className="pa-sub block">{isTest ? (pct === null ? "Not marked yet" : `Score ${pct}%`) : "Answers"}{s.submittedAt ? ` · ${formatDateTimeFull(s.submittedAt)}` : ""}</span></span>
+            <span className={`pa-chip ${chip.tone} flex-none`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
+          </div>
+        ) : <PaHead avatar={<AdminAvatar name={s.takerName} personId={s.takerId} size={48} viewable />} name={s.takerName} sub={`${form.title}${isTest ? ` · ${pct === null ? "not marked yet" : `${pct}%`}` : ""}`} chip={[chip.text, chip.tone]} />}
         {notice ? <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}><span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span><button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></button></div> : null}
         {isTest && d.score ? <p className="pa-sub whitespace-normal! text-[13px]!">{d.score.markedCount} of {d.score.markableCount} marked, {d.score.awaitingMarking} waiting. {pass === null ? "Pass mark: Beeliv to confirm." : `Pass mark ${pass}%, for guidance only.`}</p> : null}
         <p className="pa-cap" style={{ marginBottom: -6 }}>Answers</p>
@@ -151,10 +157,10 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
         </div>
         <div className="pa-card">
           {isTest ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen("reco")} className="pa-row w-full text-left"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Your recommendation</span><span className="pa-sub block">{reco === NONE ? "Not decided yet" : RECO_LABEL[reco as Reco]}</span></span>{CH}</button> : null}
-          {s.takerType === "applicant" ? <Link href={applicantProfileHref(s.takerId)} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link> : null}
+          {s.takerType === "applicant" && !embedded ? <Link href={applicantProfileHref(s.takerId)} className="pa-row"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link> : null}
           {isTest ? <button type="button" aria-haspopup="dialog" onClick={() => setOpen("history")} className="pa-row w-full text-left"><span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">History</span><span className="pa-sub block">{s.submittedAt ? `Submitted ${formatDateTimeFull(s.submittedAt)}` : `Started ${formatDateTimeFull(s.startedAt)}`}</span></span>{CH}</button> : null}
         </div>
-        {isTest ? <div className="pa-foot pa-foot-bare"><button type="button" className="pa-pbtn" disabled={busy || s.status === "in-progress"} onClick={() => void save()}>{busy ? "Saving..." : "Save marks"}</button></div> : null}
+        {isTest ? <div className={embedded ? "" : "pa-foot pa-foot-bare"}><button type="button" className={`pa-pbtn ${embedded ? "w-full" : ""}`} disabled={busy || s.status === "in-progress"} onClick={() => void save()}>{busy ? "Saving..." : "Save marks"}</button></div> : null}
 
         <PaSheet title={openQ ? `Question ${form.questions.indexOf(openQ.q) + 1}` : ""} open={!!openQ} onClose={() => setOpen(null)} foot={<button type="button" className="pa-pbtn w-full" onClick={() => setOpen(null)}>Done</button>}>
           {openQ ? (
@@ -197,6 +203,27 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
   return (
     <div>
       {back}
+      {embedded ? (
+        <header className="ap-card mb-4 rounded-[20px] p-5 min-[768px]:p-6">
+          <div className="flex flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-[18px] leading-tight font-bold break-words">{form.title}</h2>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-(--ap-ink-2)">
+                <SubmissionChip status={s.status} />
+                <span>{s.submittedAt ? `Submitted ${formatDateTimeFull(s.submittedAt)}` : `Started ${formatDateTimeFull(s.startedAt)}, not submitted`}</span>
+              </div>
+            </div>
+            {isTest && d.score ? (
+              <div className="rounded-2xl bg-(--ap-tint-soft) px-4 py-3 min-[900px]:min-w-[220px]">
+                <p className="text-[12px] font-bold text-(--ap-muted)">Score so far</p>
+                <p className="text-[22px] leading-tight font-bold tabular-nums">{d.score.percent === null ? "Not marked yet" : `${d.score.percent}%`}</p>
+                <p className="text-[13px] text-(--ap-muted)">{d.score.markedCount} / {d.score.markableCount} marked, {d.score.awaitingMarking} waiting</p>
+                <p className="mt-1 text-[12px] text-(--ap-muted)">{form.passMarkPercent === null ? "Pass mark: Beeliv to confirm." : `Pass mark: ${form.passMarkPercent}%. For guidance only.`}</p>
+              </div>
+            ) : null}
+          </div>
+        </header>
+      ) : (
       <header className="ap-card mb-4 rounded-[20px] p-5 min-[768px]:p-6">
         <div className="flex flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
@@ -227,6 +254,7 @@ function Detail({ d, back, onSaved }: { d: SubmissionDetail; back: React.ReactNo
           ) : null}
         </div>
       </header>
+      )}
 
       {notice ? <Notice kind={notice.kind} onClose={() => setNotice(null)}>{notice.text}</Notice> : null}
 

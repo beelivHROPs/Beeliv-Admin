@@ -18,6 +18,7 @@ import { AnswersView } from "./Answers";
 import { LiveDocuments } from "./LiveDocuments";
 import { LiveProfile } from "./LiveProfile";
 import { StageChip } from "./parts";
+import { TestStat } from "./TestPanel";
 import { KvCard, StatCard } from "@/components/admin/detail/DetailKit";
 
 function Card({ title, children, right, closed }: { title: string; children: ReactNode; right?: ReactNode; closed?: boolean }) {
@@ -134,7 +135,7 @@ function DesktopOverview({ a }: { a: ApplicantDetail }) {
         ]}
       />
       <div className="dk-stats">
-        <StatCard label="Service test" value={/\d/.test(a.assessmentState) ? a.assessmentState : "Not yet"} caption={/\d/.test(a.assessmentState) ? undefined : a.assessmentState || "Not taken"} />
+        <TestStat a={a} />
         <StatCard label="Documents" value={`${a.documentsPercent}%`} caption="received" />
         <StatCard label="Talent pool" value={a.inTalentPool ? "Yes" : "No"} caption={a.inTalentPool ? "In the pool" : "Can be added"} />
       </div>

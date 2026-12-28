@@ -26,19 +26,21 @@ import { duplicateForm, setFormStatus, useForms } from "@/lib/admin/tests/hooks"
 import type { FormQuery, FormRow, FormSort, FormTab, FormsPage } from "@/lib/admin/tests/adapter";
 import type { FormStatus } from "@/lib/forms/types";
 import { StatusChip } from "@/components/client/StatusChip";
-import { AUDIENCE_LABEL, FormStatusChip, KIND_LABEL, KindChip, NEW_FORM_HREF, Notice, Restricted, STATUS_LABEL, formHref, resultsHref } from "./parts";
+import { AUDIENCE_LABEL, FormStatusChip, KIND_LABEL, KindChip, NEW_FORM_HREF, Notice, Restricted, formHref, resultsHref } from "./parts";
 
-const ANY = "__any";
-const TABS: { key: FormTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "tests", label: "Tests" },
-  { key: "appraisals", label: "Appraisals" },
+/** People > Appraisals (lead 2026-12-28): staff appraisals and forms only. Applicant tests live in each job's Test step
+ *  and their answers on the applicant's own page. Tabs are the status: Active, Drafts, Closed. */
+const STATUS_TABS: { key: FormStatus; label: string }[] = [
+  { key: "published", label: "Active" },
+  { key: "draft", label: "Drafts" },
+  { key: "archived", label: "Closed" },
 ];
+const KIND: FormTab = "appraisals";
+const NEW_APPRAISAL_HREF = `${NEW_FORM_HREF}?kind=appraisal`;
 const SORTS: { value: FormSort; label: string }[] = [
   { value: "updated", label: "Last updated" },
   { value: "title", label: "Title (A to Z)" },
 ];
-const STATUSES: FormStatus[] = ["draft", "published", "archived"];
 
 export function TestsList() {
   const phone = useIsPhone();
@@ -49,13 +51,11 @@ export function TestsList() {
 function DesktopTestsList() {
   const canManage = useCan("tests.manage");
   const url = useUrlParams();
-  const rawTab = url.get("tab");
-  const tab: FormTab = TABS.some((t) => t.key === rawTab) ? (rawTab as FormTab) : "all";
   const sort: FormSort = SORTS.some((s) => s.value === url.get("sort")) ? (url.get("sort") as FormSort) : "updated";
   const rawStatus = url.get("status");
-  const status = (STATUSES as string[]).includes(rawStatus) ? (rawStatus as FormStatus) : "";
-  const batch = useBatch([url.get("q"), tab, status, sort].join("|"));
-  const query: FormQuery = { search: url.get("q"), tab, status, sort, pageSize: batch.limit };
+  const status: FormStatus = STATUS_TABS.some((t) => t.key === rawStatus) ? (rawStatus as FormStatus) : "published";
+  const batch = useBatch([url.get("q"), status, sort].join("|"));
+  const query: FormQuery = { search: url.get("q"), tab: KIND, status, sort, pageSize: batch.limit };
 
   const live = useForms(query);
   const [shown, setShown] = useState<FormsPage | null>(null);
@@ -72,23 +72,23 @@ function DesktopTestsList() {
   };
   const clearAll = () => {
     setSearchText("");
-    url.set({ q: undefined, tab: undefined, status: undefined });
+    url.set({ q: undefined });
   };
-  const filtersActive = !!(query.search || query.status);
-  const anyNarrowing = filtersActive || tab !== "all";
+  const filtersActive = !!query.search;
+  const anyNarrowing = filtersActive;
 
   const newButton = !canManage ? undefined : (
-    <Link href={NEW_FORM_HREF} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
-      <Plus className="size-4" aria-hidden="true" /> New test<span className="min-[768px]:hidden"> or form</span>
+    <Link href={NEW_APPRAISAL_HREF} className="ap-btn ap-btn-p h-12 px-5 text-[15px] font-semibold text-white!">
+      <Plus className="size-4" aria-hidden="true" /> New appraisal
     </Link>
   );
-  const heading = (right?: React.ReactNode) => <PageHeading title="Tests & forms" right={right} />;
+  const heading = (right?: React.ReactNode) => <PageHeading title="Appraisals" right={right} />;
 
   if (live.status === "error") {
     return (
       <>
         {heading()}
-        <ErrorPanel title="We could not load the tests and forms" retry={live.retry} />
+        <ErrorPanel title="We could not load the appraisals" retry={live.retry} />
       </>
     );
   }
@@ -96,18 +96,18 @@ function DesktopTestsList() {
     return (
       <>
         {heading()}
-        <Restricted what="Tests and forms" />
+        <Restricted what="Appraisals" />
       </>
     );
   }
-  if (!page) return <ListSkeleton title="Tests & forms" label="Loading tests and forms" />;
+  if (!page) return <ListSkeleton title="Appraisals" label="Loading appraisals" />;
 
   if (page.workspaceEmpty) {
     return (
       <>
         {heading(newButton)}
         <div className={EMPTY_CARD}>
-          <EmptyState icon={FileText} title="No tests or forms yet" description="Create a test to score applicants' knowledge, or an appraisal form to hear from staff. Drafts stay private until you publish them." action={newButton} />
+          <EmptyState icon={FileText} title="No appraisals yet" description="Create an appraisal or form to hear from Beeliv staff or a client's staff. Drafts stay private until you publish them." action={newButton} />
         </div>
       </>
     );
@@ -146,22 +146,14 @@ function DesktopTestsList() {
     <div>
       {heading(newButton)}
       {notice ? <Notice kind="ok" onClose={() => setNotice(null)}>{notice}</Notice> : null}
-      <ListCard flat title="Tests & forms" summary={`${page.total} ${page.total === 1 ? "item" : "items"}${anyNarrowing ? " match your filters" : ""}`}>
+      <ListCard flat title="Appraisals" summary={`${page.total} ${page.total === 1 ? "item" : "items"}${anyNarrowing ? " match your filters" : ""}`}>
         <ListToolbar
-          tabsLabel="Filter by type"
-          tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: page.tabCounts[t.key] }))}
-          tab={tab}
-          onTab={(k: FormTab) => url.set({ tab: k === "all" ? undefined : k })}
-          search={{ value: searchText, onChange: onSearch, label: "Search tests and forms", placeholder: "Search title or client" }}
-          filters={[
-            {
-              key: "status",
-              label: "Status",
-              value: status || ANY,
-              onChange: (v) => url.set({ status: v === ANY ? undefined : v }),
-              options: [{ value: ANY, label: "All statuses" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))],
-            },
-          ]}
+          tabsLabel="Filter by status"
+          tabs={STATUS_TABS.map((t) => ({ key: t.key, label: t.label }))}
+          tab={status}
+          onTab={(k: FormStatus) => url.set({ status: k === "published" ? undefined : k })}
+          search={{ value: searchText, onChange: onSearch, label: "Search appraisals", placeholder: "Search title or client" }}
+          filters={[]}
           sort={{ value: sort, options: SORTS, onChange: (v) => url.set({ sort: v === "updated" ? undefined : v }) }}
         />
         <div className={`@container transition-opacity ${refreshing ? "bv-refreshing" : ""}`} aria-busy={refreshing}>
@@ -169,12 +161,12 @@ function DesktopTestsList() {
             <div className="py-6">
               <EmptyState
                 icon={Search}
-                title={filtersActive ? "Nothing matches these filters" : "Nothing in this tab yet"}
-                description={filtersActive ? "Check the spelling, or try another title or client." : "Create one with the New test or form button."}
+                title={filtersActive ? "Nothing matches your search" : status === "draft" ? "No drafts" : status === "archived" ? "Nothing closed yet" : "No active appraisals"}
+                description={filtersActive ? "Check the spelling, or try another title or client." : "Create one with the New appraisal button."}
                 action={
                   anyNarrowing ? (
                     <button type="button" onClick={clearAll} className="ap-btn ap-btn-s ap-btn-sm">
-                      <X className="size-4" aria-hidden="true" /> Clear search and filters
+                      <X className="size-4" aria-hidden="true" /> Clear search
                     </button>
                   ) : undefined
                 }
