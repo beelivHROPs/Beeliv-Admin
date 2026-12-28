@@ -215,7 +215,8 @@ export function errorList(errors: FieldErrors): string[] {
   return Object.entries(errors).filter(([, v]) => !!v).map(([k, v]) => `${ERROR_NAMES[k] ?? (/^[0-9a-z-]{6,}$/i.test(k) ? "Documents: Interview step" : k)}: ${v}`);
 }
 
-export function validateForm(s: FormState, pastOk: boolean): FieldErrors {
+/** `going` = publishing or sending for approval: a job cannot go out with an empty Screening questions step. Drafts can still be saved. */
+export function validateForm(s: FormState, pastOk: boolean, going = false): FieldErrors {
   const e: FieldErrors = {};
   if (!s.title.trim()) e.title = "Enter the job title.";
   if (!s.department) e.department = "Choose a department.";
@@ -236,6 +237,7 @@ export function validateForm(s: FormState, pastOk: boolean): FieldErrors {
   if (emax !== null && emax < emin) e.expMax = "Maximum years cannot be below the minimum.";
   if (!effectiveAlt(s)) e.photoAlt = "Describe the photo in a few words, for people who cannot see it.";
   if (hasStep(s.journey, "screening-questions") && s.questions.some((q) => !q.text.trim())) e.questions = "Write each screening question, or remove the empty one.";
+  else if (going && hasStep(s.journey, "screening-questions") && s.questions.length === 0 && !s.testFormId) e.questions = "Add at least one screening question, or remove the Screening questions step.";
   Object.assign(e, validateJourney(s.journey));
   return e;
 }

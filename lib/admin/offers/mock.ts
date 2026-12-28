@@ -50,7 +50,7 @@ const OUTLETS = [
   { id: "o-demo-grill-main", clientId: "c-demo-grill", name: "Town centre" },
 ];
 const VACANCIES = [
-  { id: "v-waiter", name: "Waiter / Waitress", clientId: "c-demo-hotel", outletId: "o-demo-hotel-main", role: "Waiter / Waitress" },
+  { id: "v-waiter", name: "Waiter / Waitress", clientId: "c-demo-hotel", outletId: "o-demo-hotel-main", role: "Waiter / Waitress", pay: "NGN 200,000 per month", startDate: "2027-01-05", employmentType: "Full-time" },
   { id: "v-chef", name: "Commis Chef", clientId: "c-demo-lounge", outletId: "o-demo-lounge-vi", role: "Commis Chef" },
   { id: "v-bar", name: "Bar Attendant", clientId: "c-demo-lounge", outletId: "o-demo-lounge-vi", role: "Bar Attendant" },
   { id: "v-desk", name: "Front Desk Officer", clientId: "c-demo-hotel", outletId: "o-demo-hotel-main", role: "Front Desk Officer" },

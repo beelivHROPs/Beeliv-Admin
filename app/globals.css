@@ -752,3 +752,9 @@ html[data-admin-theme="dark"] {
 .bv-badge[data-count="0"] {
   display: none;
 }
+
+/* Phones (lead 2026-12-28): while typing, anything pinned to the bottom of the screen hides instead of riding up on the
+   keyboard over the page (components/shared/mobile/TypingWatch.tsx marks it). It comes back when the keyboard closes. */
+@media (max-width: 767px) {
+  [data-kb-hide] { visibility: hidden !important; pointer-events: none !important; }
+}
