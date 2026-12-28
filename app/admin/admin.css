@@ -2232,9 +2232,3 @@ html[data-admin-theme="dark"].admin-app :is(.ap-btn-s, .ap-btn-l, .ap-btn-o, .pd
 @media (max-width: 767px) {
   #applicant-view a:has(> svg:first-child path[d="M15 5l-7 7 7 7"]) { display: none !important; }
 }
-
-/* Phones (lead 2026-12-28): while typing in a field, the floating bottom buttons hide instead of riding up on the keyboard
-   over the details (components/admin/phone/TypingWatch.tsx sets the flag). They come back when the keyboard closes. */
-@media (max-width: 767px) {
-  html[data-pa-typing] :is(.pf-bar:not(.pf-bar-end), .ad-pinv-foot, .pa-foot.fixed) { display: none !important; }
-}
