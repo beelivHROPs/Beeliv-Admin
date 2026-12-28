@@ -77,10 +77,19 @@ function toDetail(raw: unknown): OfferDetail {
   };
 }
 
-type Ready = { applicationId: string; name: string; vacancyId: string; vacancy: string; clientId: string; outletId: string; role: string; location: string; employmentType: string };
+type Ready = { applicationId: string; name: string; vacancyId: string; vacancy: string; clientId: string; outletId: string; role: string; location: string; employmentType: string; pay: string; startDate: string };
+const PER: Record<string, string> = { hourly: "per hour", daily: "per day", weekly: "per week", monthly: "per month", yearly: "per year", annually: "per year", annual: "per year" };
+/** The job's salary as one pay line value, e.g. "NGN 200,000 per month": the top of the published range, so no approval is needed. */
+function payFrom(v: unknown): string {
+  const s = rec(v);
+  const top = typeof s.max === "number" ? s.max : typeof s.min === "number" ? s.min : null;
+  if (top === null || !(top > 0)) return "";
+  const per = PER[str(s.frequency).toLowerCase()];
+  return `NGN ${Math.round(top).toLocaleString("en-NG")}${per ? ` ${per}` : ""}`;
+}
 async function load() {
   const j = await call("list", {});
-  const ready: Ready[] = arr(j.ready).map((x) => { const r = rec(x); return { applicationId: str(r.applicationId), name: str(r.name) || "Applicant", vacancyId: str(r.vacancyId), vacancy: str(r.vacancy), clientId: str(r.clientId), outletId: str(r.outletId), role: str(r.role), location: str(r.location), employmentType: str(r.employmentType) }; });
+  const ready: Ready[] = arr(j.ready).map((x) => { const r = rec(x); return { applicationId: str(r.applicationId), name: str(r.name) || "Applicant", vacancyId: str(r.vacancyId), vacancy: str(r.vacancy), clientId: str(r.clientId), outletId: str(r.outletId), role: str(r.role), location: str(r.location), employmentType: str(r.employmentType), pay: payFrom(r.salary), startDate: /^\d{4}-\d{2}-\d{2}$/.test(str(r.startDate)) ? str(r.startDate) : "" }; });
   const outlets = arr(j.outlets).map((x) => { const o = rec(x); return { id: str(o.id), clientId: str(o.clientId), name: str(o.name), client: str(o.client) }; });
   return { rows: arr(j.items).map(toRow), ready, outlets };
 }
@@ -123,7 +132,7 @@ export const liveOffersAdapter: OffersAdapter = {
   },
   async getFacets() {
     const d = await load();
-    const jobs = [...d.ready.map((r) => ({ id: r.vacancyId, name: r.vacancy, clientId: r.clientId, outletId: r.outletId, role: r.role })), ...d.rows.map((r) => ({ id: r.vacancyId, name: r.vacancy, clientId: r.clientId, outletId: r.outletId, role: r.role }))];
+    const jobs = [...d.ready.map((r) => ({ id: r.vacancyId, name: r.vacancy, clientId: r.clientId, outletId: r.outletId, role: r.role, pay: r.pay, startDate: r.startDate, employmentType: r.employmentType })), ...d.rows.map((r) => ({ id: r.vacancyId, name: r.vacancy, clientId: r.clientId, outletId: r.outletId, role: r.role }))];
     return {
       applicants: uniq([...d.ready.map((r) => ({ id: r.applicationId, name: r.name, vacancyId: r.vacancyId })), ...d.rows.filter((r) => r.status === "draft").map((r) => ({ id: r.applicant.id, name: r.applicant.name, vacancyId: r.vacancyId }))], (a) => a.id),
       vacancies: uniq(jobs, (v) => v.id), clients: uniq(d.outlets, (o) => o.clientId).map((o) => ({ id: o.clientId, name: o.client })), outlets: d.outlets.map((o) => ({ id: o.id, clientId: o.clientId, name: o.name })),
