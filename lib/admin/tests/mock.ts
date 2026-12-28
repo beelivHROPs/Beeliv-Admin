@@ -31,6 +31,8 @@ const rowOf = (f: ReturnType<typeof store.listForms>[number]): FormRow => ({
   kind: f.kind,
   audience: f.audience,
   clientName: f.clientName,
+  vacancyId: f.vacancyId,
+  vacancyTitle: f.vacancyTitle,
   status: f.status,
   version: f.version,
   questionCount: f.questions.length,

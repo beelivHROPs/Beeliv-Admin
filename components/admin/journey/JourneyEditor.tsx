@@ -104,6 +104,7 @@ export function JourneyEditor({
   onExtras,
   errors = {},
   tests,
+  testStep,
   lockStructure = false,
   lockNote,
 }: {
@@ -114,6 +115,8 @@ export function JourneyEditor({
   errors?: Partial<Record<string, string>>;
   /** Published tests the vacancy may carry. */
   tests: { value: string; label: string }[];
+  /** The job's own Test step (create or pick its test). Replaces the plain dropdown when given. */
+  testStep?: React.ReactNode;
   /** True once applications exist: steps can be added or renamed, not removed or moved. */
   lockStructure?: boolean;
   lockNote?: string;
@@ -185,7 +188,7 @@ export function JourneyEditor({
                     <button type="button" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setOpen((p) => ({ ...p, [s.id]: !isOpen(s) }))} className="group flex w-full items-start gap-2 text-left">
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-semibold text-(--ap-ink) group-hover:underline">{stepTitle(s)}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug break-words text-(--ap-muted)">{summaryOf(s, extras, tests)}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug break-words text-(--ap-muted)">{testStep && s.kind === "test-or-form" ? "Create or pick this job's test" : summaryOf(s, extras, tests)}</span>
                       </span>
                       <span className="mt-0.5 shrink-0 px-1 text-[13px] font-semibold text-(--ap-violet)">
                         {expanded ? "Done" : "Edit"}
@@ -195,7 +198,7 @@ export function JourneyEditor({
                   ) : (
                     <>
                       <span className="block text-[15px] font-semibold text-(--ap-ink)">{stepTitle(s)}</span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-(--ap-muted)">{summaryOf(s, extras, tests)}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-(--ap-muted)">{testStep && s.kind === "test-or-form" ? "Create or pick this job's test" : summaryOf(s, extras, tests)}</span>
                     </>
                   )}
                   {err && !expanded ? <p className="mt-1 text-[13px] font-semibold text-(--ap-rose)">{err}</p> : null}
@@ -231,12 +234,12 @@ export function JourneyEditor({
               {expanded && phone ? (
                 <PaSheet title={stepTitle(s)} open onClose={() => setOpen((p) => ({ ...p, [s.id]: false }))} foot={<button type="button" className="pa-pbtn" onClick={() => setOpen((p) => ({ ...p, [s.id]: false }))}>Done</button>}>
                   <div id={bodyId} className="pt-1 pb-2">
-                    <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} error={err} patchInterview={patchInterview} />
+                    <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} testStep={testStep} error={err} patchInterview={patchInterview} />
                   </div>
                 </PaSheet>
               ) : expanded ? (
                 <div id={bodyId} className="mb-4 ml-9 max-w-[760px] border-l border-(--ap-line-2) pl-4">
-                  <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} error={err} patchInterview={patchInterview} />
+                  <StepBody step={s} extras={extras} onExtras={onExtras} tests={tests} testStep={testStep} error={err} patchInterview={patchInterview} />
                 </div>
               ) : null}
             </li>
@@ -291,9 +294,11 @@ function StepBody({
   extras,
   onExtras,
   tests,
+  testStep,
   error,
   patchInterview,
 }: {
+  testStep?: React.ReactNode;
   step: JourneyStep;
   extras: JourneyExtras;
   onExtras: (p: Partial<JourneyExtras>) => void;
@@ -324,6 +329,7 @@ function StepBody({
         </div>
       );
     case "test-or-form":
+      if (testStep) return <>{testStep}</>;
       return (
         <div className="max-w-[420px]">
           <span id={`${uid}-t`} className={LABEL}>

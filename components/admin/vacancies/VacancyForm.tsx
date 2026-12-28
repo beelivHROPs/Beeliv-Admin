@@ -33,6 +33,7 @@ import { copyJourney, hasStep } from "@/lib/journeys/types";
 import { createVacancy, updateVacancy, useVacancy, useVacancyConfig } from "@/lib/admin/vacancies/hooks";
 import { VacancyValidationError, type FieldErrors, type SaveIntent, type VacancyConfig, type VacancyDetail } from "@/lib/admin/vacancies/types";
 import { listPublishedFor as listPublishedForms } from "@/lib/admin/tests/store";
+import { JobTestStep } from "@/components/admin/journey/JobTestStep";
 import { COMPETITIVE_PAY, STATUS_LABEL } from "./meta";
 import { emptyState, errorList, formErrorsFromServer, stateFromDetail, todayYmd, toInput, validateForm, type FormState } from "./formState";
 import { SuggestionChips, TemplateChips } from "./SuggestionChips";
@@ -475,6 +476,7 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
             }}
             errors={journeyErrors}
             tests={testOptions}
+            testStep={<JobTestStep vacancyId={existing?.id ?? null} />}
             lockStructure={lockStructure}
             lockNote="This job already has applications, so steps can be added or renamed but not removed or moved. "
           />

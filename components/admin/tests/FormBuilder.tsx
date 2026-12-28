@@ -10,6 +10,7 @@
  * StatusChip (via parts), QuestionField (components/forms), useUrlParams.
  */
 import Link from "next/link";
+import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
@@ -155,7 +156,10 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
   const router = useRouter();
   const url = useUrlParams();
   const [meta, setMeta] = useState<{ id: string | null; status: FormStatus; version: number }>({ id: initial?.id ?? null, status: initial?.status ?? "draft", version: initial?.version ?? 1 });
-  const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
+  // Opened from a job's Test step (?job=): the test is for that job's applicants, and publishing goes back to the job.
+  const job = /^[0-9a-z-]{1,64}$/i.test(url.get("job") ?? "") ? (url.get("job") as string) : "";
+  const jobHref = job ? `/admin/recruitment/vacancies/${job}/edit` : "";
+  const [draft, setDraft] = useState<Draft>(() => (!initial && job ? { ...toDraft(null), vacancyId: job } : toDraft(initial)));
   const [saved, setSaved] = useState(() => JSON.stringify(toInput(toDraft(initial))));
   const [errors, setErrors] = useState<Errors>({ q: {} });
   const [busy, setBusy] = useState(false);
@@ -227,7 +231,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
     }
     const f = await persist(published);
     if (!f) return;
-    if (isNew) router.replace(`${formHref(f.id)}?saved=created`);
+    if (isNew) router.replace(`${formHref(f.id)}?saved=created${job ? `&job=${job}` : ""}`);
     else setNotice({ kind: "ok", text: published ? `Saved as version ${f.version}.` : "Draft saved." });
   }
 
@@ -251,6 +255,11 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
     if (!f) return;
     const p = await setFormStatus(f.id, "published");
     setMeta({ id: p.id, status: p.status, version: p.version });
+    if (jobHref) {
+      toast.add({ title: "Published. It is now in the job's Test step.", type: "success" });
+      router.push(jobHref);
+      return;
+    }
     if (isNew) router.replace(`${formHref(p.id)}?saved=created`);
     setNotice({ kind: "ok", text: "Published. It is now available to take." });
   }
@@ -331,7 +340,12 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
           </button>
         ) : null}
       </div>
-      <div className="max-[767px]:hidden"><BackLink /></div>
+      <div className="max-[767px]:hidden">{jobHref ? <BackLink href={jobHref} label="Back to the job" /> : <BackLink />}</div>
+      {jobHref ? (
+        <p className="mb-3 text-[14px] text-(--ap-muted) min-[768px]:hidden">
+          This test is for the job&apos;s applicants. <Link href={jobHref} className="font-bold text-(--ap-violet)">Back to the job</Link>
+        </p>
+      ) : null}
       <header className="ap-card mb-4 rounded-[20px] p-5 max-[767px]:hidden min-[768px]:p-6">
         <div className="flex flex-col gap-4 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between">
           <div className="min-w-0">

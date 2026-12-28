@@ -25,6 +25,8 @@ export interface FormRow {
   audience: FormAudience;
   clientName?: string;
   vacancyTitle?: string;
+  /** The job this test is part of (its Test step). Absent = every applicant. */
+  vacancyId?: string;
   status: FormStatus;
   version: number;
   questionCount: number;
