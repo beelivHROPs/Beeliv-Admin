@@ -80,6 +80,26 @@ export type AccountSetupProps = {
   uploadPhoto?: (file: File) => Promise<void>;
 };
 
+/** Phones only: loading shimmer drawn on the real phone setup frame (logo row, step bar, welcome card, title, fields, button). Also used by the setup route's loading file. */
+export function SetupPhoneSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading account setup" className="flex flex-col gap-5 min-[768px]:hidden">
+      <h1 className="sr-only">Account setup</h1>
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2.5"><span className="ap-sk-box size-11 rounded-xl" /><span className="ap-sk-box h-4 w-24 rounded-md" /></span>
+        <span className="ap-sk-box h-3.5 w-16 rounded-md" />
+      </div>
+      <span className="ap-sk-box -mt-2 h-1.5 w-full rounded-full" />
+      <span className="ap-sk-box h-[80px] w-full rounded-[22px]" />
+      <span className="flex flex-col gap-2"><span className="ap-sk-box h-8 w-44 rounded-lg" /><span className="ap-sk-box h-4 w-4/5 rounded-md" /></span>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="flex flex-col gap-2"><span className="ap-sk-box h-4 w-24 rounded-md" /><span className="ap-sk-box h-[50px] w-full rounded-[14px]" /></span>
+      ))}
+      <span className="ap-sk-box mt-2 h-12 w-full rounded-full" />
+    </div>
+  );
+}
+
 export function AccountSetup(props: AccountSetupProps) {
   const { portal, mode, service } = props;
   const live = useSetup(service);
@@ -92,7 +112,9 @@ export function AccountSetup(props: AccountSetupProps) {
   return (
     <div className={`mx-auto min-h-dvh w-full px-4 pt-4 pb-6 min-[768px]:px-8 min-[768px]:pt-8 min-[1024px]:pb-16 ${ready ? "max-w-[1120px]" : "max-w-[640px]"}`}>
       {live.status === "loading" || alreadyActive ? (
-        <div role="status" aria-busy="true" aria-label="Loading account setup" className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-12 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-8">
+        <>
+        <SetupPhoneSkeleton />
+        <div role="status" aria-busy="true" aria-label="Loading account setup" className="mx-auto flex w-full max-w-[1120px] flex-col gap-5 pt-12 max-[767px]:hidden min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-8">
           <h1 className="sr-only">Account setup</h1>
           <div className="flex flex-col gap-5">
             <div className="ap-sk-box h-[150px] rounded-[26px] min-[1024px]:h-[220px]" />
@@ -100,6 +122,7 @@ export function AccountSetup(props: AccountSetupProps) {
           </div>
           <div className="ap-sk-box h-[380px] rounded-[22px]" />
         </div>
+        </>
       ) : !live.data ? (
         <div className="pt-4">
           <h1 className="sr-only">Account setup</h1>
