@@ -6,6 +6,7 @@
  * page (header, Preview, Actions, Details); phone follows sheet PA_DocView (head card, preview, facts, Verify and
  * "Something is wrong with it" at the end). Opening the page records the opening, which the database needs before a decision.
  */
+import { PdfFrame } from "@/components/shared/documents/PdfPages";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -102,7 +103,7 @@ export function LiveDocumentPage({ applicationId, slot }: { applicationId: strin
     fileState === "loading" ? <div className={`ap-shimmer ${tall} rounded-2xl`} role="status" aria-busy="true" aria-label="Loading the file" />
     : fileState === "none" ? <Empty text={doc?.state === "checking" ? "The file is still being checked for viruses." : doc?.state === "missing" ? "No file has been uploaded yet." : "You can't open this file."} />
     : fileState === "error" || !url || !doc ? <Empty text="We couldn't show this file." action={doc ? <button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={() => void openFile(doc)}>Try again</button> : null} />
-    : isPdf(doc.mediaType) ? <iframe title={`${label} for ${name}`} src={`${url}#toolbar=0&navpanes=0&view=FitH`} className={`block ${tall} w-full rounded-2xl border-0 bg-white`} referrerPolicy="no-referrer" />
+    : isPdf(doc.mediaType) ? <PdfFrame url={url} title={`${label} for ${name}`} className={`${tall} rounded-2xl`} />
     // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL; next/image would proxy and cache it
     : isImage(doc.mediaType) ? <img src={url} alt={`${label} for ${name}`} referrerPolicy="no-referrer" className="mx-auto block max-h-[68vh] w-auto max-w-full rounded-2xl object-contain" onError={() => setFileState("error")} />
     : <Empty text="This file type can't be shown here." action={<button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={() => void reopenInTab()}>Open the file</button>} />;

@@ -209,10 +209,13 @@ export function OfferDetailView({ id }: { id: string }) {
         ) : null}
         <PaHead avatar={<AdminAvatar name={o.applicant.name} photoUrl={o.applicant.photoUrl} placementId={o.applicant.id} size={48} />} name={o.applicant.name} sub={`${o.role} · ${o.client}`} chip={[o.status === "pending-approval" ? "Waiting approval" : STATUS_TEXT[o.status], TONE[o.status]]} />
         {notice ? (
-          <div className="pa-card flex items-center gap-3 px-3.5 py-3" role={notice.kind === "error" ? "alert" : "status"}>
-            <span className={`flex-1 text-[14px] ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span>
-            {notice.kind === "error" && notice.text.startsWith("Draw your signature first") ? <Link href="/admin/settings#s-signature" className="pa-link text-[14px] font-bold">Draw signature</Link> : null}
-            <button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button>
+          // The message gets the full width; its actions sit on one line under it (never squeezed beside it).
+          <div className="pa-card flex flex-col gap-2 px-4 py-3.5" role={notice.kind === "error" ? "alert" : "status"}>
+            <span className={`text-[14px] leading-snug ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span>
+            <span className="flex items-center gap-5">
+              {notice.kind === "error" && notice.text.startsWith("Draw your signature first") ? <Link href="/admin/settings#s-signature" className="pa-link text-[14px] font-bold">Draw signature</Link> : null}
+              <button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button>
+            </span>
           </div>
         ) : null}
         {o.needsAttention && o.status === "approved" ? <p className="pa-sub whitespace-normal! text-[14px]!">Approved by Operations and ready to send.</p> : null}
@@ -231,7 +234,8 @@ export function OfferDetailView({ id }: { id: string }) {
           {o.status !== "withdrawn" ? <Link href={`/admin/recruitment/offers/${o.id}/letter`} className="pa-row">{tile(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Offer letter</span><span className="pa-sub block">View or download the PDF</span></span>{CH}</Link> : null}
           {row("preview", <><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" /></>, "What the applicant sees")}
           {row("pay", <><path d="M3 7h18v10H3z" /><circle cx="12" cy="12" r="2.5" /></>, "Pay terms", `${o.pay.length} ${o.pay.length === 1 ? "line" : "lines"}`)}
-          {row("approval", <><path d="M5 12l4 4L19 6" /></>, "Approval", approvalText)}
+          {/* Only when an approval was really asked for (pay outside the job's range). Pay inside the range goes straight out. */}
+          {o.approval !== null ? row("approval", <><path d="M5 12l4 4L19 6" /></>, "Approval", approvalText) : null}
           {o.status === "accepted" ? row("convert", <><path d="M16 11V7a4 4 0 0 0-8 0v4M5 11h14v10H5z" /></>, "Convert to staff", o.activation ? (o.activation.placed ? "Placed" : "Starts on the start date") : "Not done yet") : null}
           {row("history", <><path d="M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4" /></>, "History", last ? last.action : undefined)}
           <Link href={applicantRecordHref(o.applicant.id)} className="pa-row">{tile(<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />)}<span className="min-w-0 flex-1"><span className="pa-nm block text-[15px]!">Applicant profile</span></span>{CH}</Link>
