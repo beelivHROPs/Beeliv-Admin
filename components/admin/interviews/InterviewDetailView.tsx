@@ -121,6 +121,7 @@ export function InterviewDetailView({ id }: { id: string }) {
       ...(d.location ? [["Where", d.location] as [string, React.ReactNode]] : []),
       ...(d.link ? [["Link", <a key="l" href={d.link} target="_blank" rel="noopener noreferrer" className="pa-link">Join the call</a>] as [string, React.ReactNode]] : []),
       ["Interviewer", d.interviewer?.name ?? "Not set"],
+      ...(d.clientRequest ? [["Requested by", d.clientRequest.by] as [string, React.ReactNode], ["Client", d.clientRequest.joins ? "Joining the call" : "Not joining"] as [string, React.ReactNode]] : []),
     ];
     const primary = c.canSchedule && !d.at ? { label: "Schedule interview", run: () => setIntent({ kind: "schedule", row: d }) } : canScore ? { label: d.scorecard.submittedAt ? "Update score and notes" : "Add score and notes", run: () => setPanel("score") } : null;
     return (
@@ -134,6 +135,7 @@ export function InterviewDetailView({ id }: { id: string }) {
         ) : null}
         <PaHead avatar={<AdminAvatar name={d.candidateName} placementId={d.applicantId} size={48} />} name={d.candidateName} sub={`${d.vacancy} · ${d.client}`} chip={[chip.text, chip.tone]} />
         <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
+        {d.status === "scheduled" && d.clientRequest?.declined ? <ClientDeclined r={d.clientRequest} /> : null}
         <p className="pa-cap" style={{ marginBottom: -6 }}>{d.stageName || "Details"}</p>
         <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>
         <div className="pa-card">
@@ -215,6 +217,12 @@ export function InterviewDetailView({ id }: { id: string }) {
               <p className="mt-2 text-[15px] leading-snug break-words">
                 <b>{d.stageName}</b> for {d.vacancy}, {d.client}
               </p>
+              {d.clientRequest ? (
+                <p className="mt-1 text-[14px] text-(--ap-muted)">
+                  Requested by <b className="text-(--ap-ink)">{d.clientRequest.by}</b> · {d.clientRequest.joins ? "Client joining the call" : "Beeliv runs it"}
+                </p>
+              ) : null}
+              {d.status === "scheduled" && d.clientRequest?.declined ? <ClientDeclined r={d.clientRequest} /> : null}
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-(--ap-ink-2)">
                 <InterviewStatusChip status={d.status} />
                 {d.at ? (
@@ -560,5 +568,14 @@ function DetailSkeleton() {
       <div className="ap-shimmer mb-4 h-[170px] rounded-2xl" />
       <div className="ap-shimmer h-[360px] rounded-2xl" />
     </div>
+  );
+}
+
+/** The client said they can't make the booked time: HR picks a new one (Reschedule clears this). */
+function ClientDeclined({ r }: { r: NonNullable<InterviewDetail["clientRequest"]> }) {
+  return (
+    <p role="status" className="mt-2 rounded-xl bg-(--ap-warn-bg) px-3.5 py-2.5 text-[14px] leading-snug text-(--ap-ink)">
+      <b>{r.by} can&apos;t make this time.</b> {r.declineNote ? `"${r.declineNote}" ` : ""}Reschedule to pick a new one.
+    </p>
   );
 }

@@ -95,6 +95,19 @@ export interface InterviewRow {
   nextAction: string | null;
   /** True when HR must act now (red attention mark). */
   needsAttention: boolean;
+  /** Live only: the client asked for this interview (client-interview.sql). */
+  clientRequest?: ClientRequest | null;
+}
+
+export interface ClientRequest {
+  candidateId: string;
+  /** The client's name, as shown in "Requested by". */
+  by: string;
+  /** The client joins the call (they get the time and link). */
+  joins: boolean;
+  /** The client said they can't make it: HR rebooks. */
+  declined: boolean;
+  declineNote: string | null;
 }
 
 export interface InterviewHistoryEntry {
@@ -193,6 +206,9 @@ export interface ScheduleInput {
   link: string;
   /** Required when rescheduling. */
   reason?: string;
+  /** Live only: a client-requested interview, and whether the client joins the call. */
+  clientCandidateId?: string;
+  clientJoins?: boolean;
 }
 
 export interface ConflictQuery {

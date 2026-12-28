@@ -6,12 +6,13 @@
  * action (Share with the client / Save) at the end of the page. Live uses the same share calls as the desktop card;
  * localhost sample mode keeps changes on this screen only.
  */
+import Link from "next/link";
 import { useState } from "react";
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { useClientReviews } from "@/lib/admin/client-review/hooks";
 import { toast } from "@/components/ui/toast";
 import type { ApplicantDetail } from "@/lib/admin/applicants/types";
-import { CLIENT_ANSWER, useCandidateShare, type SharedCandidate } from "./LiveClientReview";
+import { CLIENT_ANSWER, clientInterviewOf, useCandidateShare, type SharedCandidate } from "./LiveClientReview";
 import { Group, when } from "./PhoneApplicantSection";
 import "@/components/admin/phone/pa.css";
 
@@ -35,7 +36,7 @@ export function ApplicantClientReview({ a }: { a: ApplicantDetail }) {
 function Live({ a }: { a: ApplicantDetail }) {
   const client = a.client || "the client";
   const s = useCandidateShare(a.id, client);
-  return <Page client={client} v={{ loading: !s.data && !s.failed, failed: s.failed && !s.data, retry: s.load, item: s.item, canShare: !!s.data?.canShare, busy: s.busy, share: s.share, withdraw: () => void s.withdraw() }} />;
+  return <Page client={client} applicationId={a.id} v={{ loading: !s.data && !s.failed, failed: s.failed && !s.data, retry: s.load, item: s.item, canShare: !!s.data?.canShare, busy: s.busy, share: s.share, withdraw: () => void s.withdraw() }} />;
 }
 
 function Sample({ a }: { a: ApplicantDetail }) {
@@ -44,16 +45,17 @@ function Sample({ a }: { a: ApplicantDetail }) {
   const row = list.data?.rows.find((r) => r.applicantId === a.id) ?? null;
   const [local, setLocal] = useState<SharedCandidate | null | undefined>(undefined);
   const fromRow: SharedCandidate | null = row && row.status !== "ready" && row.submittedAt
-    ? { profile: "", interview: "", sharedAt: row.submittedAt, withdrawn: row.status !== "submitted", feedback: row.decision === "awaiting" ? "" : row.decision, feedbackAt: "", comments: [] }
+    ? { join: false, iv: null, profile: "", interview: "", sharedAt: row.submittedAt, withdrawn: row.status !== "submitted", feedback: row.decision === "awaiting" ? "" : row.decision, feedbackAt: "", comments: [] }
     : null;
   const item = local === undefined ? fromRow : local;
   return (
     <Page
       client={client}
+      applicationId={a.id}
       v={{
         loading: !list.data && list.status === "loading", failed: false, retry: list.retry, item, canShare: true, busy: false,
         share: async (profile, interview) => {
-          setLocal({ ...(item ?? { feedback: "", feedbackAt: "", comments: [] }), profile, interview, sharedAt: item?.sharedAt || new Date().toISOString(), withdrawn: false });
+          setLocal({ ...(item ?? { join: false, iv: null, feedback: "", feedbackAt: "", comments: [] }), profile, interview, sharedAt: item?.sharedAt || new Date().toISOString(), withdrawn: false });
           toast.add({ title: "Sample only", description: undefined, type: "success" });
           return null;
         },
@@ -63,7 +65,7 @@ function Sample({ a }: { a: ApplicantDetail }) {
   );
 }
 
-function Page({ client, v }: { client: string; v: View }) {
+function Page({ client, applicationId, v }: { client: string; applicationId: string; v: View }) {
   const { item } = v;
   const shared = !!item && !item.withdrawn;
   const [editing, setEditing] = useState(false);
@@ -110,6 +112,18 @@ function Page({ client, v }: { client: string; v: View }) {
             {item?.feedbackAt ? <span className="pa-q-note">{when(item.feedbackAt)}</span> : null}
           </div>
         ) : null}
+        {(() => {
+          const ci = clientInterviewOf(item, applicationId, client);
+          return ci ? (
+            <Link href={ci.href} className="pa-row">
+              <span className="min-w-0 flex-1">
+                <span className="pa-nm block text-[15px]!">{ci.action === "Book interview" ? "Book the client interview" : "Client interview"}</span>
+                <span className="pa-sub block whitespace-normal!" style={ci.action === "Rebook" ? { color: "#b4233c" } : undefined}>{ci.text}</span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-none text-(--ap-muted)"><path d="M9 6l6 6-6 6" /></svg>
+            </Link>
+          ) : null;
+        })()}
       </Group>
 
       {shared && !editing && (item?.profile || item?.interview) ? (

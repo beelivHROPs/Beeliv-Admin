@@ -175,6 +175,16 @@ function live(r: InterviewRow): InterviewRow {
 }
 
 function build(): Item[] {
+  const items = seedItems();
+  // Sample client-requested interviews (client-interview.sql): one booked where the client can't make it, one waiting to be booked.
+  const booked = items.find((x) => x.row.status === "scheduled");
+  if (booked) booked.row = withNext({ ...booked.row, clientRequest: { candidateId: "cand-sample-1", by: booked.row.client, joins: true, declined: true, declineNote: "Thursday morning works better." } });
+  const waiting = items.find((x) => x.row.status === "to-schedule");
+  if (waiting) waiting.row = { ...waiting.row, clientRequest: { candidateId: "cand-sample-2", by: waiting.row.client, joins: false, declined: false, declineNote: null } };
+  return items;
+}
+
+function seedItems(): Item[] {
   return SEEDS.map(([n, name, v, stageId, day, hour, who, method, status, ratings, rec], i) => {
     const vac = VACANCIES[v];
     const stage = STAGES.find((s) => s.id === stageId) ?? STAGES[0];
@@ -432,7 +442,7 @@ export const mockInterviewsAdapter: InterviewsAdapter = {
     if (!who) throw new Error("Unknown interviewer");
     return mutate(id, (it) => ({
       ...it,
-      row: { ...it.row, status: "scheduled", at: input.at, durationMins: input.durationMins, interviewer: who, method: input.method, location: input.method === "in-person" ? input.location : null, link: input.method === "video" && input.link.trim() ? input.link.trim() : null },
+      row: { ...it.row, status: "scheduled", at: input.at, durationMins: input.durationMins, interviewer: who, method: input.method, location: input.method === "in-person" ? input.location : null, link: input.method === "video" && input.link.trim() ? input.link.trim() : null, clientRequest: it.row.clientRequest ? { ...it.row.clientRequest, joins: input.clientJoins ?? it.row.clientRequest.joins, declined: false, declineNote: null } : it.row.clientRequest },
       history: hist(it, "Interview scheduled", STATUS_LABEL[it.row.status], "Scheduled", null),
     }));
   },
@@ -445,7 +455,7 @@ export const mockInterviewsAdapter: InterviewsAdapter = {
     syncBridged();
     const d = mutate(id, (it) => ({
       ...it,
-      row: { ...it.row, status: "scheduled", at: input.at, durationMins: input.durationMins, interviewer: who, method: input.method, location: input.method === "in-person" ? input.location : null, link: input.method === "video" && input.link.trim() ? input.link.trim() : null },
+      row: { ...it.row, status: "scheduled", at: input.at, durationMins: input.durationMins, interviewer: who, method: input.method, location: input.method === "in-person" ? input.location : null, link: input.method === "video" && input.link.trim() ? input.link.trim() : null, clientRequest: it.row.clientRequest ? { ...it.row.clientRequest, joins: input.clientJoins ?? it.row.clientRequest.joins, declined: false, declineNote: null } : it.row.clientRequest },
       history: hist(it, "Interview rescheduled", STATUS_LABEL[it.row.status], "Scheduled", input.reason ?? null),
     }));
     // The candidate gets the new time and a notification (Applicant mock) when the interview came from their request.

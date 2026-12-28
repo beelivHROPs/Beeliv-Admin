@@ -34,6 +34,7 @@ type ItemDto = {
   interviewerName: string; scores: Scores | null; recommendation: "strongly_recommend" | "recommend" | "not_recommended" | null; outcome: InterviewOutcome | null;
   note: string | null; updatedAt: string; applicationId: string; applicationRevision: number; applicantName: string;
   vacancyId: string; vacancyTitle: string; clientName: string; outletName: string | null;
+  candidateId?: string | null; clientJoins?: boolean; clientDeclined?: boolean; clientDeclineNote?: string | null; requestedBy?: string | null;
 };
 type ListDto = { canManage: boolean; items: ItemDto[] };
 type AppRowDto = { applicationId: string; vacancyId: string; role: string; clientName: string; applicantName: string; lifecycle: string; stage: number; submittedAt: string };
@@ -99,8 +100,9 @@ const plusDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 /* ---------- mapping ---------- */
 const revisions = new Map<string, number>();
 
-function nextOf(r: Pick<InterviewRow, "status" | "at">): { nextAction: string | null; needsAttention: boolean } {
+function nextOf(r: Pick<InterviewRow, "status" | "at" | "clientRequest">): { nextAction: string | null; needsAttention: boolean } {
   if (r.status === "to-schedule") return { nextAction: "Schedule interview", needsAttention: true };
+  if (r.status === "scheduled" && r.clientRequest?.declined) return { nextAction: "Client can't make it: rebook", needsAttention: true };
   if (r.status === "scheduled" && r.at && new Date(r.at).getTime() < Date.now()) return { nextAction: "Record outcome", needsAttention: true };
   if (r.status === "scheduled") return { nextAction: "Interview upcoming", needsAttention: false };
   return { nextAction: null, needsAttention: false };
@@ -132,6 +134,9 @@ function toRow(i: ItemDto): InterviewRow {
     recommendation: i.recommendation,
     nextAction: null,
     needsAttention: false,
+    clientRequest: i.candidateId
+      ? { candidateId: i.candidateId, by: i.requestedBy || i.clientName, joins: i.clientJoins === true, declined: i.clientDeclined === true, declineNote: i.clientDeclineNote ?? null }
+      : null,
   };
   revisions.set(row.id, i.revision);
   return { ...row, ...nextOf(row) };
@@ -221,6 +226,19 @@ async function history(applicationId: string): Promise<InterviewHistoryEntry[]> 
 
 const listeners = new Set<(e: AdapterEvent) => void>();
 const changed = () => listeners.forEach((l) => l("reset"));
+
+/** The client asked to interview this applicant (shared candidate, "Wants an interview"). Null when not, or unreadable. */
+async function clientAsked(applicationId: string): Promise<{ candidateId: string; joins: boolean } | null> {
+  try {
+    const res = await fetch("/api/admin/candidates/get", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId }) });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; item?: { id?: unknown; feedback?: unknown; withdrawn?: unknown; interviewJoin?: unknown } | null } | null;
+    const it = j?.ok === true ? j.item : null;
+    if (!it || typeof it.id !== "string" || !UUID.test(it.id) || it.withdrawn === true || it.feedback !== "interview-requested") return null;
+    return { candidateId: it.id, joins: it.interviewJoin === true };
+  } catch {
+    return null;
+  }
+}
 
 /* ---------- writes ---------- */
 function placeOf(input: { method: InterviewMethod; location: string; link: string }): string {
@@ -324,8 +342,11 @@ export const liveInterviewsAdapter: InterviewsAdapter = {
       if (e instanceof RestrictedError) throw e;
       return null;
     }
-    const open = app.lifecycle === "submitted" && (app.stage === 1 || app.stage === 2) && !hasScheduled;
-    return toDetail(pendingRow(app), null, list.canManage, open, hist);
+    const asked = await clientAsked(k.applicationId);
+    const stages = asked ? [1, 2, 3, 5] : [1, 2];
+    const open = app.lifecycle === "submitted" && stages.includes(app.stage) && !hasScheduled;
+    const row = pendingRow(app);
+    return toDetail(asked ? { ...row, clientRequest: { candidateId: asked.candidateId, by: app.clientName, joins: asked.joins, declined: false, declineNote: null } } : row, null, list.canManage, open, hist);
   },
 
   /** Advisory only and not part of the live contract yet: no clash warnings rather than invented ones. */
@@ -339,6 +360,7 @@ export const liveInterviewsAdapter: InterviewsAdapter = {
     const r = await call<{ interviewId: string; revision: number }>("interview-save", {
       applicationId: k.applicationId, startsAt: withOffset(input.at), durationMins: input.durationMins, mode: MODE[input.method],
       location: placeOf(input), interviewerName: (input.interviewerName ?? "").trim(), ...(input.reason?.trim() ? { note: input.reason.trim() } : {}),
+      ...(input.clientCandidateId ? { candidateId: input.clientCandidateId, clientJoins: input.clientJoins === true } : {}),
     });
     const next = interviewKey(k.applicationId, r.interviewId);
     revisions.set(next, r.revision);
@@ -352,6 +374,7 @@ export const liveInterviewsAdapter: InterviewsAdapter = {
     const r = await call<{ revision: number }>("interview-save", {
       applicationId: k.applicationId, interviewId: k.interviewId, expectedRevision, startsAt: withOffset(input.at), durationMins: input.durationMins,
       mode: MODE[input.method], location: placeOf(input), interviewerName: (input.interviewerName ?? "").trim(), ...(input.reason?.trim() ? { note: input.reason.trim() } : {}),
+      ...(input.clientCandidateId ? { clientJoins: input.clientJoins === true } : {}),
     });
     revisions.set(key, r.revision);
     return reload(key);
