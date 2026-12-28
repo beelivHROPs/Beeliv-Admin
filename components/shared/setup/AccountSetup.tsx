@@ -668,23 +668,28 @@ function SetupFlow({ data, setData, reload, service, mode, portal, brand, what, 
       <div className="flex flex-col gap-5 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-8">
         {/* Left: welcome + progress, sticky on desktop. Below 1024px only the compact welcome shows here. */}
         <aside aria-label="Your progress" className="flex min-w-0 flex-col gap-5 min-[1024px]:sticky min-[1024px]:top-6">
-          <section aria-labelledby="journey-title" className={`${heroSurface(portal)} p-5 max-[767px]:hidden min-[1024px]:p-6`}>
+          {/* Phones (DK_Setup_phone): a compact welcome on the first step only; later steps go straight to the form. */}
+          <section aria-labelledby="journey-title" className={`${heroSurface(portal)} p-5 ${shownIndex <= 0 ? "max-[767px]:rounded-[22px] max-[767px]:px-[18px] max-[767px]:py-4" : "max-[767px]:hidden"} min-[1024px]:p-6`}>
             <JourneyHeroDeco />
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[13px] font-bold max-[1023px]:hidden">You&rsquo;re invited</p>
-                <h1 id="journey-title" className="text-[21px] leading-[1.15] font-bold min-[1024px]:mt-3 min-[1024px]:text-[28px]">
+                <h1 id="journey-title" className="text-[21px] leading-[1.15] font-bold max-[767px]:text-[19px] min-[1024px]:mt-3 min-[1024px]:text-[28px]">
                   {first ? `Welcome, ${first}` : `Welcome to ${brand}`}
                 </h1>
+                <p className="mt-2 flex items-center gap-2 text-[13px] text-white/90 min-[768px]:hidden">
+                  <LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">{[data.invite?.title, data.invite?.place].filter(Boolean).join(" · ") || "Your account"} · set by Beeliv</span>
+                </p>
                 {data.invite && (data.invite.title || data.invite.place || data.invite.startDate) ? (
-                  <p className="mt-1.5 text-[14px] leading-snug font-semibold text-white/90">
+                  <p className="mt-1.5 text-[14px] leading-snug font-semibold text-white/90 max-[767px]:hidden">
                     {[data.invite.title, data.invite.place, data.invite.startDate ? `Starts ${new Date(`${data.invite.startDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : null].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
-                {data.invite?.invitedBy ? <p className="mt-1 text-[13px] text-white/75">Invited by {data.invite.invitedBy}</p> : null}
+                {data.invite?.invitedBy ? <p className="mt-1 text-[13px] text-white/75 max-[767px]:text-[12.5px]">Invited by {data.invite.invitedBy}</p> : null}
               </div>
             </div>
-            <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-white/14 px-3.5 py-3 min-[1024px]:mt-4 min-[1024px]:px-4">
+            <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-white/14 px-3.5 py-3 max-[767px]:hidden min-[1024px]:mt-4 min-[1024px]:px-4">
               <LockKeyhole className="mt-0.5 size-4 shrink-0 text-white/85" aria-hidden="true" />
               <span className="min-w-0 text-[14px] leading-snug text-white/90">
                 <b className="block font-bold text-white break-all">{data.email}</b>
