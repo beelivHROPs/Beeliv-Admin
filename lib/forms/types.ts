@@ -57,6 +57,10 @@ export interface FormDefinition {
   timeLimitMinutes: number | null;
   /** Percent; null = not set (needs Beeliv confirmation). Never used to decide automatically. */
   passMarkPercent: number | null;
+  /** Staff appraisals: a fresh copy opens at the start of every quarter (lead 2026-12-28). */
+  repeatQuarterly?: boolean;
+  /** Read-only: the quarter this copy is for, e.g. "Q1 2027". */
+  period?: string;
   questions: FormQuestion[];
   updatedAt: string;
   updatedBy: string;

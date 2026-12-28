@@ -46,6 +46,7 @@ function toForm(v: unknown): FormDefinition & { submissionCount?: number } {
     status: f.status === "published" || f.status === "archived" ? f.status : "draft", version: Number(f.version) || 1,
     timeLimitMinutes: typeof f.timeLimitMinutes === "number" ? f.timeLimitMinutes : null, passMarkPercent: typeof f.passMarkPercent === "number" ? f.passMarkPercent : null,
     questions: arr(f.questions) as FormDefinition["questions"], updatedAt: str(f.updatedAt), updatedBy: str(f.updatedBy),
+    repeatQuarterly: f.repeatQuarterly === true, period: str(f.period) || undefined,
     submissionCount: typeof f.submissionCount === "number" ? f.submissionCount : undefined,
   };
 }

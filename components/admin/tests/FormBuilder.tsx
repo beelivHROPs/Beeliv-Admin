@@ -92,13 +92,14 @@ interface Draft {
   vacancyId: string;
   timeLimit: string;
   passMark: string;
+  repeat: boolean;
   questions: FormQuestion[];
 }
 
 const toDraft = (f: FormDefinition | null): Draft =>
   f
-    ? { kind: f.kind, title: f.title, description: f.description, audience: f.audience, clientName: f.clientName ?? "", vacancyId: f.vacancyId ?? "", timeLimit: f.timeLimitMinutes?.toString() ?? "", passMark: f.passMarkPercent?.toString() ?? "", questions: f.questions }
-    : { kind: "test", title: "", description: "", audience: "applicants", clientName: "", vacancyId: "", timeLimit: "", passMark: "", questions: [] };
+    ? { kind: f.kind, title: f.title, description: f.description, audience: f.audience, clientName: f.clientName ?? "", vacancyId: f.vacancyId ?? "", timeLimit: f.timeLimitMinutes?.toString() ?? "", passMark: f.passMarkPercent?.toString() ?? "", repeat: f.repeatQuarterly === true, questions: f.questions }
+    : { kind: "test", title: "", description: "", audience: "applicants", clientName: "", vacancyId: "", timeLimit: "", passMark: "", repeat: false, questions: [] };
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
@@ -113,6 +114,8 @@ function toInput(d: Draft, id?: string): FormInput {
     vacancyId: d.audience === "applicants" && d.vacancyId ? d.vacancyId : undefined,
     timeLimitMinutes: num(d.timeLimit),
     passMarkPercent: d.kind === "test" ? num(d.passMark) : null,
+    // Only staff appraisals carry the repeat switch (tests never send it).
+    ...(d.kind === "appraisal" && d.audience !== "applicants" ? { repeatQuarterly: d.repeat } : {}),
     questions: d.questions.map((q) => ({ ...q, prompt: q.prompt.trim(), options: q.options?.map((o) => ({ ...o, label: o.label.trim() })) })),
   };
 }
@@ -495,6 +498,17 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
                   <span className={LABEL}>Which client</span>
                   <Choice label="Which client" value={draft.clientName} placeholder="Choose a client" options={clients.map((c) => ({ value: c, label: c }))} onChange={(v) => set({ clientName: v })} invalid={!!errors.client} />
                   <FieldError text={errors.client} />
+                </div>
+              ) : null}
+              {draft.kind === "appraisal" && draft.audience !== "applicants" ? (
+                <div className="min-[768px]:order-5 min-[768px]:col-span-2">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-(--ap-line) bg-(--ap-surface) p-3.5">
+                    <input type="checkbox" className="mt-0.5 size-[18px] flex-none cursor-pointer accent-(--ap-violet)" checked={draft.repeat} onChange={(e) => set({ repeat: e.target.checked })} />
+                    <span className="min-w-0">
+                      <b className="block text-[14.5px]">Repeat every quarter</b>
+                      <span className="mt-0.5 block text-[13px] text-(--ap-muted)">A fresh copy opens on 1 Jan, 1 Apr, 1 Jul and 1 Oct and staff are told. Last quarter&apos;s closes; its answers are kept.{initial?.period ? ` This copy is for ${initial.period}.` : ""}</span>
+                    </span>
+                  </label>
                 </div>
               ) : null}
               <MoreOptions>
