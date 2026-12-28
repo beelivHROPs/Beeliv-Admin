@@ -69,7 +69,10 @@ export function QuestionEditor({
   onMove,
   onDuplicate,
   onDelete,
+  phone = false,
 }: {
+  /** Phone question page: no card, no stacked action buttons, text links instead of icon buttons. */
+  phone?: boolean;
   q: FormQuestion;
   index: number;
   total: number;
@@ -109,8 +112,8 @@ export function QuestionEditor({
   };
 
   return (
-    <li className="rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-4 min-[768px]:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <li className={phone ? "min-w-0" : "rounded-2xl border border-(--ap-line) bg-(--ap-surface) p-4 min-[768px]:p-5"}>
+      {phone ? null : <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[15px] font-bold text-(--ap-ink)">Question {index + 1}</h3>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className="ap-btn ap-btn-s ap-btn-sm" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move question ${index + 1} up`}>
@@ -126,9 +129,9 @@ export function QuestionEditor({
             <Trash2 className="size-4" aria-hidden="true" /> Delete
           </button>
         </div>
-      </div>
+      </div>}
 
-      <div className="grid gap-3.5">
+      <div className="grid min-w-0 gap-3.5">
         <div>
           <label htmlFor={`${fid}-prompt`} className={LABEL}>Question</label>
           <textarea id={`${fid}-prompt`} className="ap-input" rows={2} value={q.prompt} maxLength={500} aria-invalid={!!errors?.prompt || undefined} onChange={(e) => set({ prompt: e.target.value })} />
@@ -155,17 +158,21 @@ export function QuestionEditor({
               <legend className={LABEL}>Choices</legend>
               <div className="grid gap-2">
                 {options.map((o, i) => (
-                  <div key={o.id} className="flex items-center gap-2">
-                    <input className="ap-input" aria-label={`Choice ${i + 1}`} value={o.label} maxLength={200} onChange={(e) => setOption(o.id, e.target.value)} />
+                  <div key={o.id} className="flex min-w-0 items-center gap-2">
+                    <input className="ap-input min-w-0 flex-1" aria-label={`Choice ${i + 1}`} value={o.label} maxLength={200} onChange={(e) => setOption(o.id, e.target.value)} />
+                    {phone ? (
+                      options.length > 2 ? <button type="button" className="shrink-0 border-0 bg-transparent px-1 text-[14px] font-bold text-(--ap-violet)" onClick={() => removeOption(o.id)} aria-label={`Remove choice ${i + 1}`}>Remove</button> : null
+                    ) : (
                     <button type="button" className="ap-btn ap-btn-s ap-btn-sm shrink-0" onClick={() => removeOption(o.id)} disabled={options.length <= 2} aria-label={`Remove choice ${i + 1}`}>
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
+                    )}
                   </div>
                 ))}
               </div>
               {errors?.options ? <p role="alert" className="mt-1.5 text-[13px] font-semibold text-(--ap-rose)">{errors.options}</p> : null}
               <button type="button" className="ap-btn ap-btn-s ap-btn-sm mt-2" onClick={() => set({ options: [...options, { id: newId(`${q.id}-o`), label: "" }] })}>
-                <Plus className="size-4" aria-hidden="true" /> Add a choice
+                {phone ? null : <Plus className="size-4" aria-hidden="true" />} Add a choice
               </button>
             </fieldset>
           )
@@ -238,6 +245,11 @@ export function QuestionEditor({
         ) : (
           <p className="text-[12px] text-(--ap-muted)">Appraisal answers are collected, not scored.</p>
         )}
+        {phone ? (
+          <button type="button" className="justify-self-start border-0 bg-transparent p-0 py-2 text-[15px] font-bold text-[#b4233c]" onClick={onDelete}>
+            Delete this question
+          </button>
+        ) : null}
       </div>
     </li>
   );
