@@ -807,7 +807,7 @@ const PAGE_TITLES: [string, string][] = [
   ["/admin/recruitment/documentation", "Documentation"],
   ["/admin/recruitment/assessments", "Assessments"],
   ["/admin/recruitment/talent-pool", "Talent pool"],
-  ["/admin/recruitment/tests", "Tests"],
+  ["/admin/recruitment/tests", "Appraisals"],
   ["/admin/recruitment/client-review", "Client review"],
   ["/admin/clients/requests", "Client requests"],
   ["/admin/clients/payroll", "Payroll"],
@@ -891,7 +891,7 @@ function pageTitle(pathname: string, search = "") {
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/documents\/[^/]+\/?$/.test(pathname)) return "Document";
   if (/^\/admin\/recruitment\/interviews\/[^/]+\/?$/.test(pathname)) return "Interview";
-  if (pathname === "/admin/recruitment/tests") return "Tests and forms";
+  if (pathname === "/admin/recruitment/tests") return "Appraisals";
   if (pathname === "/admin/recruitment/tests/new") return "New test or form";
   if (/^\/admin\/recruitment\/tests\/[^/]+\/?$/.test(pathname)) return "Edit test or form";
   if (/^\/admin\/recruitment\/tests\/[^/]+\/results\/?$/.test(pathname)) return "Results";

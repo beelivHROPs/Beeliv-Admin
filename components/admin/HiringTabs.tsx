@@ -16,7 +16,6 @@ const STAGES: Stage[] = [
   { label: "Jobs", href: "/admin/jobs", on: (p) => p === "/admin/jobs" || (/^\/admin\/recruitment\/vacancies\/[^/]+$/.test(p) && !/\/(new|settings)$/.test(p)) || p === "/admin/recruitment/vacancies" || p === "/admin/recruitment/shortlisting" },
   { label: "Applicants", href: "/admin/recruitment/applicants", on: (p, s) => p === "/admin/recruitment/applicants" && s !== TALENT },
   { label: "Interviews", href: "/admin/recruitment/interviews", on: (p) => p === "/admin/recruitment/interviews" },
-  { label: "Tests", href: "/admin/recruitment/tests", on: (p) => p === "/admin/recruitment/tests" || p === "/admin/recruitment/assessments" },
   { label: "Client review", href: "/admin/recruitment/client-review", on: (p) => p === "/admin/recruitment/client-review" },
   { label: "Offers", href: "/admin/recruitment/offers", on: (p) => p === "/admin/recruitment/offers" },
   { label: "Documentation", href: "/admin/recruitment/documentation", on: (p) => p === "/admin/recruitment/documentation" },

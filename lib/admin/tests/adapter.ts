@@ -52,6 +52,8 @@ export interface ResultQuery {
 
 export interface SubmissionRow {
   id: string;
+  /** The application this answer belongs to (applicant tests). */
+  applicationId?: string;
   takerId: string;
   takerName: string;
   takerType: "applicant" | "staff";

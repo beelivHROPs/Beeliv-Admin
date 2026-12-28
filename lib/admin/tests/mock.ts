@@ -108,6 +108,8 @@ export const mockTestsAdapter: TestsAdapter = {
       .sort((a, b) => cmpIso(a.submittedAt ?? a.startedAt, b.submittedAt ?? b.startedAt, q.sort === "newest" ? "desc" : "asc"))
       .map((s) => ({
         id: s.id,
+        // Preview: an applicant's sample answers use the application id as the taker id.
+        applicationId: s.applicationId ?? (s.takerType === "applicant" ? s.takerId : undefined),
         takerId: s.takerId,
         takerName: s.takerName,
         takerType: s.takerType,

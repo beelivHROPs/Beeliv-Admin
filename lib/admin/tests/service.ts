@@ -23,3 +23,24 @@ export const listResults: TestsAdapter["listResults"] = (id, q) => adapter.listR
 export const getSummary: TestsAdapter["getSummary"] = (id) => adapter.getSummary(id);
 export const getSubmission: TestsAdapter["getSubmission"] = (id) => adapter.getSubmission(id);
 export const saveMarks: TestsAdapter["saveMarks"] = (id, m, r) => adapter.saveMarks(id, m, r);
+
+/** An applicant's test, for their profile: the job's own test first, then any test for every applicant they took. */
+export interface ApplicantTest {
+  formId: string;
+  title: string;
+  /** Null = the job has a test but this applicant has not sent it yet. */
+  submissionId: string | null;
+}
+export async function findApplicantTest(applicationId: string, vacancyId: string): Promise<ApplicantTest | null> {
+  const page = await adapter.listForms({ search: "", tab: "tests", status: "", sort: "updated", pageSize: 500 });
+  const forApplicants = page.rows.filter((r) => r.audience === "applicants");
+  const own = forApplicants.filter((r) => r.vacancyId === vacancyId);
+  const general = forApplicants.filter((r) => !r.vacancyId);
+  for (const f of [...own, ...general]) {
+    const res = await adapter.listResults(f.id, { search: "", sort: "newest", pageSize: 5000 });
+    const hit = res?.rows.find((x) => x.applicationId === applicationId);
+    if (hit) return { formId: f.id, title: f.title, submissionId: hit.id };
+  }
+  const first = own.find((f) => f.status === "published") ?? own[0];
+  return first ? { formId: first.id, title: first.title, submissionId: null } : null;
+}
