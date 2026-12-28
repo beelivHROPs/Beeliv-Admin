@@ -45,3 +45,26 @@ export async function findApplicantTest(applicationId: string, vacancyId: string
   const first = own.find((f) => f.status === "published") ?? own[0];
   return first ? { formId: first.id, title: first.title, submissionId: null, recommendation: null } : null;
 }
+
+/** One applicant's test result, for the Applicants list "Good match" badge. */
+export interface TestScore {
+  percent: number | null;
+  /** Answers still waiting for a person to mark them. */
+  waiting: number;
+}
+/** The test results of every applicant to these jobs (only the jobs' own tests), by application id. */
+export async function listTestScores(vacancyIds: string[]): Promise<Map<string, TestScore>> {
+  const out = new Map<string, TestScore>();
+  const want = new Set(vacancyIds);
+  if (!want.size) return out;
+  const page = await adapter.listForms({ search: "", tab: "tests", status: "", sort: "updated", pageSize: 500 });
+  const forms = page.rows.filter((r) => r.audience === "applicants" && r.vacancyId && want.has(r.vacancyId));
+  const results = await Promise.all(forms.map((f) => adapter.listResults(f.id, { search: "", sort: "newest", pageSize: 5000 }).catch(() => null)));
+  for (const res of results) {
+    for (const s of res?.rows ?? []) {
+      if (!s.applicationId || !s.score || out.has(s.applicationId)) continue;
+      out.set(s.applicationId, { percent: s.score.percent, waiting: s.score.awaitingMarking });
+    }
+  }
+  return out;
+}

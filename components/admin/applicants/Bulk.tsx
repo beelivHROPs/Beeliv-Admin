@@ -5,7 +5,7 @@
  * Put on hold, Reject or Move to Talent Pool. Each person goes through the SAME single action (same server checks, same
  * history entry, same emails), one after another; anyone the action does not fit is skipped and counted, never forced.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { performApplicantAction } from "@/lib/admin/applicants/hooks";
 import type { ApplicantRow, RecruitmentAction } from "@/lib/admin/applicants/types";
 import type { NoteSheetConfig } from "./NoteSheet";
@@ -34,6 +34,24 @@ export function useBulk(onDone: () => void) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const clear = () => setSelected(new Set());
+  /** Desktop: Shift + click ticks (or unticks) everything from the last one clicked to this one, in the order shown. */
+  const last = useRef<string | null>(null);
+  const pick = (id: string, ids: string[], shift: boolean) => {
+    const from = last.current ? ids.indexOf(last.current) : -1;
+    const to = ids.indexOf(id);
+    last.current = id;
+    if (!shift || from < 0 || to < 0) return toggle(id);
+    const range = ids.slice(Math.min(from, to), Math.max(from, to) + 1);
+    setSelected((s) => { const n = new Set(s); const on = !s.has(id); for (const x of range) { if (on) n.add(x); else n.delete(x); } return n; });
+  };
+  // Esc clears the selection (only while something is selected and no dialog is open).
+  const any = selected.size > 0;
+  useEffect(() => {
+    if (!any) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setSelected(new Set()); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [any]);
 
   async function run(k: BulkKind, rows: ApplicantRow[], note?: string) {
     const picked = rows.filter((r) => selected.has(r.id));
@@ -59,5 +77,5 @@ export function useBulk(onDone: () => void) {
     onDone();
   }
 
-  return { selected, setSelected, toggle, clear, busy, notice, setNotice, run };
+  return { selected, setSelected, toggle, pick, clear, busy, notice, setNotice, run };
 }
