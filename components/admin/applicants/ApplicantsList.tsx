@@ -25,6 +25,9 @@ import { confirmAction } from "@/components/applicant/ConfirmDialog";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
 import { APPLICANT_SORTS, type ApplicantRow, type ApplicantsPage, type ApplicantsQuery } from "@/lib/admin/applicants/types";
 import { InitialsAvatar, StageMark } from "./parts";
+import { X } from "@/components/applicant/icons";
+import { NoteSheet } from "./NoteSheet";
+import { bulkSheet, fits, useBulk, type BulkKind } from "./Bulk";
 import { useUrlParams } from "./url";
 
 const ANY = "__any";
@@ -52,6 +55,8 @@ export function ApplicantsList() {
 
   const live = useApplicantsList(query);
   const writes = useApplicantWrites();
+  const bulk = useBulk(live.retry);
+  const [noteFor, setNoteFor] = useState<Exclude<BulkKind, "shortlist"> | null>(null);
   // Keep showing the previous results while a new filter loads (no skeleton flash).
   const [shown, setShown] = useState<ApplicantsPage | null>(null);
   if (live.data && live.data !== shown) setShown(live.data);
@@ -188,12 +193,36 @@ export function ApplicantsList() {
           )
         ) : (
           <>
-            <ApplicantTable rows={page.rows} menuFor={menuFor} />
-            <ApplicantCards rows={page.rows} menuFor={menuFor} />
+            {bulk.notice ? (
+              <div role={bulk.notice.ok ? "status" : "alert"} className="mb-3 flex items-center gap-3 rounded-xl border border-(--ap-line) bg-(--ap-surface) px-4 py-3">
+                <p className="m-0 min-w-0 flex-1 text-[14px] font-semibold">{bulk.notice.text}</p>
+                <button type="button" aria-label="Dismiss message" onClick={() => bulk.setNotice(null)} className="flex size-9 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-surface-2)"><X className="size-4" aria-hidden="true" /></button>
+              </div>
+            ) : null}
+            {bulk.selected.size > 0 ? (
+              <BulkBar
+                rows={page.rows.filter((r) => bulk.selected.has(r.id))}
+                busy={bulk.busy}
+                onShortlist={() => void bulk.run("shortlist", page.rows)}
+                onNote={setNoteFor}
+                onClear={bulk.clear}
+              />
+            ) : null}
+            <ApplicantTable rows={page.rows} menuFor={menuFor} sel={bulk} />
+            <ApplicantCards rows={page.rows} menuFor={menuFor} sel={bulk} />
           </>
         )}
       </div>
 
+      {noteFor ? (
+        <NoteSheet
+          config={bulkSheet(noteFor, bulk.selected.size)}
+          busy={bulk.busy}
+          error={null}
+          onCancel={() => setNoteFor(null)}
+          onSubmit={(note) => void bulk.run(noteFor, page.rows, note).then(() => setNoteFor(null))}
+        />
+      ) : null}
       <ShowMore shown={page.rows.length} total={page.total} onMore={batch.more} onClear={filtersActive ? clearAll : null} />
       </section>
     </div>
@@ -202,12 +231,36 @@ export function ApplicantsList() {
 
 /* ---------- table (wide containers) ---------- */
 
-const COLS = "grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.5fr)_40px]";
+const COLS = "grid-cols-[28px_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.5fr)_40px]";
 
-function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode }) {
+type Sel = { selected: Set<string>; toggle: (id: string) => void; setSelected: (s: Set<string>) => void };
+
+function Tick({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
+  return <input type="checkbox" checked={on} onChange={onChange} aria-label={label} className="size-[18px] cursor-pointer accent-(--ap-violet)" />;
+}
+
+/** Shown while people are ticked: what to do with all of them at once. */
+function BulkBar({ rows, busy, onShortlist, onNote, onClear }: { rows: ApplicantRow[]; busy: boolean; onShortlist: () => void; onNote: (k: Exclude<BulkKind, "shortlist">) => void; onClear: () => void }) {
+  const n = (k: BulkKind) => rows.filter((r) => fits(k, r)).length;
+  const btn = "ap-btn ap-btn-s ap-btn-sm whitespace-nowrap";
+  return (
+    <div role="toolbar" aria-label="Actions for the selected applicants" className="sticky top-[72px] z-20 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-(--ap-line) bg-(--ap-surface) px-4 py-2.5 shadow-[0_8px_24px_-16px_rgba(28,18,40,.35)]">
+      <b className="mr-auto text-[14px]">{rows.length} selected</b>
+      <button type="button" disabled={busy || n("shortlist") === 0} onClick={onShortlist} className="ap-btn ap-btn-p ap-btn-sm whitespace-nowrap text-white!">{busy ? "Working..." : `Shortlist${n("shortlist") !== rows.length ? ` ${n("shortlist")}` : ""}`}</button>
+      <button type="button" disabled={busy || n("hold") === 0} onClick={() => onNote("hold")} className={btn}>Put on hold</button>
+      <button type="button" disabled={busy || n("reject") === 0} onClick={() => onNote("reject")} className={btn}>Reject</button>
+      <button type="button" disabled={busy || n("talent-pool") === 0} onClick={() => onNote("talent-pool")} className={btn}>Move to Talent Pool</button>
+      <button type="button" aria-label="Clear selection" title="Clear selection" disabled={busy} onClick={onClear} className="flex size-9 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-surface-2)"><X className="size-4" aria-hidden="true" /></button>
+    </div>
+  );
+}
+
+function ApplicantTable({ rows, menuFor, sel }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode; sel: Sel }) {
+  const all = rows.length > 0 && rows.every((r) => sel.selected.has(r.id));
   return (
     <div role="table" aria-label="Applicants" className={`${TABLE_CARD} ad-dtable hidden rounded-xl border border-(--ap-line) bg-(--ap-surface) @min-[820px]:block`}>
       <div role="row" className={`sticky top-[72px] z-10 grid ${COLS} items-end gap-x-4 rounded-t-xl border-b border-(--ap-line-2) bg-(--ap-surface) px-4 py-3 ${TH}`}>
+        <span role="columnheader" className="flex items-center"><Tick on={all} label={all ? "Unselect all" : "Select all shown"} onChange={() => sel.setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))} /></span>
         <span role="columnheader">Applicant</span>
         <span role="columnheader">Role</span>
         <span role="columnheader">Stage</span>
@@ -217,7 +270,8 @@ function ApplicantTable({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: 
         </span>
       </div>
       {rows.map((r) => (
-        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0`}>
+        <div key={r.id} role="row" className={`grid ${COLS} items-center gap-x-4 ${BODY_ROW} min-h-14 px-4 py-2.5 first:border-t-0 ${sel.selected.has(r.id) ? "bg-[color-mix(in_srgb,var(--ap-violet)_6%,var(--ap-surface))]" : ""}`}>
+          <div role="cell" className="flex items-center"><Tick on={sel.selected.has(r.id)} label={`Select ${r.name}`} onChange={() => sel.toggle(r.id)} /></div>
           <div role="cell" className="flex min-w-0 items-center gap-3">
             <InitialsAvatar name={r.name} applicationId={r.id} size={36} />
             <div className="min-w-0 leading-tight">
@@ -276,13 +330,14 @@ function NextState({ row: r }: { row: ApplicantRow }) {
 
 /* ---------- stacked cards (phones, narrow containers) ---------- */
 
-function ApplicantCards({ rows, menuFor }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode }) {
+function ApplicantCards({ rows, menuFor, sel }: { rows: ApplicantRow[]; menuFor: (r: ApplicantRow) => React.ReactNode; sel: Sel }) {
   // Phone rule: two lines. Name + stage, then the role and the one thing that needs doing.
   return (
     <ul className={`${CARD_LIST} ad-dtable min-[768px]:rounded-xl min-[768px]:border min-[768px]:border-(--ap-line) min-[768px]:bg-(--ap-surface) min-[768px]:px-4 @min-[820px]:hidden`}>
       {rows.map((r) => (
         <li key={r.id} className={CARD_ITEM}>
           <div className="flex items-center gap-2.5">
+            <span className="max-[767px]:hidden"><Tick on={sel.selected.has(r.id)} label={`Select ${r.name}`} onChange={() => sel.toggle(r.id)} /></span>
             <InitialsAvatar name={r.name} applicationId={r.id} size={36} />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="flex items-center gap-2">
