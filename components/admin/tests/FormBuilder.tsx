@@ -22,6 +22,7 @@ import { QuestionField } from "@/components/forms/QuestionField";
 import { duplicateForm, saveForm, setFormStatus, useFacets, useFormRecord } from "@/lib/admin/tests/hooks";
 import type { FormInput } from "@/lib/admin/tests/store";
 import type { AnswerValue, FormAudience, FormDefinition, FormKind, FormQuestion, FormStatus } from "@/lib/forms/types";
+import { PhoneQuestions } from "./PhoneQuestions";
 import { QuestionEditor, blankQuestion, normaliseQuestion, newId, type QuestionErrors } from "./QuestionEditor";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { Choice, FoldSection as Section, MoreOptions, PhoneFormBody, PhoneFormHead } from "@/components/admin/PhoneForm";
@@ -191,6 +192,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
     const q = draft.questions[i];
     const ok = await confirmAction({ tone: "danger", title: `Delete question ${i + 1}?`, description: q.prompt ? `"${q.prompt}" will be removed from this form.` : "This question will be removed from this form.", confirmLabel: "Delete question" });
     if (ok) setQuestions((qs) => qs.filter((_, k) => k !== i));
+    return ok;
   };
 
   /** Persists the draft. Returns the stored form, or null when validation or the save failed. */
@@ -455,11 +457,26 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
             title={`Questions (${draft.questions.length})`}
             summary={draft.questions.length ? `${draft.questions.length} question${draft.questions.length === 1 ? "" : "s"}` : "Add your first question"}
             right={
+              phone ? undefined : (
               <button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={() => setQuestions((qs) => [...qs, blankQuestion(draft.kind)])}>
                 <Plus className="size-4" aria-hidden="true" /> Add a question
               </button>
+              )
             }
           >
+            {phone ? (
+              <PhoneQuestions
+                questions={draft.questions}
+                kind={draft.kind}
+                errors={qErr}
+                listError={errors.questions}
+                onAdd={() => { const q = blankQuestion(draft.kind); setQuestions((qs) => [...qs, q]); return q.id; }}
+                onChange={(next) => setQuestions((qs) => qs.map((x) => (x.id === next.id ? next : x)))}
+                onMove={move}
+                onDuplicate={duplicateQ}
+                onDelete={deleteQ}
+              />
+            ) : <>
             {draft.questions.length === 0 ? (
               <EmptyState
                 icon={FileText}
@@ -495,6 +512,7 @@ function Body({ initial, submissionCount, departments, clients, jobs }: { initia
                 <Plus className="size-4" aria-hidden="true" /> Add a question
               </button>
             ) : null}
+            </>}
           </Section>
           {phone ? (
             <Section title={draft.kind === "test" ? "How it is marked" : "Time limit"} summary={[draft.kind === "test" ? (draft.passMark ? `Pass mark ${draft.passMark}%` : "No pass mark yet") : "", draft.timeLimit ? `${draft.timeLimit} minutes` : draft.kind === "test" ? "" : "No limit"].filter(Boolean).join(" · ")} forceOpen={!!errors.timeLimit || !!errors.passMark}>
