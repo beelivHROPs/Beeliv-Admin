@@ -305,6 +305,10 @@ function inTab(r: ApplicantRow, tab: StageTab): boolean {
 }
 
 const listeners = new Set<(e: AdapterEvent) => void>();
+/** Something changed an application outside `act` (e.g. its last document was verified): lists and the open record reload. */
+export function applicantsChanged() {
+  for (const l of listeners) l("reset");
+}
 
 async function act(id: string, action: string, note?: string) {
   // Started from the list (record not opened yet): read its current revision first.

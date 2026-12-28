@@ -11,6 +11,7 @@
  *
  * Opens above any other dialog (z-[150]).
  */
+import { PdfPages } from "./PdfPages";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Clock3, CircleAlert, Download, ExternalLink, FileText, RefreshCw, ShieldCheck, X } from "@/components/applicant/icons";
@@ -245,19 +246,8 @@ export function DocumentPreviewPanel({ fileKey, canReplace, onReplaced, ownerNam
 export function PdfView({ url, title }: { url: string; title: string }) {
   // Browsers that cannot show PDFs inline get a plain link instead of a blank frame.
   const canEmbed = typeof navigator === "undefined" || (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false;
-  if (!canEmbed) {
-    return (
-      <Notice
-        icon={FileText}
-        title="This browser can't show PDFs here"
-        action={
-          <a href={url} target="_blank" rel="noopener noreferrer" className="ap-btn ap-btn-p ap-btn-sm pv-pbtn-ph">
-            Open in a new tab
-          </a>
-        }
-      />
-    );
-  }
+  // Phones / no built-in viewer: draw the pages in the page (pdf.js) instead of a dead end.
+  if (!canEmbed) return <PdfPages url={url} title={title} className="h-full min-h-[360px]" />;
   return <iframe title={title} src={`${url}#toolbar=0&navpanes=0&view=FitH`} className="block h-full min-h-[360px] w-full border-0 bg-white" />;
 }
 

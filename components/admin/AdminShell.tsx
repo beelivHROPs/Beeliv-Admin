@@ -889,6 +889,7 @@ function pageTitle(pathname: string, search = "") {
   if (/^\/admin\/workforce\/attendance\/[^/]+\/?$/.test(pathname)) return "Attendance record";
   if (/^\/admin\/ops\/approvals\/[^/]+\/?$/.test(pathname)) return "Approval";
   if (/^\/admin\/recruitment\/applicants\/[^/]+\/?$/.test(pathname)) return "Applicant";
+  if (/^\/admin\/recruitment\/applicants\/[^/]+\/documents\/[^/]+\/?$/.test(pathname)) return "Document";
   if (/^\/admin\/recruitment\/interviews\/[^/]+\/?$/.test(pathname)) return "Interview";
   if (pathname === "/admin/recruitment/tests") return "Tests and forms";
   if (pathname === "/admin/recruitment/tests/new") return "New test or form";

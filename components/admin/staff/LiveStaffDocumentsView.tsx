@@ -8,6 +8,7 @@
  * Security is unchanged from the first live version: the short-lived signed URL is checked (origin, bucket path, token
  * only, expiry within ~2 minutes) before it is ever used, and is never stored or logged.
  */
+import { PdfPages } from "@/components/shared/documents/PdfPages";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Files, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
@@ -327,7 +328,7 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
                   </div>
                 ) : isPdf ? (
                   // Lead 2026-12-20: no browser toolbar or page thumbnails; the page fills the width.
-                  <iframe title={`${row.label} for ${row.name}`} src={phoneView ? `${grant.url}#toolbar=0&navpanes=0&view=FitH` : grant.url} className={phoneView ? "block h-[68vh] min-h-[420px] w-full border-0 bg-white" : "block h-[60vh] min-h-[360px] w-full bg-white"} referrerPolicy="no-referrer" />
+                  phoneView ? <PdfPages url={grant.url} title={`${row.label} for ${row.name}`} className="h-[68vh] min-h-[420px]" /> : <iframe title={`${row.label} for ${row.name}`} src={grant.url} className="block h-[60vh] min-h-[360px] w-full bg-white" referrerPolicy="no-referrer" />
                 ) : phoneView && !isImage ? (
                   <div className="flex flex-col items-center gap-3 p-8 text-center">
                     <Files className="size-8 text-(--ap-violet)" aria-hidden="true" />
