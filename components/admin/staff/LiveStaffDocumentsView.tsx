@@ -377,7 +377,6 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
         </div>
         {row.canDecide && locked ? (
           <div className="flex gap-2.5 border-t border-(--ap-line) px-4 py-3">
-            <button type="button" className="ap-btn ap-btn-s flex-1" onClick={onClose}>Close</button>
             <button type="button" className="ap-btn ap-btn-s flex-1" onClick={() => void reopen()}>Reopen review</button>
           </div>
         ) : row.canDecide ? (

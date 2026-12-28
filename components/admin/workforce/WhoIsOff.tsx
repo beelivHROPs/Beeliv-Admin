@@ -16,7 +16,7 @@ import { ADMIN_THEME } from "@/components/admin/AdminShell";
 import { ShowMore, SHOW_MORE_STEP } from "@/components/admin/ShowMore";
 import { DatePicker } from "@/components/applicant/form-fields";
 import { FilterDropdown } from "@/components/applicant/FilterTabs";
-import { ChevronLeft, ChevronRight, DoorOpen } from "@/components/applicant/icons";
+import { ChevronLeft, ChevronRight, DoorOpen, X } from "@/components/applicant/icons";
 import { useIsClient } from "@/components/applicant/motion";
 import { EmptyState } from "@/components/applicant/primitives";
 import { SearchBar } from "@/components/shared/search/SearchCard";
@@ -243,9 +243,14 @@ function LeaveDetail({ entry: e, today, onClose, onViewRequest }: { entry: TimeO
       onKeyDown={(ev) => ev.key === "Escape" && onClose()}
     >
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full rounded-t-[22px] bg-(--ap-surface) px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] text-(--ap-ink) shadow-xl min-[768px]:w-[460px] min-[768px]:rounded-[22px] min-[768px]:p-6">
-        <h2 id={titleId} className="ap-serif text-[18px] leading-[1.15]">
-          {shortName(e.staff.name)}
-        </h2>
+        <div className="flex items-start gap-3">
+          <h2 id={titleId} className="ap-serif min-w-0 flex-1 text-[18px] leading-[1.15]">
+            {shortName(e.staff.name)}
+          </h2>
+          <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="ap-hit -mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-line-2)">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
         <p className="mt-1 text-[13px] text-(--ap-muted)">
           {e.client}, {e.outlet}
         </p>
@@ -258,9 +263,6 @@ function LeaveDetail({ entry: e, today, onClose, onViewRequest }: { entry: TimeO
           ))}
         </dl>
         <div className="mt-5 flex flex-col-reverse gap-3 min-[768px]:flex-row min-[768px]:items-center min-[768px]:justify-end">
-          <button ref={closeRef} type="button" onClick={onClose} className="ap-btn ap-btn-s h-11 px-5 min-[768px]:mr-auto">
-            Close
-          </button>
           <span className="flex flex-col-reverse items-stretch gap-3 text-center min-[768px]:flex-row min-[768px]:items-center">
             <Link href={staffHref(e.staff.id) + "?tab=leave"} className="ap-hit text-[14px] font-bold whitespace-nowrap text-(--ap-violet) hover:text-(--ap-plum)">
               View staff profile
