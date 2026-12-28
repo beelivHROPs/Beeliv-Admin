@@ -451,7 +451,13 @@ function FormBody({ config, existing, back, title }: { config: VacancyConfig; ex
           {!canEditJourney ? (
             <>
               <JourneyReadout journey={s.journey} />
-              <p className="mt-3 text-[13px] text-(--ap-muted)">Only Operations and the HR Manager can change a job&apos;s journey.</p>
+              <p className="mt-3 text-[13px] text-(--ap-muted)">Only Operations and the HR Manager can change a job&apos;s steps.</p>
+              {hasStep(s.journey, "test-or-form") ? (
+                <div className="mt-5">
+                  <h3 className="mb-2 text-[15px] font-bold">This job&apos;s test</h3>
+                  <JobTestStep vacancyId={existing?.id ?? null} />
+                </div>
+              ) : null}
             </>
           ) : (
           <>

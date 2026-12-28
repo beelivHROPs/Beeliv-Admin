@@ -18,6 +18,7 @@ import { formatDate, formatTime } from "@/lib/applicant/time";
 import { AdminFilePreview } from "./DemoFile";
 import { formatSize } from "./parts";
 import { docChip, uploadedWhen } from "./PhoneDocumentation";
+import { X } from "@/components/applicant/icons";
 
 const when = (iso: string) => `${formatDate(iso)}, ${formatTime(iso)}`;
 type Panel = "menu" | "versions" | "history" | null;
@@ -56,7 +57,7 @@ export function PhoneDocumentView({
       {notice ? (
         <div role={notice.kind === "error" ? "alert" : "status"} className="pa-card flex items-center gap-3 p-3.5">
           <p className="m-0 min-w-0 flex-1 text-[14px] font-semibold">{notice.text}</p>
-          <button type="button" className="pa-link-btn" onClick={onDismiss}>Close</button>
+          <button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={onDismiss}><X className="size-4" aria-hidden="true" /></button>
         </div>
       ) : null}
 

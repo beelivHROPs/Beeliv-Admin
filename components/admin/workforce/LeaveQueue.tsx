@@ -462,9 +462,6 @@ function ReviewSheet({ r, canApprove, busy, onClose, onApprove, onDecline }: { r
       wide
       footer={
         <>
-          <button type="button" disabled={busy} onClick={onClose} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>
-            Close
-          </button>
           {decidable ? (
             <>
               <button type="button" disabled={busy} onClick={onDecline} className={`ap-btn ap-btn-s ${SHEET_BTN}`}>

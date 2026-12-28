@@ -98,7 +98,7 @@ export function HistorySheet({ id, name, onClose }: { id: string; name: string; 
     };
   }, [id]);
   return (
-    <SheetFrame title={`History: ${name}`} onClose={onClose} footer={<CancelButton onClick={onClose} label="Close" />}>
+    <SheetFrame title={`History: ${name}`} onClose={onClose} footer={null}>
       <div className="mt-4">
         {failed ? (
           <p role="alert" className="text-[14px] font-semibold text-(--ap-rose)">We could not load the history.</p>

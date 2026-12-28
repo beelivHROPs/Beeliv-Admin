@@ -87,12 +87,17 @@ export function Sheet({ title, description, busy = false, onClose, children, foo
         aria-labelledby={titleId}
         className={`outline-none max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-(--ap-surface) px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] text-(--ap-ink) min-[768px]:rounded-[22px] min-[768px]:p-7 ${wide ? "min-[768px]:w-[560px]" : "min-[768px]:w-[500px]"}`}
       >
-        <h2 id={titleId} className="ap-serif text-[18px] leading-[1.15] text-(--ap-ink)">
-          {title}
-        </h2>
+        <div className="flex items-start gap-3">
+          <h2 id={titleId} className="ap-serif min-w-0 flex-1 text-[18px] leading-[1.15] text-(--ap-ink)">
+            {title}
+          </h2>
+          <button type="button" aria-label="Close" disabled={busy} onClick={onClose} className="ap-hit -mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-line-2) disabled:opacity-40">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
         {description ? <p className="mt-2 text-[15px] leading-[1.6] text-(--ap-muted)">{description}</p> : null}
         <div className="mt-4">{children}</div>
-        <div className="mt-6 flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:justify-end">{footer}</div>
+        {footer ? <div className="mt-6 flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:justify-end">{footer}</div> : null}
       </div>
     </div>,
     document.body,

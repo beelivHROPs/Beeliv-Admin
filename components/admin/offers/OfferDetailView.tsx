@@ -214,7 +214,7 @@ export function OfferDetailView({ id }: { id: string }) {
             <span className={`text-[14px] leading-snug ${notice.kind === "error" ? "text-[#b4233c]" : ""}`}>{notice.text}</span>
             <span className="flex items-center gap-5">
               {notice.kind === "error" && notice.text.startsWith("Draw your signature first") ? <Link href="/admin/settings#s-signature" className="pa-link text-[14px] font-bold">Draw signature</Link> : null}
-              <button type="button" className="pa-link text-[14px] font-bold" onClick={() => setNotice(null)}>Close</button>
+              <button type="button" aria-label="Close" className="ap-hit -my-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-(--ap-muted)" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></button>
             </span>
           </div>
         ) : null}

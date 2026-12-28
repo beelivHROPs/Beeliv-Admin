@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
-import { FileText, Plus } from "@/components/applicant/icons";
+import { FileText, Plus, X } from "@/components/applicant/icons";
 import { DETAIL_TITLE, EmptyState } from "@/components/applicant/primitives";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { RowMenu } from "@/components/admin/overview/RowMenu";
@@ -319,17 +319,18 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
     <PhoneFormBody className="@container">
       {embed ? (
         <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center gap-3 border-b border-(--ap-line) bg-(--ap-surface,#fff) px-4 py-3 min-[768px]:-mx-8 min-[768px]:px-8">
+          <b className="min-w-0 flex-1 truncate text-[16px]">{isNew ? "New test for this job" : draft.title.trim() || "Edit test"}</b>
           <button
             type="button"
-            className="ap-btn ap-btn-s ap-btn-sm"
+            aria-label="Close"
+            className="ap-hit -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-(--ap-muted) hover:bg-(--ap-line-2)"
             onClick={async () => {
               if (dirty && !(await confirmAction({ tone: "caution", title: "Close without saving?", description: "Your changes to this test will be lost.", confirmLabel: "Close", cancelLabel: "Keep editing" }))) return;
               embed.onClose();
             }}
           >
-            Close
+            <X className="size-5" aria-hidden="true" />
           </button>
-          <b className="min-w-0 flex-1 truncate text-[16px]">{isNew ? "New test for this job" : draft.title.trim() || "Edit test"}</b>
         </div>
       ) : null}
       {embed ? null : <PhoneFormHead backHref={isNew ? TESTS_HREF : formHref(meta.id as string)} backLabel={isNew ? "tests and forms" : "the test"} title={isNew ? "New test or form" : draft.title.trim() || "Edit test"} />}

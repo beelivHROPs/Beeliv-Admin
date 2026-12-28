@@ -49,7 +49,6 @@ export const ADMIN_ROUTE_RULES: RouteRule[] = [
   { prefix: "/admin/lists", roles: MANAGER_UP, note: "Lists & Rules. Proposal, needs Beeliv confirmation." },
   // New / edit job: open to every HR role. Lead 2026-11-24: officers draft and submit jobs for their clients and a
   // manager publishes; the form shows "Submit for approval" instead of "Publish" and the server enforces it.
-  { prefix: "/admin/recruitment/tests/new", roles: MANAGER_UP, note: "Create a test / form. Proposal, needs Beeliv confirmation." },
   { prefix: "/admin/announcements/new", roles: MANAGER_UP, note: "Create an announcement. Proposal, needs Beeliv confirmation." },
   { match: /^\/admin\/announcements\/[^/]+\/edit(\/|$)/, roles: MANAGER_UP, note: "Edit an announcement. Proposal, needs Beeliv confirmation." },
   { prefix: "/admin/sops-training/new", roles: MANAGER_UP, note: "Create SOP / training. Proposal, needs Beeliv confirmation." },
@@ -103,7 +102,7 @@ export type AdminCapability =
   | "vacancy.create" // New vacancy buttons, quick-add entry, create-from-client / create-from-request. Proposal, needs Beeliv confirmation.
   | "vacancy.manage" // Edit, submit, publish, pause, close, mark filled, cancel. Proposal, needs Beeliv confirmation.
   | "lists.manage" // Lists & Rules. Proposal, needs Beeliv confirmation.
-  | "tests.manage" // Create / edit / publish tests and forms (viewing results stays). Proposal, needs Beeliv confirmation.
+  | "tests.manage" // Create / edit / publish tests and forms. Every HR role, officers included (project lead 2026-12-28).
   | "doctypes.manage" // Required-document-type setup. Proposal, needs Beeliv confirmation.
   | "clients.create" // Create clients / outlets. Proposal, needs Beeliv confirmation.
   | "staff.create" // Add a minimal Staff record (org-records). Operations and HR Manager; officers wait on org-records-design open question 8. Proposal, needs Beeliv confirmation.
@@ -119,7 +118,7 @@ export type AdminCapability =
   | "agreements.publish"; // Draft, preview, publish agreements and policies and read old versions. Head of Operations ONLY (project lead 2026-10-14); HR roles read published text only.
 
 // Lead 2026-11-24 (admin-permissions-hr-autonomy.sql, admin-permissions-officer-leave.sql): officers may draft and submit jobs and decide leave for their assigned clients; a manager publishes jobs.
-export const OFFICER_DENIED: AdminCapability[] = ["vacancy.manage", "lists.manage", "tests.manage", "doctypes.manage", "clients.create", "staff.create", "invitations.manage", "announcements.manage", "content.manage", "attendance.edit", "journeyTemplates.manage", "journey.edit"];
+export const OFFICER_DENIED: AdminCapability[] = ["vacancy.manage", "lists.manage", "doctypes.manage", "clients.create", "staff.create", "invitations.manage", "announcements.manage", "content.manage", "attendance.edit", "journeyTemplates.manage", "journey.edit"];
 
 /** Capabilities only the Head of Operations holds (not the HR Manager either). */
 export const OPERATIONS_ONLY_CAPS: AdminCapability[] = ["agreements.publish", "inbox.triage"];

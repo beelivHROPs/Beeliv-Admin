@@ -75,9 +75,6 @@ export function AssignSheet({ clientId: fixedId, choices, onClose, onDone }: { c
   if (conflict) {
     footer = (
       <div className="flex flex-col-reverse gap-2.5 min-[768px]:flex-row min-[768px]:justify-end">
-        <button type="button" onClick={onClose} className={QUIET_BTN}>
-          Close
-        </button>
         <button type="button" onClick={() => setConflict(false)} className={MAIN_BTN}>
           Look again
         </button>
