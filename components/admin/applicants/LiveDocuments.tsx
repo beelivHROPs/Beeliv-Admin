@@ -14,6 +14,7 @@ import { Chip } from "@/components/applicant/primitives";
 import { toast } from "@/components/ui/toast";
 import { formatDate, formatTime } from "@/lib/applicant/time";
 import { errorFromReply, networkError } from "@/lib/shared/error-messages";
+import { applicantsChanged } from "@/lib/admin/applicants/live";
 
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
@@ -39,6 +40,12 @@ const toDocs = (v: unknown): Doc[] => (Array.isArray(v) ? v : []).map(rec).map((
   slot: str(d.slot), state: (Object.keys(CHIP) as State[]).find((s) => s === d.state) ?? "missing", versionId: str(d.versionId), mediaType: str(d.mediaType), checkedAt: str(d.checkedAt), message: str(d.message), reviewedBy: str(d.reviewedBy), reviewedAt: str(d.reviewedAt),
 }));
 const message = (e: unknown) => (e instanceof Error ? e.message : "Please try again.");
+/** The line under a document's name. A verified CV with no reviewer was checked by the system against the CV standard. */
+const subText = (d: Doc) =>
+  d.state === "missing" ? "Not uploaded"
+  : d.reviewedBy ? `${d.state === "verified" ? "Verified" : "Asked"} by ${d.reviewedBy}${d.reviewedAt ? `, ${formatDate(d.reviewedAt)}` : ""}`
+  : d.state === "verified" ? `Checked automatically${d.reviewedAt ? `, ${formatDate(d.reviewedAt)}` : ""}`
+  : d.checkedAt ? `Received ${formatDate(d.checkedAt)}` : "";
 
 /** `phone` (Stage 3, phone page only): same data and actions drawn as phone rows; desktop never passes it. */
 export function LiveDocuments({ applicationId, phone = false }: { applicationId: string; phone?: boolean }) {
@@ -79,7 +86,11 @@ export function LiveDocuments({ applicationId, phone = false }: { applicationId:
     try {
       const j = await call("decide", { applicationId, versionId: d.versionId, decision, ...(text ? { message: text } : {}) });
       setData((x) => (x ? { ...x, docs: toDocs(j.documents) } : x));
-      toast.add({ title: decision === "verified" ? `${LABEL[d.slot]} verified` : "The applicant was asked for a new copy", type: "success" });
+      if (j.advanced === true) {
+        // The last document: the application moved to "Send offer" by itself.
+        toast.add({ title: "All documents verified", description: "Ready to send the offer.", type: "success" });
+        applicantsChanged();
+      } else toast.add({ title: decision === "verified" ? `${LABEL[d.slot]} verified` : "The applicant was asked for a new copy", type: "success" });
       return true;
     } catch (e) {
       if (decision === "verified") toast.add({ title: "That wasn't saved", description: message(e), type: "error" });
@@ -98,7 +109,7 @@ export function LiveDocuments({ applicationId, phone = false }: { applicationId:
 
   if (phone) {
     const PTONE: Record<State, string> = { missing: "mu", checking: "in", to_review: "wn", verified: "ok", resubmission_required: "ro" };
-    const sub = (d: Doc) => (d.state === "missing" ? "Not uploaded" : d.reviewedBy ? `${d.state === "verified" ? "Verified" : "Asked"} by ${d.reviewedBy}${d.reviewedAt ? `, ${formatDate(d.reviewedAt)}` : ""}` : d.checkedAt ? `Received ${formatDate(d.checkedAt)}` : "");
+    const sub = subText;
     const can = (d: Doc) => !!data?.canReview && !!d.versionId && d.state !== "checking";
     return (
       <>
@@ -165,7 +176,7 @@ export function LiveDocuments({ applicationId, phone = false }: { applicationId:
                   <div className="min-w-0">
                     <b className="block text-[15px] break-words">{LABEL[d.slot] ?? d.slot}</b>
                     <span className="block text-[14px] text-(--ap-muted)">
-                      {d.state === "missing" ? "Not uploaded" : d.reviewedBy ? `${d.state === "verified" ? "Verified" : "Asked"} by ${d.reviewedBy}${d.reviewedAt ? `, ${formatDate(d.reviewedAt)}` : ""}` : d.checkedAt ? `Received ${formatDate(d.checkedAt)}` : ""}
+                      {subText(d)}
                     </span>
                     {d.state === "resubmission_required" && d.message ? <span className="block text-[14px] text-(--ap-ink-2)">{d.message}</span> : null}
                   </div>

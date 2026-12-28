@@ -31,6 +31,8 @@ function useLoad<T>(load: () => Promise<T | null>, deps: string): Live<T> {
     latest.current = load;
   });
   useEffect(() => service.subscribeApplicants(() => setResetVer((v) => v + 1)), []);
+  // Live changes (an application moving on by itself after its last document is verified) reload too.
+  useEffect(() => liveApplicantsAdapter.subscribe(() => setResetVer((v) => v + 1)), []);
   useEffect(() => {
     let cancelled = false;
     latest.current().then(
