@@ -30,6 +30,7 @@ export interface ApplicantTest {
   title: string;
   /** Null = the job has a test but this applicant has not sent it yet. */
   submissionId: string | null;
+  recommendation: "proceed" | "hold" | "needs-another-stage" | null;
 }
 export async function findApplicantTest(applicationId: string, vacancyId: string): Promise<ApplicantTest | null> {
   const page = await adapter.listForms({ search: "", tab: "tests", status: "", sort: "updated", pageSize: 500 });
@@ -39,8 +40,8 @@ export async function findApplicantTest(applicationId: string, vacancyId: string
   for (const f of [...own, ...general]) {
     const res = await adapter.listResults(f.id, { search: "", sort: "newest", pageSize: 5000 });
     const hit = res?.rows.find((x) => x.applicationId === applicationId);
-    if (hit) return { formId: f.id, title: f.title, submissionId: hit.id };
+    if (hit) return { formId: f.id, title: f.title, submissionId: hit.id, recommendation: hit.recommendation ?? null };
   }
   const first = own.find((f) => f.status === "published") ?? own[0];
-  return first ? { formId: first.id, title: first.title, submissionId: null } : null;
+  return first ? { formId: first.id, title: first.title, submissionId: null, recommendation: null } : null;
 }

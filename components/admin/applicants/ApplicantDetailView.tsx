@@ -181,7 +181,7 @@ export function ApplicantDetailView({ id }: { id: string }) {
   const panel = {
     overview: <OverviewPanel a={a} />,
     application: panel_application,
-    test: <TestPanel a={a} />,
+    test: <TestPanel a={a} next={primaryOf(a, onAction, () => { setError(null); setScheduling(true); })} />,
     documents: <DocumentsPanel a={a} />,
     interviews: panel_interviews,
     "client-review": <ClientReviewPanel a={a} />,
