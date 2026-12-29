@@ -71,8 +71,11 @@ export function seedLiveAdminIdentity(next: AdminIdentityId, profile: LiveAdminP
   liveProfile = profile; // A failed/new account load must clear the previous person.
 }
 export const getLiveAdminProfile = (): LiveAdminProfile | null => liveProfile;
+/** The server-verified profile for THIS request (live only), so the server HTML already shows the real name. */
+export const ServerAdminProfile = createContext<LiveAdminProfile | null>(null);
 export function useLiveAdminProfile(): LiveAdminProfile | null {
-  return useSyncExternalStore(subscribeAdminIdentity, getLiveAdminProfile, () => null);
+  const server = useContext(ServerAdminProfile);
+  return useSyncExternalStore(subscribeAdminIdentity, getLiveAdminProfile, () => server);
 }
 export const hasLiveAdminIdentity = (): boolean => liveIdentity !== null;
 

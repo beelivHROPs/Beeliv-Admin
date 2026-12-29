@@ -567,10 +567,23 @@ function Sidebar({ pathname, counts, collapsed, session, role, groups }: { pathn
       {/* Footer: who is signed in (pinned to the bottom of the sidebar, like the HR reference). */}
       <div className="mt-auto pt-3">
         <Link href="/admin/settings" className="ad-footer flex items-center gap-2.5 rounded-xl border border-white/12 bg-white/8 px-2.5 py-2 text-white hover:bg-white/12">
-          <AdminAvatar name={fullName} photoUrl={session?.user.avatarUrl} size={36} className="bg-white/90!" />
+          {session ? (
+            <AdminAvatar name={fullName} photoUrl={session.user.avatarUrl} size={36} className="bg-white/90!" />
+          ) : (
+            <span className="ap-shimmer size-9 shrink-0 rounded-full" aria-hidden="true" />
+          )}
           <span className="ad-rail-hide min-w-0 flex-1 leading-tight">
-            <b className="block truncate text-[14px]">{fullName}</b>
-            <span className="block truncate text-[12px] text-white/65">{session?.hrLevel ?? "HR"}</span>
+            {session ? (
+              <>
+                <b className="block truncate text-[14px]">{fullName}</b>
+                <span className="block truncate text-[12px] text-white/65">{session.hrLevel}</span>
+              </>
+            ) : (
+              <span className="block" aria-label="Loading your account">
+                <span className="ap-shimmer block h-3.5 w-24 rounded" />
+                <span className="ap-shimmer mt-1.5 block h-3 w-16 rounded" />
+              </span>
+            )}
           </span>
           <ChevronRight className="ad-rail-hide size-4 shrink-0 text-white/60" aria-hidden="true" />
         </Link>
@@ -747,10 +760,19 @@ function ProfileMenu({ session }: { session: AdminSession | null }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="flex h-12 items-center gap-2.5 rounded-xl py-0 pr-2.5 pl-1 hover:bg-(--ap-line-2)" aria-label="Account menu">
-        <AdminAvatar name={full || "HR"} photoUrl={session?.user.avatarUrl} />
+        {session ? <AdminAvatar name={full} photoUrl={session.user.avatarUrl} /> : <span className="ap-shimmer size-[38px] shrink-0 rounded-full" aria-hidden="true" />}
         <span className="hidden flex-col text-left leading-tight min-[1101px]:flex">
-          <b className="text-sm">{session?.user.firstName ?? "HR"}</b>
-          <span className="max-w-[150px] truncate text-[13px] text-(--ap-muted)">{session?.hrLevel ?? "HR"}</span>
+          {session ? (
+            <>
+              <b className="text-sm">{session.user.firstName}</b>
+              <span className="max-w-[150px] truncate text-[13px] text-(--ap-muted)">{session.hrLevel}</span>
+            </>
+          ) : (
+            <span aria-label="Loading your account">
+              <span className="ap-shimmer block h-3.5 w-16 rounded" />
+              <span className="ap-shimmer mt-1.5 block h-3 w-24 rounded" />
+            </span>
+          )}
         </span>
         <ChevronDown className="size-4 text-(--ap-muted)" aria-hidden="true" />
       </PopoverTrigger>
