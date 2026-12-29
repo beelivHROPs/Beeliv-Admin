@@ -42,6 +42,8 @@ type RowDto = {
 };
 type DetailDto = RowDto & {
   form: Form;
+  /** Lead 2026-12-29: the job's screening questions as they were when the person applied (answers are in form). */
+  questions?: { id: string; text: string; required?: boolean; answerType?: string }[];
   attachments: { slot: "cv" | "passport-photo" | "valid-id"; versionNumber: number; scanState: string; reviewState: string }[];
   events: { action: string; at: string }[];
 };
@@ -205,6 +207,8 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
     reviewer: null,
     group: a.slot === "cv" ? "cv" : "checklist",
   }));
+  const asked = (Array.isArray(d.questions) ? d.questions : []).filter((q) => q && typeof q.id === "string" && typeof q.text === "string");
+  const screening = asked.map((q) => ({ id: q.id, question: q.text, answer: f.screeningAnswers?.[q.id]?.trim() || "Not answered" }));
   const sections: SubmissionSection[] = [
     { id: "personal", kind: "personal", title: "Personal details", lastEditedAt: null, fields: [field("fullName", "Full name", f.fullName), field("preferredName", "Preferred name", f.preferredName), field("phone", "Phone", f.phone), field("whatsapp", "WhatsApp", f.whatsapp), field("email", "Email", f.email)] },
     { id: "experience", kind: "experience", title: "Experience", lastEditedAt: null, fields: [field("yearsExperience", "Years of experience", f.yearsExperience), field("sectors", "Sectors", null, f.sectors ?? [])] },
@@ -214,6 +218,7 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
       fields: [field("availability", "Availability", f.availability), field("earliestStart", "Earliest start", f.earliestStart), field("preferredLocation", "Preferred location", f.preferredLocation), field("expectedSalary", "Expected salary", f.expectedSalary), field("willingShifts", "Willing to work shifts", f.willingShifts), field("willingWeekends", "Willing to work weekends", f.willingWeekends), field("willingHolidays", "Willing to work public holidays", f.willingHolidays)],
     },
     { id: "documents", kind: "documents", title: "Documents", lastEditedAt: null, fields: documents.map((doc) => field(doc.id, doc.type, doc.state === "needs-review" ? "Virus-checked, waiting for HR review" : doc.state === "verified" ? "Verified" : doc.state === "rejected" ? "Rejected" : "Checking")) },
+    { id: "screening", kind: "screening", title: "Role-specific screening questions", lastEditedAt: null, fields: screening.map((q) => field(q.id, q.question, q.answer)) },
   ];
   const activity: ActivityRecord[] = h
     ? h.history.filter((e) => e.action !== "note").map((e, i) => ({ id: `h-${i}`, actor: e.action === "submitted" || e.action === "draft_opened" ? d.applicantName : e.actor, at: e.at, action: ACTION_LABEL[e.action] ?? e.action, from: stateLabel(e.from), to: stateLabel(e.to) }))
@@ -272,7 +277,7 @@ function toDetail(d: DetailDto, h: HistoryDto | null = null, iv: Interviews = NO
     },
     staffRecord: approvals.get(d.applicationId) ?? null,
     documents,
-    screening: [],
+    screening,
     submission: { submittedAt: d.submittedAt, sections: sections.filter((s) => s.fields.length) },
     interviews,
     notes,
