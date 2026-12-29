@@ -48,7 +48,22 @@ const BY_ACTION: Record<string, Record<string, string>> = {
     invalid_request: "Give a reason of 3 to 300 characters for cancelling this payroll.",
     invalid_transition: "This pay period has been paid, so it can't be deleted or cancelled.",
   },
+  ledger: { not_found: "This person isn't working for a client you look after." },
+  "ledger-salary": { invalid_request: "Check the amount and the start date (it can be up to a year back or ahead).", not_found: "This person isn't working for a client you look after." },
+  "ledger-add": { invalid_request: "Check the amount, the reason and the date (no more than a month ahead).", not_found: "This person isn't working for a client you look after." },
+  "ledger-reverse": { invalid_transition: "This one is already in a sent pay period or reversed, so it can't be reversed.", not_found: "This entry isn't available any more. Reload to see the latest." },
+  "fee-default": { invalid_request: "Enter a fee from 0 to 100%.", no_access: "Only the HR Manager and Head of Operations can change the fee." },
+  "fee-client": { invalid_request: "Enter a fee from 0 to 100%.", no_access: "Only the HR Manager and Head of Operations can change the fee." },
+  "save-ledger": {
+    invalid_request: "Some details aren't valid. Check the dates, amounts and fee, and that every staff member works for this client. Reload if an allowance or deduction was just changed.",
+    invalid_transition: "This pay period has been paid, so it can no longer be edited.",
+  },
 };
+
+/** POST one payroll action; throws a plain-English ExplainedError on any refusal. */
+export async function postPayroll(action: string, body: Rec): Promise<Rec> {
+  return post(action, body);
+}
 
 async function post(action: string, body: Rec): Promise<Rec> {
   let res: Response;

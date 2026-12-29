@@ -3,6 +3,7 @@ import { adminClient, sessionClient } from "../auth/session";
 import { AuthFailure } from "../auth/service";
 import { limitAuth } from "../auth/rate";
 import { projectPeriod, projectPeriods, projectPersonRows, projectSettings, projectStaffOptions } from "../../admin/payroll/types";
+import { projectFees, projectPrefill, projectStaffPay } from "../../admin/payroll/ledger-types";
 
 /**
  * Admin Payroll (docs/contracts/payroll.sql, payroll-account-cancel.sql): list, staff pre-fill, save, status, reminder,
@@ -116,6 +117,13 @@ function text(v: unknown, min: number, max: number): string {
   return t.length >= min && t.length <= max ? t : bad();
 }
 const ACCOUNT_NUMBER = /^[0-9]{10}$/;
+/** Whole kobo, 1 .. ₦1,000,000,000. */
+const koboAmount = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) > 0 && (v as number) <= 100_000_000_000 ? (v as number) : bad());
+/** A fee percent 0..100 with at most 2 decimals. */
+function percent(v: unknown): number {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100) return bad();
+  return Math.abs(Math.round(v * 100) - v * 100) < 1e-6 ? Math.round(v * 100) / 100 : bad();
+}
 
 function settingsReply(d: Rec) {
   return { ok: true, ...projectSettings(d) };
@@ -194,6 +202,67 @@ export async function payrollAdmin(action: string, input: Rec) {
       const item = projectPeriod(d.item);
       if (!item) throw new AuthFailure("unavailable", 503);
       return { ok: true, deleted: false, item };
+    }
+    /* ---------- ledger (payroll_ledger_2): salary, allowances / deductions, fees, pre-fill, save with entries ---------- */
+    case "ledger": {
+      only(input, ["personId"]);
+      const d = await call("payroll_ledger_person", { p_person: uuid(input.personId) }, false);
+      return d.ok === true ? { ok: true, ...projectStaffPay(d) } : d;
+    }
+    case "ledger-salary": {
+      only(input, ["personId", "monthlyKobo", "from", "note"]);
+      const note = input.note === null || input.note === undefined || input.note === "" ? null : text(input.note, 1, 120);
+      const d = await call("payroll_ledger_salary_set", { p_person: uuid(input.personId), p_monthly_kobo: koboAmount(input.monthlyKobo), p_from: isoDate(input.from), p_note: note }, true);
+      return d.ok === true ? { ok: true, ...projectStaffPay(d) } : d;
+    }
+    case "ledger-add": {
+      only(input, ["personId", "kind", "amountKobo", "reason", "date"]);
+      const kind = input.kind === "allowance" || input.kind === "deduction" ? input.kind : bad();
+      const d = await call("payroll_ledger_add", { p_person: uuid(input.personId), p_kind: kind, p_amount_kobo: koboAmount(input.amountKobo), p_reason: text(input.reason, 2, 80), p_date: isoDate(input.date) }, true);
+      return d.ok === true ? { ok: true, ...projectStaffPay(d) } : d;
+    }
+    case "ledger-reverse": {
+      only(input, ["id", "reason"]);
+      const d = await call("payroll_ledger_reverse", { p_id: uuid(input.id), p_reason: text(input.reason, 2, 120) }, true);
+      return d.ok === true ? { ok: true, ...projectStaffPay(d) } : d;
+    }
+    case "fees": {
+      only(input, []);
+      const d = await call("payroll_fee_settings", {}, false);
+      return d.ok === true ? { ok: true, ...projectFees(d) } : d;
+    }
+    case "fee-default": {
+      only(input, ["percent"]);
+      const d = await call("payroll_fee_default_set", { p_percent: percent(input.percent) }, true);
+      return d.ok === true ? { ok: true, ...projectFees(d) } : d;
+    }
+    case "fee-client": {
+      only(input, ["clientId", "percent"]);
+      const p = input.percent === null ? null : percent(input.percent);
+      const d = await call("payroll_fee_client_set", { p_client: uuid(input.clientId), p_percent: p }, true);
+      return d.ok === true ? { ok: true, ...projectFees(d) } : d;
+    }
+    case "prefill": {
+      only(input, ["clientId", "outletId", "end", "periodId"]);
+      const end = input.end === null || input.end === undefined ? null : isoDate(input.end);
+      const d = await call("payroll_admin_prefill", { p_client: uuid(input.clientId), p_outlet: uuidOrNull(input.outletId), p_end: end, p_period: uuidOrNull(input.periodId) }, false);
+      return d.ok === true ? { ok: true, ...projectPrefill(d) } : d;
+    }
+    case "save-ledger": {
+      const { feePercent: rawPercent, adjustments: rawAdj, ...rest } = input;
+      const s = parseSave(rest);
+      const feePercent = rawPercent === null || rawPercent === undefined ? null : percent(rawPercent);
+      if (!Array.isArray(rawAdj) || rawAdj.length > 500) bad();
+      const adjustments = [...new Set((rawAdj as unknown[]).map(uuid))];
+      const d = await call("payroll_admin_save_ledger", {
+        p_id: s.id, p_expected_revision: s.expectedRevision, p_client: s.clientId, p_outlet: s.outletId, p_label: s.label,
+        p_start: s.start, p_end: s.end, p_due: s.due, p_fee: s.fee, p_note: s.note, p_lines: s.lines, p_send: s.send,
+        p_fee_percent: feePercent, p_adjustments: adjustments,
+      }, true);
+      if (d.ok !== true) return d;
+      const item = projectPeriod(d.item);
+      if (!item) throw new AuthFailure("unavailable", 503);
+      return { ok: true, item };
     }
     default: throw new AuthFailure("invalid_request", 404);
   }
