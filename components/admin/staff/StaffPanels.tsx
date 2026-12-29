@@ -30,6 +30,16 @@ import { orgRecordsMode } from "@/lib/admin/org-records/mode";
 import { DocStateChip, documentViewerHref, NeedsConfirmation, reassignHref } from "./parts";
 import { DCard, LINK_BTN, Pill, PillRow, Rows, isAwaiting, useFive, type PillTone } from "./detail-kit";
 
+/** Plain words for why full sensitive values did not open (lib/server/staff-sensitive.ts). Never a value. */
+const WHY_TEXT: Record<string, string> = {
+  no_key: "the decryption key is not set on the Admin server",
+  key_not_here: "the Admin server has a different key from Talent",
+  open_failed: "the Admin key does not match the one Talent used",
+  no_access: "your role or client scope does not allow it",
+  db_error: "the database returned an error",
+  not_opened: "unknown reason",
+};
+
 /** "payroll" is live only (StaffDetailView hides it in the preview). */
 export type TabKey = "overview" | "attendance" | "schedule" | "leave" | "payroll" | "training" | "documents" | "agreements" | "warnings" | "history";
 
@@ -128,6 +138,10 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
                 </li>
               ))}
             </ul>
+            {(() => {
+              const why = s.restricted.find((m) => !m.full && m.why)?.why;
+              return why ? <p className="m-0 mt-3 text-[13px] text-(--ap-muted)">Full details could not be opened ({WHY_TEXT[why.startsWith("db_error") ? "db_error" : why] ?? WHY_TEXT.not_opened}). Code: {why}</p> : null;
+            })()}
           </DCard>
 
           {s.profile ? (

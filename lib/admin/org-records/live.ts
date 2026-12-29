@@ -66,17 +66,17 @@ async function readClient(id: string, f?: Call): Promise<ClientDetailDto | null>
 }
 const SECTION_LABEL: Record<string, string> = { bank: "Bank account", nin: "NIN", next_of_kin: "Next of kin" };
 /** Masked bank, NIN and next of kin saved by the staff member (lead 2026-12-19). Empty when none or not allowed. */
-type StaffExtras = { restricted: { label: string; masked: string; full?: string }[]; profile: { personal: { label: string; value: string }[]; work: { title: string; lines: string[] }[] } };
+type StaffExtras = { restricted: { label: string; masked: string; full?: string; why?: string }[]; profile: { personal: { label: string; value: string }[]; work: { title: string; lines: string[] }[] } };
 const NO_EXTRAS: StaffExtras = { restricted: [], profile: { personal: [], work: [] } };
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 async function staffExtras(personId: string): Promise<StaffExtras> {
   try {
     const res = await fetch("/api/admin/staff-sensitive", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ personId }), signal: AbortSignal.timeout(20000) });
-    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: { section?: unknown; masked?: unknown; full?: unknown }[]; profile?: { personal?: { label?: unknown; value?: unknown }[]; work?: { title?: unknown; lines?: unknown }[] } } | null;
+    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: { section?: unknown; masked?: unknown; full?: unknown; why?: unknown }[]; profile?: { personal?: { label?: unknown; value?: unknown }[]; work?: { title?: unknown; lines?: unknown }[] } } | null;
     if (!res.ok || reply?.ok !== true || !Array.isArray(reply.items)) return NO_EXTRAS;
     const personal = (Array.isArray(reply.profile?.personal) ? reply.profile.personal : []).flatMap((r) => (typeof r.label === "string" && typeof r.value === "string" ? [{ label: r.label, value: r.value }] : []));
     const work = (Array.isArray(reply.profile?.work) ? reply.profile.work : []).flatMap((w) => (typeof w.title === "string" ? [{ title: w.title, lines: strs(w.lines) }] : []));
-    return { profile: { personal, work }, restricted: reply.items.flatMap((i) => (typeof i.section === "string" && typeof i.masked === "string" && SECTION_LABEL[i.section] ? [{ label: SECTION_LABEL[i.section], masked: i.masked, ...(typeof i.full === "string" && i.full ? { full: i.full } : {}) }] : [])) };
+    return { profile: { personal, work }, restricted: reply.items.flatMap((i) => (typeof i.section === "string" && typeof i.masked === "string" && SECTION_LABEL[i.section] ? [{ label: SECTION_LABEL[i.section], masked: i.masked, ...(typeof i.full === "string" && i.full ? { full: i.full } : typeof i.why === "string" && i.why ? { why: i.why } : {}) }] : [])) };
   } catch {
     return NO_EXTRAS;
   }

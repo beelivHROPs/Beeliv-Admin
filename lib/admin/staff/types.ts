@@ -91,6 +91,8 @@ export interface MaskedSlot {
   masked: string;
   /** Full value, bank and next of kin only (lead 2026-12-13). Never set for NIN. */
   full?: string;
+  /** Why the full value could not be opened (no value ever), shown as a small note. Empty when it opened. */
+  why?: string;
 }
 
 export interface AssignmentRecord {
