@@ -26,6 +26,10 @@ html.admin-role-ops .admin-role-hr {
   --admin-tint: #cdebe6;
   --admin-support: #14707c;
   --admin-bg: #f6f9f9;
+  --admin-av: linear-gradient(160deg, #d6e9e6, #8fb5b1);
+  --admin-ic-bg: #e3f1ef;
+  --admin-ic-ink: #0b3d45;
+  --admin-chip-in-dark: #a9e0d8;
 }
 
 html.admin-role-ops :is(.applicant-shell.admin-theme, .applicant-shell) {

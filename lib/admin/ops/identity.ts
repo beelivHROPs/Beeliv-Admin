@@ -10,7 +10,7 @@
  * The stored choice is only read while prototype controls are visible, so a
  * production build always starts as HR.
  */
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
 import { resetPrototypeData } from "../dev-controls";
 import type { AdminRoleId, AdminSession } from "../types";
@@ -34,6 +34,11 @@ export const IDENTITY_OPTIONS: { value: AdminIdentityId; label: string }[] = [
 const IDS = IDENTITY_OPTIONS.map((o) => o.value);
 
 let identity: AdminIdentityId = "hr-officer";
+/** Mirrors the prototype choice for the server (app/admin/(business)/layout.tsx), so localhost draws the chosen role's
+ *  colours, menu and skeleton in the first paint, like live. Localhost only (prototype controls never ship). */
+function mirrorToCookie(id: AdminIdentityId) {
+  try { document.cookie = `bv-admin-proto-identity=${id}; path=/; max-age=31536000; samesite=lax`; } catch { /* no cookies */ }
+}
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -47,6 +52,7 @@ function load() {
   } catch {
     // Storage unavailable: stay on the HR officer.
   }
+  mirrorToCookie(identity);
 }
 
 /**
@@ -80,6 +86,7 @@ export function setAdminIdentity(next: AdminIdentityId) {
   load();
   if (next === identity) return;
   identity = next;
+  if (SHOW_PROTOTYPE_CONTROLS) mirrorToCookie(next);
   try {
     window.localStorage.setItem(KEY, next);
   } catch {
@@ -95,9 +102,18 @@ export function subscribeAdminIdentity(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** The active identity, or null on the server / during hydration. */
+/**
+ * The server-verified identity for THIS request (live only; null in the prototype). Given by AdminLiveIdentity, so the
+ * server HTML and hydration already draw the right role (menu, colours, Home) instead of HR first. Per request, never
+ * module state, so one person's role can never reach another request.
+ */
+export const ServerAdminIdentity = createContext<AdminIdentityId | null>(null);
+export const useServerAdminIdentity = () => useContext(ServerAdminIdentity);
+
+/** The active identity; on the server / during hydration the server-verified one, or null in the prototype. */
 export function useAdminIdentity(): AdminIdentityId | null {
-  return useSyncExternalStore(subscribeAdminIdentity, getAdminIdentity, () => null);
+  const server = useServerAdminIdentity();
+  return useSyncExternalStore(subscribeAdminIdentity, getAdminIdentity, () => server);
 }
 
 /** The shell / navigation role: HR for both HR identities, ops for Operations. */
@@ -107,7 +123,8 @@ export function getAdminRole(): AdminRoleId {
 
 /** The active role, or null on the server / during hydration (so screens can wait instead of flashing the wrong role). */
 export function useAdminRole(): AdminRoleId | null {
-  return useSyncExternalStore(subscribeAdminIdentity, getAdminRole, () => null);
+  const server = useServerAdminIdentity();
+  return useSyncExternalStore(subscribeAdminIdentity, getAdminRole, () => (server ? (server === "ops" ? "ops" : "hr") : null));
 }
 
 /** Prototype stand-in for the signed-in Operations user (FICTIONAL). */

@@ -16,7 +16,7 @@
  *   operations  - head of the company: everything, plus the Operations screens
  */
 import { useSyncExternalStore } from "react";
-import { getAdminIdentity, subscribeAdminIdentity, type AdminIdentityId } from "./ops/identity";
+import { getAdminIdentity, subscribeAdminIdentity, useServerAdminIdentity, type AdminIdentityId } from "./ops/identity";
 
 export type AdminAccessRole = "hr_officer" | "hr_manager" | "operations";
 
@@ -131,7 +131,8 @@ export const canDo = (cap: AdminCapability): boolean => roleCan(roleForIdentity(
 const NO_ID = () => null;
 /** The current access role, or null before the identity is known (server / hydration). */
 export function useAccessRole(): AdminAccessRole | null {
-  const id = useSyncExternalStore(subscribeAdminIdentity, getAdminIdentity, NO_ID as () => AdminIdentityId | null);
+  const server = useServerAdminIdentity();
+  const id = useSyncExternalStore(subscribeAdminIdentity, getAdminIdentity, server ? () => server : (NO_ID as () => AdminIdentityId | null));
   return id ? roleForIdentity(id) : null;
 }
 

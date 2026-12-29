@@ -46,6 +46,10 @@
   --admin-rose-card: linear-gradient(135deg, #f0a9c9, #c24a86); /* the one "rose" metric card on the phone Home */
   --admin-rose-ink: #3a0f26;
   --admin-rose-glow: rgba(194, 74, 134, 0.3);
+  --admin-av: linear-gradient(160deg, #e6d6de, #b996a8); /* phone no-photo silhouette circle */
+  --admin-ic-bg: #ece6f1; /* phone icon tile (business, file) */
+  --admin-ic-ink: #3f2c55;
+  --admin-chip-in-dark: #f5c2d8; /* dark-mode "info" chip text */
 }
 
 /* Operations (Deep teal #0F5560 / #0B2E35 / #E9F6F4, was Midnight Aubergine): to be filled in when the Ops identity is built.
@@ -1998,7 +2002,7 @@ html[data-admin-theme="dark"] .dk-tile[data-tone="sand"], html[data-admin-theme=
   }
   /* The sheet's one silhouette (PA_* .av) instead of the per-name colours. */
   .applicant-shell.admin-theme [data-av] {
-    background: linear-gradient(160deg, #e6d6de, #b996a8) !important;
+    background: var(--admin-av, linear-gradient(160deg, #e6d6de, #b996a8)) !important;
   }
   /* Lora only where the sheet uses it (home name, tab title, .ph-serif); every other heading is Karla. */
   .applicant-shell.admin-theme #applicant-view .ph-serif {

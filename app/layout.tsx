@@ -65,7 +65,7 @@ export const viewport: Viewport = {
  * saved choice and sets the same flags lib/shared/theme.ts sets later. The keys
  * and flag names must match that file.
  */
-const THEME_BOOT = `(function(){try{var p=location.pathname,d=document.documentElement,a=[["/client","client-app","bv-client-dark","clientTheme"],["/staff","staff-app","bv-staff-dark","staffTheme"],["/admin","admin-app","bv-admin-dark","adminTheme"]];for(var i=0;i<a.length;i++){var x=a[i];if(p===x[0]||p.indexOf(x[0]+"/")===0){d.classList.add(x[1]);var v=localStorage.getItem(x[2]);if(v==="1"||(v==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))d.dataset[x[3]]="dark";}}}catch(e){}})();`;
+const THEME_BOOT = `(function(){try{var p=location.pathname,d=document.documentElement,a=[["/client","client-app","bv-client-dark","clientTheme"],["/staff","staff-app","bv-staff-dark","staffTheme"],["/admin","admin-app","bv-admin-dark","adminTheme"]];for(var i=0;i<a.length;i++){var x=a[i];if(p===x[0]||p.indexOf(x[0]+"/")===0){d.classList.add(x[1]);var v=localStorage.getItem(x[2]);if(v==="1"||(v==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))d.dataset[x[3]]="dark";if(x[1]==="admin-app"&&localStorage.getItem("bv-admin-last-role")==="ops")d.classList.add("admin-role-ops");}}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
