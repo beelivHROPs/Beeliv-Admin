@@ -140,7 +140,7 @@ export function OverviewPanel({ s, goTab, board = false }: { s: StaffDetail; goT
             </ul>
             {(() => {
               const why = s.restricted.find((m) => !m.full && m.why)?.why;
-              return why ? <p className="m-0 mt-3 text-[13px] text-(--ap-muted)">Full details could not be opened ({WHY_TEXT[why.startsWith("db_error") ? "db_error" : why] ?? WHY_TEXT.not_opened}). Code: {why}</p> : null;
+              return why ? <p role="alert" className="m-0 mt-3 text-[13px] font-semibold text-(--ap-rose)">Full details could not be opened ({WHY_TEXT[why.startsWith("db_error") ? "db_error" : why] ?? WHY_TEXT.not_opened}). Code: {why}</p> : null;
             })()}
           </DCard>
 
