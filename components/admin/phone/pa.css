@@ -52,7 +52,7 @@
 .pa-empty { padding: 14px; font-size: 14px; color: #625a64; margin: 0; }
 
 /* Avatar: the sheet's silhouette circle (real photos replace it through AdminAvatar). */
-.pa-av { border-radius: 50%; flex: none; overflow: hidden; background: linear-gradient(160deg, #e6d6de, #b996a8); display: block; }
+.pa-av { border-radius: 50%; flex: none; overflow: hidden; background: var(--admin-av, linear-gradient(160deg, #e6d6de, #b996a8)); display: block; }
 
 /* Dark mode keeps the app's dark surfaces (the sheet is light-only). */
 html[data-admin-theme="dark"] .pa { color: var(--ap-ink); }
@@ -74,7 +74,7 @@ html[data-admin-theme="dark"] :is(.pa-sub, .pa-empty, .pa-tile > span, .pa-scope
 .pa-pills::-webkit-scrollbar { display: none; }
 .pa .pa-pill { flex: none; height: 36px; border-radius: 18px; padding: 0 14px; font-family: inherit; font-size: 14px; font-weight: 700; border: 1px solid transparent; background: #fff; color: #4a434c; box-shadow: 0 1px 2px rgba(28,18,40,.06), 0 4px 10px -6px rgba(28,18,40,.16); white-space: nowrap; }
 .pa .pa-pill[aria-pressed="true"] { border-color: var(--admin-primary); background: var(--admin-primary); color: #fff; }
-.pa-tile-ic { width: 40px; height: 40px; border-radius: 12px; background: #ece6f1; color: #3f2c55; display: flex; align-items: center; justify-content: center; flex: none; }
+.pa-tile-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--admin-ic-bg, #ece6f1); color: var(--admin-ic-ink, #3f2c55); display: flex; align-items: center; justify-content: center; flex: none; }
 .pa-tile-ic.soft { background: var(--admin-soft); color: var(--admin-primary); }
 .pa-more { display: flex; justify-content: center; padding: 10px 0 4px; }
 
@@ -158,7 +158,7 @@ html[data-admin-theme="dark"] .pa-tile-ic.soft { background: color-mix(in srgb, 
 html[data-admin-theme="dark"] .pa-chip.ok { background: rgba(22,163,74,.2); color: #86efac; }
 html[data-admin-theme="dark"] .pa-chip.wn { background: rgba(217,119,6,.22); color: #fcd34d; }
 html[data-admin-theme="dark"] .pa-chip.ro { background: rgba(225,29,72,.22); color: #fda4af; }
-html[data-admin-theme="dark"] .pa-chip.in { background: color-mix(in srgb, var(--admin-fill, #8b2252) 30%, transparent); color: #f5c2d8; }
+html[data-admin-theme="dark"] .pa-chip.in { background: color-mix(in srgb, var(--admin-fill, #8b2252) 30%, transparent); color: var(--admin-chip-in-dark, #f5c2d8); }
 html[data-admin-theme="dark"] .pa-chip.mu { background: rgba(255,255,255,.08); color: #d4cfdb; }
 html[data-admin-theme="dark"] .pa-chip .pa-dot { opacity: .9; }
 html[data-admin-theme="dark"] .pa .pa-sheet-dim { background: rgba(0,0,0,.6); }

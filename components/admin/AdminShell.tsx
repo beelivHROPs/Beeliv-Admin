@@ -14,6 +14,7 @@
  */
 import { isAppAuthPath } from "@/lib/auth/portals";
 import { HiringTabs } from "@/components/admin/HiringTabs";
+import { OverviewSkeleton } from "@/components/admin/overview/states";
 import { usePortalSignOut } from "@/lib/ui/use-portal-sign-out";
 import { useAuthLive } from "@/lib/ui/auth-live";
 import { SHOW_PROTOTYPE_CONTROLS } from "@/lib/prototype";
@@ -154,7 +155,10 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: hrSession } = useAdminSession();
   // PROTOTYPE identity switch (HR / Operations); see lib/admin/ops/identity.ts.
-  const role = useAdminRole() ?? "hr";
+  const knownRole = useAdminRole();
+  const role = knownRole ?? "hr";
+  // Null only during hydration (live: AdminLiveIdentity seeds the server-verified role before the shell renders).
+  const roleSettled = knownRole !== null;
   const protoSession = role === "ops" ? opsSessionFrom(hrSession) : hrSession;
   // Live: the signed-in person's real role is known (seeded from the server session) but the sample session's
   // fictional name must never show. Use the role label until the real name is wired in.
@@ -282,7 +286,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionRoot>
-      <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} />
+      <AdminThemeFlag roleClass={role === "ops" ? "admin-role-ops" : ADMIN_ROLE_CLASS} settled={roleSettled} />
       <KeyboardTabs />
       <InterviewSoonSound />
       {role === "ops" ? <ApprovalWaitingSound /> : null}
@@ -334,7 +338,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
  * Role guard (prototype of the server rules, lib/admin/role-access.ts): a route the
  * current identity may not open shows the "not available to your account" panel instead
  * of the page, with no record details. Also shows it for ?state=restricted (dev preview).
- * Until the identity is known, a restricted route renders nothing (no flash of the page).
+ * Until the identity is known, a restricted route shows the loading skeleton (no flash of the page).
  */
 const subscribeLocation = (cb: () => void) => {
   window.addEventListener("popstate", cb);
@@ -345,7 +349,8 @@ function RouteGuard({ pathname, role, children }: { pathname: string; role: Retu
   const live = useAuthLive();
   // ?state=restricted is a preview switch: ignored when the real auth backend is live or in production.
   const forced = !live && SHOW_PROTOTYPE_CONTROLS && new URLSearchParams(search).get("state") === "restricted";
-  if (role === null) return isRestrictedRoute(pathname) ? null : <>{children}</>;
+  // Until the role is known a restricted route shows the loading skeleton (never a blank page, never the page itself).
+  if (role === null) return isRestrictedRoute(pathname) ? <OverviewSkeleton /> : <>{children}</>;
   if (forced || !canOpenRoute(role, pathname)) {
     const what = activeNavItem(pathname)?.label ?? "This page";
     return (
