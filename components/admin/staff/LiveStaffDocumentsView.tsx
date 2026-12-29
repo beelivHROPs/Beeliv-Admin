@@ -10,7 +10,7 @@
  */
 import { PdfPages } from "@/components/shared/documents/PdfPages";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Files, Search, X } from "@/components/applicant/icons";
+import { ExternalLink, Files, Search, X } from "@/components/applicant/icons";
 import { EmptyState, PageHeading } from "@/components/applicant/primitives";
 import { SelectMenu } from "@/components/applicant/SelectMenu";
 import { confirmAction } from "@/components/applicant/ConfirmDialog";
@@ -318,7 +318,13 @@ function ReviewDrawer({ row, onClose, onSaved }: { row: HrQueueRowDto; onClose: 
             </div>
 
             {row.canOpen ? (
-              <div className="overflow-hidden rounded-2xl border border-(--ap-line) bg-(--ap-tint-soft)">
+              <div className="relative overflow-hidden rounded-2xl border border-(--ap-line) bg-(--ap-tint-soft)">
+                {/* Lead 2026-12-29: every document can open in a new tab, on every device (icon only). */}
+                {fileState === "idle" && grant ? (
+                  <a href={grant.url} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab" className="inline-flex size-10 items-center justify-center rounded-full bg-white/95 text-(--ap-ink) shadow-[0_1px_2px_rgba(28,18,40,.08),0_6px_14px_-6px_rgba(28,18,40,.25)] hover:text-(--ap-violet) absolute top-3 right-3 z-10">
+                    <ExternalLink className="size-[18px]" aria-hidden="true" />
+                  </a>
+                ) : null}
                 {fileState === "loading" ? (
                   <div className="ap-shimmer h-[360px]" role="status" aria-busy="true" aria-label="Loading the file" />
                 ) : fileState === "error" || !grant ? (
