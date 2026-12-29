@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import "@/components/admin/phone/pa.css";
-import { CASE_TYPES, type CaseRow, type CaseStatus, type CaseType, type CaseView } from "@/lib/admin/inbox/cases";
+import { CASE_TYPES, typeFromUrl, type CaseRow, type CaseStatus, type CaseType, type CaseView } from "@/lib/admin/inbox/cases";
 import { CHIPS, InboxScreen, SOURCE, title, useList, waited } from "./InboxScreen";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
@@ -55,7 +55,7 @@ export function PhoneInbox() {
   const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
   const [search, setSearch] = useState(text);
   const [filters, setFilters] = useState(false);
-  const [type, setType] = useState<CaseType | null>(null);
+  const [type, setType] = useState<CaseType | null>(typeFromUrl);
   const list = useList(view, search, type);
   useEffect(() => {
     const t = window.setTimeout(() => setSearch(text.trim()), 300);

@@ -20,6 +20,12 @@ export const CASE_TYPES: { value: CaseType; label: string }[] = [
   { value: "request", label: "Client requests" }, { value: "support", label: "Client support" },
   { value: "enquiry", label: "Website enquiries" }, { value: "talent", label: "Talent messages" },
 ];
+/** ?type= on an Inbox link (e.g. /admin/inbox?type=request) opens the list already filtered to that type. */
+export function typeFromUrl(): CaseType | null {
+  if (typeof window === "undefined") return null;
+  const t = new URLSearchParams(window.location.search).get("type");
+  return CASE_TYPES.find((x) => x.value === t)?.value ?? null;
+}
 /** Prototype categories folded into the four live types. */
 const MOCK_TYPE: Record<string, CaseType> = {
   request: "request", "workforce-request": "request", support: "support", "client-support": "support", "technical-account": "support",
@@ -28,7 +34,7 @@ const MOCK_TYPE: Record<string, CaseType> = {
 };
 export type Person = { id: string; name: string };
 export type CaseRow = {
-  id: string; source: string; reference: string; subject: string; senderName: string; clientName: string; outletName: string; status: CaseStatus;
+  id: string; source: string; reference: string; subject: string; senderName: string; clientId: string; clientName: string; outletName: string; status: CaseStatus;
   assignedTo: Person | null; createdAt: string; lastMessageAt: string; firstReplyAt: string; late: boolean; waitingSince: string; canReply: boolean;
   revision: number; preview: string; previewMine: boolean; unread: number;
 };
@@ -97,7 +103,7 @@ function row(raw: unknown): CaseRow {
   const r = rec(raw), p = rec(r.preview), a = rec(r.assignedTo);
   const status = (["new", "open", "waiting", "escalated", "resolved"] as const).find((s) => s === r.status) ?? "open";
   return {
-    id: str(r.id), source: str(r.source), reference: str(r.reference), subject: str(r.subject), senderName: str(r.senderName) || "Unknown", clientName: str(r.clientName),
+    id: str(r.id), source: str(r.source), reference: str(r.reference), subject: str(r.subject), senderName: str(r.senderName) || "Unknown", clientId: str(r.clientId), clientName: str(r.clientName),
     outletName: str(r.outletName), status, assignedTo: str(a.id) ? { id: str(a.id), name: str(a.name) } : null, createdAt: str(r.createdAt), lastMessageAt: str(r.lastMessageAt),
     firstReplyAt: str(r.firstReplyAt), late: r.late === true, waitingSince: str(r.waitingSince), canReply: r.canReply === true, revision: Number(r.revision) || 1,
     preview: str(p.body), previewMine: p.kind === "reply", unread: Number(r.unread) || 0,
@@ -109,7 +115,7 @@ function row(raw: unknown): CaseRow {
 const fromMock = (c: InboxCaseSummary): CaseRow => {
   const late = !c.lastFromUs && c.status !== "resolved" && Date.now() - Date.parse(c.lastActivityAt) > 4 * 3_600_000;
   return {
-    id: c.id, source: c.category, reference: c.reference, subject: c.subject, senderName: c.sender.name, clientName: c.sender.organisation ?? "", outletName: "",
+    id: c.id, source: c.category, reference: c.reference, subject: c.subject, senderName: c.sender.name, clientId: "", clientName: c.sender.organisation ?? "", outletName: "",
     status: c.status === "waiting-on-sender" ? "waiting" : c.status, assignedTo: c.assignedTo, createdAt: c.lastActivityAt, lastMessageAt: c.lastActivityAt, firstReplyAt: "",
     late, waitingSince: late ? c.lastActivityAt : "", canReply: c.sender.kind !== "public", revision: 1, preview: c.preview, previewMine: c.lastFromUs, unread: c.unread ? Math.max(1, c.unreadCount) : 0,
   };

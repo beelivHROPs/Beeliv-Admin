@@ -19,7 +19,7 @@ import { RestrictedError } from "@/lib/admin/adapter";
 import { NotFoundError } from "@/lib/admin/inbox/adapter";
 import {
   assignCase, caseSource, createJobHref, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow, type CaseSource,
-  type CaseStatus, type CaseType, type CaseView, CASE_TYPES,
+  type CaseStatus, type CaseType, type CaseView, CASE_TYPES, typeFromUrl,
 } from "@/lib/admin/inbox/cases";
 import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
 import type { WorkforceRequestStatus } from "@/lib/admin/inbox/types";
@@ -145,7 +145,7 @@ function Problem({ error, what, retry }: { error: Load<never>["error"]; what: st
 export function InboxScreen({ caseId }: { caseId?: string }) {
   const router = useRouter();
   const [view, setView] = useState<CaseView>("all");
-  const [type, setType] = useState<CaseType | null>(null);
+  const [type, setType] = useState<CaseType | null>(typeFromUrl);
   // ?q= opens the list already searched (e.g. "Other conversations with this client").
   const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
   const [search, setSearch] = useState(text);

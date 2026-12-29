@@ -37,7 +37,8 @@ import { formatDateTime } from "@/lib/admin/sort";
 import { useClient } from "@/lib/admin/clients/hooks";
 import type { ClientDetail } from "@/lib/admin/clients/types";
 import { AssignHrButton, ClientHrProvider, hrOf, hrPeople, useHrCoverage } from "./ClientHr";
-import { PhoneBusiness, PhoneCompliance, PhoneContacts, PhoneOutlets, PhoneRequests } from "./PhonePanels";
+import { PhoneBusiness, PhoneCompliance, PhoneContacts, PhoneOutlets } from "./PhonePanels";
+import { ClientRequestsCard, PhoneClientRequests } from "./ClientRequestsList";
 import { ActivityPanel, AssignedHrCard, OrgStaffPanel, PageTabs, VacanciesPanel } from "./OrgPanels";
 import { CLIENTS_HREF, clientRequestsHref, clientVacanciesHref, createVacancyForHref, NoHrChip, OrgStatusChip, OrgStatusPill, outletHref } from "./parts";
 
@@ -122,7 +123,7 @@ function PageBody({ c, tab, tabId, setTab }: { c: ClientDetail; tab: TabKey; tab
     const rawTab = params.get("tab");
     const open = (k: TabKey) => router.push(`${pathname}?tab=${k}`, { scroll: true });
     if (rawTab && TABS.some((t) => t.key === rawTab)) {
-      const phonePanel: Partial<Record<TabKey, React.ReactNode>> = { overview: <PhoneBusiness c={c} />, outlets: <PhoneOutlets c={c} />, requests: <PhoneRequests c={c} />, contacts: <PhoneContacts c={c} />, compliance: <PhoneCompliance c={c} /> };
+      const phonePanel: Partial<Record<TabKey, React.ReactNode>> = { overview: <PhoneBusiness c={c} />, outlets: <PhoneOutlets c={c} />, requests: <PhoneClientRequests c={c} />, contacts: <PhoneContacts c={c} />, compliance: <PhoneCompliance c={c} /> };
       return (
         <div className="pa pa-body" style={{ gap: 12 }}>
           <div><h1 className="pa-h1 text-[24px]!">{label[rawTab as TabKey]}</h1><p className="pa-sub mt-1">{c.name}</p></div>
@@ -482,10 +483,7 @@ function Outlets({ c }: { c: ClientDetail }) {
 function Requests({ c }: { c: ClientDetail }) {
   return (
     <Card title="Requests">
-      <p className="mb-4 text-[14px] leading-snug text-(--ap-ink-2)">Staffing requests this client has sent to Beeliv are handled in Client Requests, filtered to {c.name}.</p>
-      <Link href={clientRequestsHref(c.name)} className="ap-btn ap-btn-p h-11 px-5 text-[15px] font-semibold text-white!">
-        Open requests for this client
-      </Link>
+      <ClientRequestsCard c={c} />
     </Card>
   );
 }

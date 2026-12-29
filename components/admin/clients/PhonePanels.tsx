@@ -20,7 +20,7 @@ import { useVacancies } from "@/lib/admin/vacancies/hooks";
 import type { ActivityEntry, ClientDetail, ClientStaffRow } from "@/lib/admin/clients/types";
 import { AssignHrButton, useClientHr } from "./ClientHr";
 import { useLiveCompliance } from "./ClientLiveTabs";
-import { clientRequestsHref, clientVacanciesHref, createVacancyForHref, NO_HR_LINE, OrgStatusChip, outletHref, vacancyHref } from "./parts";
+import { clientVacanciesHref, createVacancyForHref, NO_HR_LINE, OrgStatusChip, outletHref, vacancyHref } from "./parts";
 import { WhoCanSignIn } from "./WhoCanSignIn";
 import { PaSeg } from "@/components/admin/phone/PaList";
 import "@/components/admin/phone/pa.css";
@@ -42,7 +42,6 @@ function Tile({ d }: { d: string }) {
 }
 const STORE = "M4 20V8l8-4 8 4v12M9 20v-6h6v6";
 const BAG = "M4 8h16v12H4zM9 8V5h6v3";
-const MAIL = "M4 6h16v12H4zM4 7l8 6 8-6";
 const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2";
 
 function Text({ title, sub }: { title: React.ReactNode; sub?: React.ReactNode }) {
@@ -174,19 +173,6 @@ export function PhoneActivity({ activity }: { activity: ActivityEntry[] }) {
           <Text title={a.action} sub={`${a.actor} · ${formatDateTime(a.at)}`} />
         </div>
       ))}
-    </div>
-  );
-}
-
-/* ---------- Requests ---------- */
-export function PhoneRequests({ c }: { c: ClientDetail }) {
-  return (
-    <div className="pa-card overflow-hidden">
-      <Link href={clientRequestsHref(c.name)} className="pa-row">
-        <Tile d={MAIL} />
-        <Text title="Requests from this client" sub={`Handled in the Inbox, filtered to ${c.name}`} />
-        <Arrow />
-      </Link>
     </div>
   );
 }
