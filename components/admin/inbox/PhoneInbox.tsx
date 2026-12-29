@@ -36,14 +36,14 @@ const ENQUIRY = new Set(["enquiry", "training-enquiry"]);
 
 const Ic = ({ d }: { d: React.ReactNode }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 
-function Face({ c }: { c: CaseRow }) {
+export function Face({ c }: { c: CaseRow }) {
   // Decision: the sheet shows business initials; the standing rule is never initials, so a business gets the sheet's tile with a building.
   if (ENQUIRY.has(c.source) && !c.clientName) return <span className="pa-tile-ic soft" aria-hidden="true"><Ic d={<><path d="M4 6h16v12H4z" /><path d="M4 7l8 6 8-6" /></>} /></span>;
   if (c.clientName) return <span className="pa-tile-ic" aria-hidden="true"><Ic d={<><path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15" /><path d="M15 10h3a1 1 0 0 1 1 1v9M3 20h18M8.5 8h3M8.5 12h3M8.5 16h3" /></>} /></span>;
   return <AdminAvatar name={c.senderName} size={40} />;
 }
 
-function chipOf(c: CaseRow) {
+export function chipOf(c: CaseRow) {
   if (c.late && c.status !== "resolved") return { tone: "ro", text: `${waited(c.waitingSince)} late` };
   if (c.unread > 0) return { tone: "in", text: c.unread === 1 ? "1 new" : `${c.unread} new` };
   return STATUS_CHIP[c.status];

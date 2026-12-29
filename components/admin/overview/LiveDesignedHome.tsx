@@ -60,7 +60,7 @@ async function readHome(sample = false): Promise<State> {
  * Each part loads on its own; a part that cannot load stays empty (approved empty state), never sample data.
  */
 type LiveCards = PhoneCards;
-const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null, openMessages: null, newApplicants: null };
+const EMPTY_CARDS: LiveCards = { pipeline: [], departments: [], vacancies: [], attendance: [], talent: { count: 0, topSkills: [] }, interviewsToday: null, openMessages: null, newApplicants: null, latestMessage: undefined };
 async function readCards(sample = false): Promise<LiveCards> {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const now = new Date();
@@ -89,10 +89,12 @@ async function readCards(sample = false): Promise<LiveCards> {
   const ivs = await (sample ? listInterviews : liveInterviewsAdapter.listInterviews)({ search: "", tab: "all", stageId: "", vacancyId: "", interviewerId: "", range: { from: start.toISOString(), to: new Date(start.getTime() + 86_400_000).toISOString() }, sort: "soonest", page: 1, pageSize: 20 }).catch(() => null);
   const cases = await listCases("all", "").catch(() => null);
   const openMessages = cases ? Math.max(0, (cases.counts.all ?? 0) - (cases.counts.resolved ?? 0)) : null;
+  // The newest conversation still open (lead 2026-12-29: show the newest message, not only a total).
+  const latestMessage = cases ? ([...cases.items].filter((c) => c.status !== "resolved").sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt))[0] ?? null) : undefined;
   const newApplicants = apps ? rows.filter((a) => a.stage === 0 && a.status === "active").length : null;
   const interviewsToday = ivs ? ivs.rows.filter((r) => r.status === "scheduled" && r.at).map((r) => ({ id: r.id, name: r.candidateName, role: r.vacancy, at: r.at as string, attention: r.needsAttention })) : null;
   return {
-    interviewsToday, openMessages, newApplicants,
+    interviewsToday, openMessages, newApplicants, latestMessage,
     pipeline: [...stageCounts].sort((a, b) => a[0] - b[0]).map(([stage, count]) => ({ stage, count })),
     departments: [...depts].map(([label, count]) => ({ id: label, label, count })),
     vacancies: vrows.filter((v) => !["closed", "filled", "cancelled"].includes(v.status)).slice(0, 6).map((v) => ({ id: v.id, title: v.title, department: v.department, outlet: [v.client.name, v.outlet?.name].filter(Boolean).join(", "), applicants: v.counts?.applications ?? 0, status: v.status as never })),
