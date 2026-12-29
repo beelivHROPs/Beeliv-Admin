@@ -1,6 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
 import { useEffect } from "react";
+import { reportCrash } from "@/components/shared/crash-report";
 import localFont from "next/font/local";
 import { Error500Body } from "@/components/public/Error500Body";
 import { MotionRoot } from "@/components/public/MotionRoot";
@@ -22,6 +23,7 @@ const newsreader = localFont({ src: [{ path: "./fonts/noto-sans-latin.woff2", we
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportCrash("boundary", error, error.digest);
   }, [error]);
 
   return (

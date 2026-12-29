@@ -1,5 +1,6 @@
 import { TypingWatch } from "@/components/shared/mobile/TypingWatch";
 import { ErrorWatch } from "@/components/shared/ErrorWatch";
+import { CrashWatch } from "@/components/shared/CrashWatch";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/toast";
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthLiveProvider live={authMode() === "live"}>{children}</AuthLiveProvider>
         <TypingWatch />
         <ErrorWatch />
+        <CrashWatch />
         <Toaster />
         {isProductionEnv() || process.env.NODE_ENV === "production" ? null : <ScrollDebug />}
       </body>
