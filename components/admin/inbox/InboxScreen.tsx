@@ -19,7 +19,7 @@ import { RestrictedError } from "@/lib/admin/adapter";
 import { NotFoundError } from "@/lib/admin/inbox/adapter";
 import {
   assignCase, caseSource, createJobHref, getCaseFull, inboxIsLive, listCases, noteCase, replyCase, statusCase, subscribeCases, type CaseFull, type CaseList, type CaseMessage, type CaseRow, type CaseSource,
-  type CaseStatus, type CaseView,
+  type CaseStatus, type CaseType, type CaseView, CASE_TYPES,
 } from "@/lib/admin/inbox/cases";
 import { updateWorkforceRequest } from "@/lib/admin/inbox/service";
 import type { WorkforceRequestStatus } from "@/lib/admin/inbox/types";
@@ -79,16 +79,16 @@ function usePoll(run: () => void, ms: number) {
   }, [run, ms]);
 }
 
-export function useList(view: CaseView, search: string) {
+export function useList(view: CaseView, search: string, type: CaseType | null = null) {
   const [state, setState] = useState<Load<CaseList>>({ data: null, error: "" });
   const [pages, setPages] = useState(1);
   const turn = useRef(0);
   const load = useCallback(async () => {
     const mine = ++turn.current;
     try {
-      let out = await listCases(view, search);
+      let out = await listCases(view, search, undefined, type);
       for (let i = 1; i < pages && out.more; i++) {
-        const next = await listCases(view, search, out.items.at(-1)?.lastMessageAt);
+        const next = await listCases(view, search, out.items.at(-1)?.lastMessageAt, type);
         const known = new Set(out.items.map((r) => r.id));
         out = { ...next, items: [...out.items, ...next.items.filter((r) => !known.has(r.id))] };
       }
@@ -97,7 +97,7 @@ export function useList(view: CaseView, search: string) {
       // A failed refresh keeps what is on screen; only a first load (or lost access) shows the error.
       if (mine === turn.current) setState((s) => (s.data && reasonOf(e) === "failed" ? s : { data: null, error: reasonOf(e) }));
     }
-  }, [view, search, pages]);
+  }, [view, search, pages, type]);
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
     const off = subscribeCases(() => void load());
@@ -145,12 +145,13 @@ function Problem({ error, what, retry }: { error: Load<never>["error"]; what: st
 export function InboxScreen({ caseId }: { caseId?: string }) {
   const router = useRouter();
   const [view, setView] = useState<CaseView>("all");
+  const [type, setType] = useState<CaseType | null>(null);
   // ?q= opens the list already searched (e.g. "Other conversations with this client").
   const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
   const [search, setSearch] = useState(text);
   const [sel, setSel] = useState<string | null>(caseId ?? null);
   const [details, setDetails] = useState(false);
-  const list = useList(view, search);
+  const list = useList(view, search, type);
   const one = useCase(sel);
   const frame = useRef<HTMLDivElement>(null);
   const listSize = useSize("bv-admin-inbox-list", 360, 240, 760);
@@ -181,12 +182,15 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
         {/* LIST */}
         <section aria-label="Conversations" className={`relative min-h-0 min-w-0 flex-col border-r border-(--ap-line) min-[720px]:flex ${onPhonePage ? "hidden" : "flex max-[719px]:border-0"}`}>
           <div className="border-b border-(--ap-line-2) p-3.5 pb-2.5">
-            <label className="flex h-11 items-center gap-2 rounded-xl border border-(--ap-line) px-3">
-              <Search className="size-[18px] shrink-0 text-(--ap-muted)" aria-hidden="true" />
-              <span className="sr-only">Search conversations</span>
-              <input type="search" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder="Search name, message or reference" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-[15px] text-(--ap-ink) outline-none [&::-webkit-search-cancel-button]:hidden" />
-              {text ? <button type="button" aria-label="Clear search" onClick={() => setText("")} className="ap-hit"><X className="size-4" aria-hidden="true" /></button> : null}
-            </label>
+            <div className="flex gap-2">
+              <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-(--ap-line) px-3">
+                <Search className="size-[18px] shrink-0 text-(--ap-muted)" aria-hidden="true" />
+                <span className="sr-only">Search conversations</span>
+                <input type="search" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder="Search name, message or reference" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-[15px] text-(--ap-ink) outline-none [&::-webkit-search-cancel-button]:hidden" />
+                {text ? <button type="button" aria-label="Clear search" onClick={() => setText("")} className="ap-hit"><X className="size-4" aria-hidden="true" /></button> : null}
+              </label>
+              <SelectMenu variant="compact" label="Type" align="right" value={type ?? "all"} onChange={(v) => setType(v === "all" ? null : (v as CaseType))} options={[{ value: "all", label: "All types" }, ...CASE_TYPES]} className={`h-11! shrink-0 rounded-xl! ${type ? "border-(--ap-violet)! text-(--ap-violet)!" : "border-(--ap-line)!"}`} />
+            </div>
             <div role="group" aria-label="Show" className="pill-row mt-2.5 flex gap-1.5 py-0.5">
               {CHIPS.map((c) => {
                 const on = view === c.key;
@@ -205,7 +209,7 @@ export function InboxScreen({ caseId }: { caseId?: string }) {
             ) : !list.data ? (
               <div className="flex flex-col gap-3 p-4" role="status" aria-label="Loading conversations">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="ap-shimmer h-16 rounded-xl" />)}</div>
             ) : list.data.items.length === 0 ? (
-              <EmptyState icon={search ? Search : Mail} title={search ? "No results" : view === "all" ? "Your Inbox is clear" : "Nothing here"} description={search ? `Nothing matches "${search}".` : view === "all" ? "Client requests, support messages and website enquiries show up here." : "No conversations in this view."} action={search || view !== "all" ? <button type="button" onClick={() => { setText(""); setView("all"); }} className="ap-btn ap-btn-s ap-btn-sm">Show all</button> : undefined} />
+              <EmptyState icon={search ? Search : Mail} title={search ? "No results" : view === "all" && !type ? "Your Inbox is clear" : "Nothing here"} description={search ? `Nothing matches "${search}".` : view === "all" && !type ? "Client requests, support messages and website enquiries show up here." : "No conversations in this view."} action={search || view !== "all" || type ? <button type="button" onClick={() => { setText(""); setView("all"); setType(null); }} className="ap-btn ap-btn-s ap-btn-sm">Show all</button> : undefined} />
             ) : (
               <ul className="m-0 list-none p-0">
                 {list.data.items.map((c) => <Row key={c.id} c={c} on={c.id === sel} onOpen={open} />)}

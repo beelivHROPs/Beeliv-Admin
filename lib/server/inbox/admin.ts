@@ -10,6 +10,7 @@ import { limitAuth } from "../auth/rate";
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VIEWS = ["all", "unread", "mine", "unassigned", "late", "new", "open", "waiting", "escalated", "resolved"] as const;
+const CASE_TYPES = ["request", "support", "enquiry", "talent"] as const;
 const STATUSES = ["open", "waiting", "escalated", "resolved"] as const;
 const PLAIN = ["stale", "no_change", "email_not_ready", "person_cannot_open", "invalid_request"];
 type Rec = Record<string, unknown>;
@@ -47,11 +48,13 @@ async function call(fn: string, args: Rec, write: boolean): Promise<Rec> {
 export async function inboxAdmin(action: string, input: Rec): Promise<Rec> {
   switch (action) {
     case "list": {
-      only(input, ["view", "search", "before"]);
+      only(input, ["view", "search", "before", "type"]);
       const view = VIEWS.find((v) => v === (input.view ?? "all")) ?? bad();
       const search = input.search == null ? "" : typeof input.search === "string" && input.search.length <= 100 ? input.search : bad();
       const before = input.before == null ? null : typeof input.before === "string" && input.before.length <= 40 && !Number.isNaN(Date.parse(input.before)) ? input.before : bad();
-      return call("inbox_list", { p_view: view, p_search: search, p_limit: 30, p_before: before }, false);
+      // Optional conversation type (inbox_cases.source). Left out, the list is every type, as before.
+      const type = input.type == null ? null : CASE_TYPES.find((t) => t === input.type) ?? bad();
+      return call("inbox_list", { p_view: view, p_search: search, p_limit: 30, p_before: before, ...(type ? { p_source: type } : {}) }, false);
     }
     case "get":
       only(input, ["id", "mark"]);
