@@ -113,7 +113,7 @@ export function ClientsList() {
     <AdminState list status={page ? "ready" : live.status} title="Clients & Outlets" what="your clients" retry={live.retry}>
       {!page ? null : (
         <div>
-          <PageHeading title="Clients & outlets" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/inbox" className="ap-btn ap-btn-s h-12 gap-2 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent"><Mail className="size-4 max-[767px]:hidden" aria-hidden="true" />Requests</Link><AddClientButton hrefFor={clientHref} /><InviteButton kind="client" /></span>} />
+          <PageHeading title="Clients & outlets" right={<span className="flex flex-wrap items-center gap-2.5 max-[767px]:gap-1"><Link href="/admin/inbox?type=request" className="ap-btn ap-btn-s h-12 gap-2 px-5 text-[15px] font-semibold max-[767px]:h-11 max-[767px]:border-0 max-[767px]:bg-transparent max-[767px]:px-1 max-[767px]:text-(--ap-violet)! max-[767px]:hover:bg-transparent"><Mail className="size-4 max-[767px]:hidden" aria-hidden="true" />Requests</Link><AddClientButton hrefFor={clientHref} /><InviteButton kind="client" /></span>} />
           <ScopeNote />
           {page.workspaceEmpty ? (
             <ScopeGate>
@@ -238,7 +238,7 @@ function OpenRequests() {
     <section className="mt-6 hidden overflow-clip rounded-[20px] border border-(--ap-line) bg-(--ap-surface) min-[860px]:block" aria-labelledby="open-requests-h">
       <div className="flex items-center justify-between border-b border-(--ap-line-2) px-6 py-4">
         <h2 id="open-requests-h" className="text-[17px] font-bold text-(--ap-ink)">Open requests from clients</h2>
-        <Link href="/admin/inbox" className="flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
+        <Link href="/admin/inbox?type=request" className="flex items-center gap-1 text-[14px] font-bold text-(--ap-violet)">
           All requests <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

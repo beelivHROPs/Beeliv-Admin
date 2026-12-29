@@ -10,7 +10,9 @@ export const outletHref = (clientId: string, outletId: string, tab?: string) => 
 /** Real client staff requests are Inbox cases (the old sample Client Requests page is preview-only). */
 export const CLIENT_REQUESTS_HREF = "/admin/inbox";
 /** A client's requests: the Inbox already filtered to that client (lead 2026-12-22, phone and desktop). */
-export const clientRequestsHref = (clientName: string) => (clientName ? `/admin/inbox?q=${encodeURIComponent(clientName)}` : CLIENT_REQUESTS_HREF);
+/** Client requests only (the Inbox Type filter); with a name, also searched to that client. */
+export const REQUESTS_INBOX_HREF = "/admin/inbox?type=request";
+export const clientRequestsHref = (clientName: string) => (clientName ? `${REQUESTS_INBOX_HREF}&q=${encodeURIComponent(clientName)}` : REQUESTS_INBOX_HREF);
 export const outletSchedulingHref = (outletId: string) => `/admin/workforce/scheduling?outlet=${encodeURIComponent(outletId)}`;
 /** Open vacancies list for a client. The Vacancies step owns the page; link only. */
 export const clientVacanciesHref = (clientId: string) => `/admin/recruitment/vacancies?client=${encodeURIComponent(clientId)}&tab=open`;
