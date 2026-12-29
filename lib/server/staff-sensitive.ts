@@ -9,7 +9,7 @@ import { createDecipheriv } from "node:crypto";
  * (docs/contracts/staff-sensitive-admin-masks-2026-12-19.sql). Only the server-built masks leave the
  * database; full values stay encrypted. The database checks the Admin session, rights and client scope.
  */
-export type SensitiveMask = { section: "bank" | "nin" | "next_of_kin"; masked: string; updatedAt: string; full?: string };
+export type SensitiveMask = { section: "bank" | "nin" | "next_of_kin"; masked: string; updatedAt: string; full?: string; why?: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : null);
@@ -36,13 +36,13 @@ export async function adminStaffSensitiveMasks(personId: unknown): Promise<Sensi
   const d = rec(data);
   if (error || !d) throw new AuthFailure("unavailable", 503);
   if (d.ok !== true) throw new AuthFailure(d.reason === "no_access" ? "no_access" : "unavailable", d.reason === "no_access" ? 403 : 503);
-  const full = await fullValues(user.id, claims.session_id, personId);
+  const { out: full, why } = await fullValuesWhy(user.id, claims.session_id, personId);
   return (Array.isArray(d.items) ? d.items : []).flatMap((raw) => {
     const r = rec(raw), section = str(r?.section);
     if (section !== "bank" && section !== "nin" && section !== "next_of_kin") return [];
     const masked = maskText(section, rec(r?.mask));
     const shown = full.get(section);
-    return masked || shown ? [{ section, masked: masked || shown || "", updatedAt: str(r?.updatedAt), ...(shown ? { full: shown } : {}) }] : [];
+    return masked || shown ? [{ section, masked: masked || shown || "", updatedAt: str(r?.updatedAt), ...(shown ? { full: shown } : { why: why || "not_opened" }) }] : [];
   });
 }
 
@@ -70,14 +70,24 @@ function open(keys: Map<string, Buffer>, section: string, personId: string, r: R
   } catch { return null; }
 }
 async function fullValues(actor: string, session: string, personId: string): Promise<Map<string, string>> {
+  return (await fullValuesWhy(actor, session, personId)).out;
+}
+/* `why` is a short code for the Admin page when values do not open (never a value or key):
+   no_key (STAFF_SENSITIVE_KEYS missing or unreadable here), db_error, no_access, key_not_here (record sealed with a key id
+   this server does not have), open_failed (key id present but the bytes do not match). */
+async function fullValuesWhy(actor: string, session: string, personId: string): Promise<{ out: Map<string, string>; why: string }> {
   const out = new Map<string, string>();
-  const keys = keyRing(); if (!keys) return out;
+  const keys = keyRing(); if (!keys) return { out, why: "no_key" };
   const { data, error } = await adminClient("admin").rpc("staff_sensitive_admin_values", { p_actor_uid: actor, p_session_id: session, p_person_id: personId });
-  const d = rec(data); if (error || d?.ok !== true || !Array.isArray(d.items)) return out;
+  const d = rec(data);
+  if (error) return { out, why: `db_error${error.code ? `_${error.code}` : ""}` };
+  if (d?.ok !== true || !Array.isArray(d.items)) return { out, why: d?.reason === "no_access" ? "no_access" : "db_error" };
+  let why = "";
   for (const raw of d.items) {
     const r = rec(raw), section = str(r?.section);
     if (!r || (section !== "bank" && section !== "nin" && section !== "next_of_kin" && section !== "accessibility")) continue;
-    const v = open(keys, section, personId, r); if (!v) continue;
+    if (!keys.has(str(r.keyId))) { why = "key_not_here"; continue; }
+    const v = open(keys, section, personId, r); if (!v) { why ||= "open_failed"; continue; }
     const yes = v.physicallyChallenged === true || str(v.physicallyChallenged).toLowerCase() === "yes" || str(v.physicallyChallenged) === "true";
     const text = section === "accessibility" ? (yes ? ["Yes", str(v.detail)].filter(Boolean).join(" · ") : "No")
       : section === "nin" ? str(v.nin)
@@ -86,7 +96,7 @@ async function fullValues(actor: string, session: string, personId: string): Pro
       : [str(v.name), str(v.relationship), str(v.phone), str(v.address)].filter(Boolean).join(" · ");
     if (text) out.set(section, text);
   }
-  return out;
+  return { out, why };
 }
 
 /* Payroll bank column (lead 2026-12-13: Admin sees bank details in full). Same session, rights and client-scope checks as
