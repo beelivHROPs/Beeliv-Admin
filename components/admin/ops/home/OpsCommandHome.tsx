@@ -623,10 +623,10 @@ function HrTeamToday({ cov, className = "" }: { cov: HrCoverage | null; classNam
                 <span className="min-w-0 flex-1 leading-tight">
                   <b className="block truncate text-[13.5px] font-semibold text-(--ap-ink)">{o.name}</b>
                   <span className="text-[12px] text-(--ap-muted)">
-                    {plural(o.covered, "client")} · {o.open} open{o.late ? ` · ${o.late} late` : ""}
+                    {plural(o.covered, "client")} · {o.open} open{o.late ? ` · ${o.late} waiting 4h+` : ""}
                   </span>
                 </span>
-                {o.late ? <StatusChip tone="bad">{`${o.late} late`}</StatusChip> : <StatusChip tone="ok">On time</StatusChip>}
+                {o.late ? <StatusChip tone="bad">{`${o.late} waiting 4h+`}</StatusChip> : <StatusChip tone="ok">Up to date</StatusChip>}
               </Link>
             </li>
           ))}

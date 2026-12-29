@@ -394,7 +394,7 @@ function OpsTeam({ cov }: { cov: HrCoverage | null }) {
     <Section title="HR team today" href={COVERAGE_HREF}>
       {team.length === 0 ? <Empty>{cov ? "No HR Officers yet." : "Loading…"}</Empty> : team.slice(0, 4).map((o) => (
         <PersonRow key={o.personId} href={COVERAGE_HREF} name={o.name} personId={o.personId} sub={`${plural(o.covered, "client", "clients")} · ${o.open} open`}
-          chip={o.late ? { tone: "ro", text: `${o.late} late` } : { tone: "ok", text: "On time" }} />
+          chip={o.late ? { tone: "ro", text: `${o.late} waiting 4h+` } : { tone: "ok", text: "Up to date" }} />
       ))}
     </Section>
   );
