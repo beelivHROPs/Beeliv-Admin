@@ -17,7 +17,7 @@ import { StatusChip, type ChipTone } from "@/components/client/StatusChip";
 import { Wallet } from "@/components/client/icons";
 import { toast } from "@/components/ui/toast";
 import { remindPayroll, setPayrollStatus } from "@/lib/admin/payroll/live";
-import { bucketOf, formatNaira, type PayrollBankDetail, type PayrollBucket, type PayrollPeriod } from "@/lib/admin/payroll/types";
+import { bucketOf, feeLabel, formatNaira, sumKobo, type PayrollBankDetail, type PayrollBucket, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { BUCKET_LABEL, HISTORY_LABEL, longDay, shortAt, shortDay, stampAt } from "./parts";
 import { PhonePaymentAccount } from "./PaymentAccount";
@@ -262,6 +262,11 @@ export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onCha
             <span className="min-w-0 flex-1">
               <span className="pa-nm block truncate">{l.name}</span>
               <span className="pa-sub block truncate">{[l.role, days(l.days)].filter(Boolean).join(" · ")}</span>
+              <span className="pa-sub block">
+                <span className="whitespace-nowrap">Salary {formatNaira(l.salary)}</span>
+                {l.allowances.length ? <> · <b className="whitespace-nowrap text-[#17703a]">+{formatNaira(sumKobo(l.allowances.map((a) => a.amount)))}</b></> : null}
+                {l.deductions.length ? <> · <b className="whitespace-nowrap text-[#a3123a]">−{formatNaira(sumKobo(l.deductions.map((d) => d.amount)))}</b></> : null}
+              </span>
             </span>
             <b className="shrink-0 text-[14.5px] whitespace-nowrap tabular-nums">{formatNaira(l.net)}</b>
           </div>
@@ -271,7 +276,7 @@ export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onCha
       <div className="pa-cap" style={{ marginBottom: -6 }}>Summary</div>
       <div className="pa-card overflow-hidden">
         <div className="pa-kv"><span>Staff pay</span><b>{formatNaira(p.staffPay)}</b></div>
-        <div className="pa-kv"><span>Beeliv service fee</span><b>{formatNaira(p.fee)}</b></div>
+        <div className="pa-kv"><span>{feeLabel(p)}</span><b>{formatNaira(p.fee)}</b></div>
         <div className="pa-kv"><span>Total</span><b>{formatNaira(p.total)}</b></div>
       </div>
 

@@ -190,7 +190,7 @@ export async function savePayrollWithLedger(input: PayrollSaveInput, feePercent:
     if (!p) throw new ExplainedError("unavailable");
     return p;
   }
-  const p = await mock.mockSavePayroll(input);
+  const p = await mock.mockSavePayroll(input, feePercent);
   const ids = new Set(adjustments);
   for (const [id, s] of store) {
     store.set(id, {

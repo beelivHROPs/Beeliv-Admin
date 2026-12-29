@@ -12,8 +12,8 @@ import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { Check, ChevronDown, Download } from "@/components/applicant/icons";
 import { useAttendance } from "@/lib/admin/workforce/hooks";
 import type { AttendanceRow, AttendanceStatus } from "@/lib/admin/workforce/types";
-import { dayRate, downloadPeriodCsv, printPeriodPdf } from "@/lib/admin/payroll/export";
-import { formatNaira, sumKobo, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
+import { downloadPeriodCsv, printPeriodPdf } from "@/lib/admin/payroll/export";
+import { feeLabel, formatNaira, sumKobo, type PayrollBankDetail, type PayrollDeduction, type PayrollPeriod } from "@/lib/admin/payroll/types";
 
 const TH = "px-4 py-3 text-left text-[12px] font-bold tracking-[0.06em] text-(--ap-muted) uppercase";
 
@@ -64,9 +64,23 @@ function CheckChip({ v }: { v: Verdict }) {
   );
 }
 
+/** Allowances or deductions on one line: the total (green + / red −) with the reasons underneath; a dash when none. */
+function EntriesCell({ items, sign, tone }: { items: PayrollDeduction[]; sign: "+" | "−"; tone: string }) {
+  return (
+    <td className="px-4 py-3.5 text-right tabular-nums" title={items.map((d) => `${d.reason}: ${formatNaira(d.amount)}`).join("\n") || undefined}>
+      {items.length ? (
+        <span className="leading-tight">
+          <b className={tone}>{sign}{formatNaira(sumKobo(items.map((d) => d.amount)))}</b>
+          <span className="block max-w-[180px] truncate text-[12px] text-(--ap-muted)">{items.map((d) => d.reason).join(", ")}</span>
+        </span>
+      ) : <span className="text-(--ap-muted)">–</span>}
+    </td>
+  );
+}
+
 /**
  * Clean list, not a gridded sheet (lead 2026-12-13: "so bad and unstructured"): five columns that fit the page
- * with no sideways scroll. Staff + role, days, day rate, pay, bank account (number, then bank and name). Click a
+ * with no sideways scroll. Staff + role, days, salary, allowances, deductions, pay, bank account (number, then bank and name). Click a
  * row to see that person's days from Attendance underneath; click again to close.
  */
 export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string, PayrollBankDetail> | "none" | null }) {
@@ -114,10 +128,10 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
               <tr>
                 <th scope="col" className={`${TH} pl-6`}>Staff</th>
                 <th scope="col" className={`${TH} text-right`}>Days</th>
-                <th scope="col" className={`${TH} text-right`}>Day rate</th>
-                <th scope="col" className={`${TH} text-right`}>Pay</th>
+                <th scope="col" className={`${TH} text-right`}>Salary</th>
+                <th scope="col" className={`${TH} text-right`}>Allowances</th>
                 <th scope="col" className={`${TH} text-right`}>Deductions</th>
-                <th scope="col" className={`${TH} text-right`}>Net pay</th>
+                <th scope="col" className={`${TH} text-right`}>Pay</th>
                 <th scope="col" className={`${TH} pl-6`}>Attendance check</th>
                 {showBank ? <th scope="col" className={`${TH} pl-8`}>Bank account</th> : null}
                 <th scope="col" className="w-[52px]"><span className="sr-only">Days</span></th>
@@ -127,7 +141,6 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
               {p.lines.map((l) => {
                 const key = l.id || l.personId;
                 const b = bankMap?.get(l.personId);
-                const rate = dayRate(l.amount, l.days);
                 const isOpen = open === key;
                 const rows = (byPerson.get(l.personId) ?? []).sort((a, z) => a.date.localeCompare(z.date));
                 const toggle = () => setOpen(isOpen ? null : key);
@@ -146,16 +159,9 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right tabular-nums">{l.days ?? "–"}</td>
-                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{rate === null ? "–" : formatNaira(rate)}</td>
-                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{formatNaira(l.amount)}</td>
-                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums" title={l.deductions.map((d) => `${d.reason}: ${formatNaira(d.amount)}`).join("\n") || undefined}>
-                        {l.deductions.length ? (
-                          <span className="leading-tight">
-                            −{formatNaira(sumKobo(l.deductions.map((d) => d.amount)))}
-                            <span className="block text-[12px] text-(--ap-muted)">{l.deductions.map((d) => d.reason).join(", ")}</span>
-                          </span>
-                        ) : "–"}
-                      </td>
+                      <td className="px-4 py-3.5 text-right text-(--ap-ink-2) tabular-nums">{formatNaira(l.salary)}</td>
+                      <EntriesCell items={l.allowances} sign="+" tone="text-[#17703a]" />
+                      <EntriesCell items={l.deductions} sign="−" tone="text-[#a3123a]" />
                       <td className="px-4 py-3.5 text-right font-bold text-(--ap-ink) tabular-nums">{formatNaira(l.net)}</td>
                       <td className="py-3.5 pr-4 pl-6">{ready ? <CheckChip v={v} /> : <span className="ap-shimmer block h-5 w-24 rounded-full" aria-hidden="true" />}</td>
                       {showBank ? (
@@ -253,7 +259,7 @@ export function PayrollSheet({ p, banks }: { p: PayrollPeriod; banks: Map<string
             <tfoot>
               {[
                 { label: "Staff pay", value: p.staffPay, strong: false },
-                { label: "Beeliv service fee", value: p.fee, strong: false },
+                { label: feeLabel(p), value: p.fee, strong: false },
                 { label: "Total to pay", value: p.total, strong: true },
               ].map((t) => (
                 <tr key={t.label} className={t.strong ? "border-t border-(--ap-line)" : ""}>
