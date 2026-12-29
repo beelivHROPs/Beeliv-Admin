@@ -14,6 +14,18 @@ import type { InboxCaseDetail, InboxCaseSummary } from "./types";
 export type CaseStatus = "new" | "open" | "waiting" | "escalated" | "resolved";
 export const VIEWS = ["all", "unread", "mine", "unassigned", "late", "new", "open", "waiting", "escalated", "resolved"] as const;
 export type CaseView = (typeof VIEWS)[number];
+/** Conversation type filter (inbox_cases.source); null = every type. */
+export type CaseType = "request" | "support" | "enquiry" | "talent";
+export const CASE_TYPES: { value: CaseType; label: string }[] = [
+  { value: "request", label: "Client requests" }, { value: "support", label: "Client support" },
+  { value: "enquiry", label: "Website enquiries" }, { value: "talent", label: "Talent messages" },
+];
+/** Prototype categories folded into the four live types. */
+const MOCK_TYPE: Record<string, CaseType> = {
+  request: "request", "workforce-request": "request", support: "support", "client-support": "support", "technical-account": "support",
+  enquiry: "enquiry", "training-enquiry": "enquiry", talent: "talent", "staff-support": "talent", "candidate-feedback": "talent",
+  "applicant-documents": "talent", "cant-attend": "talent",
+};
 export type Person = { id: string; name: string };
 export type CaseRow = {
   id: string; source: string; reference: string; subject: string; senderName: string; clientName: string; outletName: string; status: CaseStatus;
@@ -106,15 +118,15 @@ const keep = (r: CaseRow, v: CaseView, me: string) =>
   v === "all" || (v === "unread" ? r.unread > 0 : v === "mine" ? r.assignedTo?.id === me : v === "unassigned" ? !r.assignedTo && r.status !== "resolved" : v === "late" ? r.late : r.status === v);
 
 /* ---------------------------------------------------- the door ---------------------------------------------------- */
-export async function listCases(view: CaseView, search: string, before?: string): Promise<CaseList> {
+export async function listCases(view: CaseView, search: string, before?: string, type: CaseType | null = null): Promise<CaseList> {
   if (inboxIsLive()) {
-    const j = await call("list", { view, search, ...(before ? { before } : {}) });
+    const j = await call("list", { view, search, ...(before ? { before } : {}), ...(type ? { type } : {}) });
     const items = arr(j.items).map(row).filter((r) => r.id);
     const c = rec(j.counts);
     return { items, counts: Object.fromEntries(VIEWS.map((v) => [v, Number(c[v]) || 0])), canManage: j.canManage === true, canAssignOthers: j.canAssignOthers === true, more: items.length >= PAGE };
   }
   const l = await mockInboxAdapter.getList();
-  const all = l.cases.map(fromMock);
+  const all = l.cases.map(fromMock).filter((r) => !type || MOCK_TYPE[r.source] === type);
   const q = search.trim().toLowerCase();
   const items = all.filter((r) => keep(r, view, l.me.id) && (!q || [r.reference, r.subject, r.senderName, r.clientName, r.preview].some((x) => x.toLowerCase().includes(q))));
   return { items, counts: Object.fromEntries(VIEWS.map((v) => [v, all.filter((r) => keep(r, v, l.me.id)).length])), canManage: l.permissions.canReply, canAssignOthers: l.permissions.canAssign, more: false };

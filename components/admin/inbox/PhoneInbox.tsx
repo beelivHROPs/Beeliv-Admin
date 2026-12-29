@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { PaSheet, PaSheetRow } from "@/components/admin/phone/Sheet";
 import "@/components/admin/phone/pa.css";
-import type { CaseRow, CaseStatus, CaseView } from "@/lib/admin/inbox/cases";
+import { CASE_TYPES, type CaseRow, type CaseStatus, type CaseType, type CaseView } from "@/lib/admin/inbox/cases";
 import { CHIPS, InboxScreen, SOURCE, title, useList, waited } from "./InboxScreen";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 
@@ -55,13 +55,15 @@ export function PhoneInbox() {
   const [text, setText] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 100)));
   const [search, setSearch] = useState(text);
   const [filters, setFilters] = useState(false);
-  const list = useList(view, search);
+  const [type, setType] = useState<CaseType | null>(null);
+  const list = useList(view, search, type);
   useEffect(() => {
     const t = window.setTimeout(() => setSearch(text.trim()), 300);
     return () => window.clearTimeout(t);
   }, [text]);
   const counts = list.data?.counts ?? {};
   const extraOn = !PILLS.some((p) => p.key === view);
+  const typeLabel = CASE_TYPES.find((t) => t.value === type)?.label;
   const label = (k: CaseView, l: string) => (counts[k] ? `${l} ${counts[k]}` : l);
 
   return (
@@ -73,13 +75,14 @@ export function PhoneInbox() {
           <input type="search" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} placeholder="Search messages" autoComplete="off" />
           {text ? <button type="button" aria-label="Clear search" onClick={() => setText("")} className="flex size-8 items-center justify-center"><Ic d={<path d="M6 6l12 12M18 6L6 18" />} /></button> : null}
         </label>
-        <button type="button" className="pa-gbtn" style={{ height: 48, borderRadius: 24, padding: "0 14px", ...(extraOn ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : {}) }} onClick={() => setFilters(true)} aria-label={extraOn ? `Filters, showing ${CHIPS.find((c) => c.key === view)?.label}` : "Filters"}>
+        <button type="button" className="pa-gbtn" style={{ height: 48, borderRadius: 24, padding: "0 14px", ...(extraOn || type ? { borderColor: "var(--admin-primary)", color: "var(--admin-primary)" } : {}) }} onClick={() => setFilters(true)} aria-label={extraOn || type ? `Filters, showing ${[extraOn ? CHIPS.find((c) => c.key === view)?.label : "", typeLabel ?? ""].filter(Boolean).join(", ")}` : "Filters"}>
           <Ic d={<path d="M4 6h16M7 12h10M10 18h4" />} />Filters
         </button>
       </div>
       <div role="group" aria-label="Show" className="pa-pills">
         {PILLS.map((p) => <button key={p.key} type="button" className="pa-pill" aria-pressed={view === p.key} onClick={() => setView(p.key)}>{label(p.key, p.label)}</button>)}
         {extraOn ? <button type="button" className="pa-pill" aria-pressed onClick={() => setFilters(true)}>{label(view, CHIPS.find((c) => c.key === view)?.label ?? "")}</button> : null}
+        {typeLabel ? <button type="button" className="pa-pill" aria-pressed onClick={() => setFilters(true)}>{typeLabel}</button> : null}
       </div>
 
       {list.error ? (
@@ -91,8 +94,8 @@ export function PhoneInbox() {
         <div className="pa-card" role="status" aria-label="Loading conversations">{[0, 1, 2, 3].map((i) => <div key={i} className="pa-row"><span className="ap-shimmer size-10 rounded-full" /><span className="flex-1"><span className="ap-shimmer block h-3.5 w-2/5 rounded" /><span className="ap-shimmer mt-2 block h-3 w-3/5 rounded" /></span></div>)}</div>
       ) : list.data.items.length === 0 ? (
         <div className="pa-card">
-          <p className="pa-empty">{search ? `Nothing matches "${search}".` : view === "all" ? "Your Inbox is clear. Client requests, support messages and website enquiries show up here." : "No conversations in this view."}</p>
-          {search || view !== "all" ? <div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={() => { setText(""); setView("all"); }}>Show all</button></div> : null}
+          <p className="pa-empty">{search ? `Nothing matches "${search}".` : view === "all" && !type ? "Your Inbox is clear. Client requests, support messages and website enquiries show up here." : "No conversations in this view."}</p>
+          {search || view !== "all" || type ? <div className="px-3.5 pb-3.5"><button type="button" className="pa-gbtn" onClick={() => { setText(""); setView("all"); setType(null); }}>Show all</button></div> : null}
         </div>
       ) : (
         <>
@@ -115,6 +118,10 @@ export function PhoneInbox() {
       <PaSheet title="Show" open={filters} onClose={() => setFilters(false)}>
         {CHIPS.map((c) => (
           <PaSheetRow key={c.key} title={c.label} sub={counts[c.key] ? `${counts[c.key]} ${counts[c.key] === 1 ? "conversation" : "conversations"}` : undefined} selected={view === c.key} onClick={() => { setView(c.key); setFilters(false); }} />
+        ))}
+        <p className="pa-cap" style={{ margin: "16px 0 4px" }}>Type</p>
+        {[{ value: null, label: "All types" }, ...CASE_TYPES].map((t) => (
+          <PaSheetRow key={t.value ?? "all"} title={t.label} selected={type === t.value} onClick={() => { setType(t.value); setFilters(false); }} />
         ))}
       </PaSheet>
     </div>
