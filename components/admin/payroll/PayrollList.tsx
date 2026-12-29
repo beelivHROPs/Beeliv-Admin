@@ -7,6 +7,7 @@
  * Live: docs/contracts/payroll.sql via /api/admin/payroll/*. The local prototype shows the same screen over the
  * in-memory sample periods in lib/admin/payroll/mock.ts (chosen inside lib/admin/payroll/live.ts; never on live).
  */
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { ChevronRight, Plus, Search } from "@/components/applicant/icons";
@@ -26,7 +27,6 @@ import { listPayroll, remindPayroll, setPayrollStatus, usePayrollLoad } from "@/
 import { bucketOf, formatNaira, sumKobo, type PayrollBucket, type PayrollList as PayrollListData, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { BUCKET_LABEL, lagosToday, PayrollChip, shortDay, subLine } from "./parts";
-import { PaymentAccountCard } from "./PaymentAccount";
 import { payrollDetailHref } from "./PayrollDetail";
 import { PayrollDetailsSheet, PayrollEditSheet } from "./PayrollSheets";
 import { ExportButtons } from "./PayrollSheet";
@@ -225,11 +225,11 @@ function LivePayroll() {
 
   const newButton = canManage ? <NewButton onClick={() => setEditing("new")} /> : undefined;
   const refreshing = live.status === "loading";
-  // Desktop board (DK_XPayroll): "Payment account" jumps to the account card at the bottom of the page.
+  // Desktop board (DK_XPayroll): "Payment account" opens the "Payment account and fee" page (DK_PayFees).
   const accountButton = (
-    <button type="button" onClick={() => document.getElementById("account")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="ad-bbtn">
+    <Link href="/admin/clients/payroll/account" className="ad-bbtn">
       <Wallet className="size-4" aria-hidden="true" /> Payment account
-    </button>
+    </Link>
   );
 
   return (
@@ -238,7 +238,6 @@ function LivePayroll() {
 
       {items.length === 0 ? (
         <>
-        <PaymentAccountCard />
         <div className={`${EMPTY_CARD} mt-5`}>
           <EmptyState icon={Wallet} title="No pay periods yet" description={canManage ? "Create a pay period for a client: their staff fill in from the placements, you add the pay and the Beeliv fee, then send it." : "Pay periods for the clients you look after show here once Beeliv creates them."} action={newButton} />
         </div>
@@ -285,11 +284,6 @@ function LivePayroll() {
           </div>
           </div>
           <ActiveChips chips={chips} onClearAll={clearAll} className="mt-3" />
-
-          {/* Desktop: the payment account card moves to the end of the page (the header button jumps to it). */}
-          <div className="min-[768px]:order-last">
-            <PaymentAccountCard />
-          </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 min-[768px]:order-[-1] min-[768px]:mt-0 min-[768px]:mb-6 min-[900px]:grid-cols-4">
             {stats.map((s) => (

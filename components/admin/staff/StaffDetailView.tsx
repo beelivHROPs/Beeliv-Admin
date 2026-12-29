@@ -29,6 +29,7 @@ import { useStaffLeaveHistory, useStaffWarnings } from "@/lib/admin/workforce/ho
 import { teamAccessMode } from "@/lib/admin/team-access/mode";
 import { LiveSchedulePanel } from "./LiveSchedulePanel";
 import { StaffPayrollPanel } from "@/components/admin/payroll/StaffPayrollPanel";
+import { StaffPayLedger } from "@/components/admin/payroll/StaffPayLedger";
 import { getSchedule, listAttendance } from "@/lib/admin/workforce/service";
 import { lagosDay } from "@/lib/admin/workforce/lagos";
 import { addDays, startOfWeek } from "@/lib/client/format";
@@ -248,7 +249,7 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
     schedule: teamAccessMode() === "live" ? <LiveSchedulePanel staffId={s.id} outletId={s.assignments.find((a) => a.status === "current")?.outletId ?? ""} /> : <SchedulePanel s={s} />,
     leave: <LeavePanel live={leave} staffId={s.id} />,
     // This person's pay across pay periods (payroll.sql on live; sample periods in the preview).
-    payroll: <StaffPayrollPanel staffId={s.id} />,
+    payroll: <div className="flex flex-col gap-4"><StaffPayLedger staffId={s.id} /><StaffPayrollPanel staffId={s.id} /></div>,
     training: liveTraining === "loading" ? <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading SOPs" /> : <TrainingPanel s={s} />,
     documents: <DocumentsPanel s={s} />,
     agreements: liveAgreements === "loading" ? <div className="ap-shimmer h-[160px] rounded-2xl" role="status" aria-busy="true" aria-label="Loading agreements" /> : <AgreementsPanel s={s} />,

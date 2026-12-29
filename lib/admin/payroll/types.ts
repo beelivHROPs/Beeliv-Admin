@@ -14,14 +14,20 @@ export interface PayrollLine {
   name: string;
   role: string;
   days: number | null;
-  /** Pay before deductions. */
+  /** Pay before deductions (salary + allowances). */
   amount: number;
+  /** Monthly salary part of `amount` (payroll_ledger_3); the whole amount on older periods. */
+  salary: number;
+  /** Allowances from the staff ledger that this period took in. */
+  allowances: PayrollDeduction[];
   /** Deductions HR typed in (lead / Head of Operations 2026-12-19). */
   deductions: PayrollDeduction[];
   /** amount - deductions. */
   net: number;
 }
 export type PayrollDeduction = { reason: string; amount: number };
+/** "Beeliv service fee (10%)"; the % only when the period has one. */
+export const feeLabel = (p: { feePercent: number | null }): string => (p.feePercent === null ? "Beeliv service fee" : `Beeliv service fee (${Number(p.feePercent.toFixed(2))}%)`);
 export interface PayrollEvent {
   action: string;
   at: string;
@@ -69,6 +75,8 @@ export interface PayrollPeriod {
   shownStatus: PayrollShownStatus;
   daysLate: number;
   fee: number;
+  /** The Beeliv fee % this period used; null on older periods (typed naira fee). */
+  feePercent: number | null;
   note: string | null;
   revision: number;
   staffPay: number;
@@ -154,7 +162,10 @@ function line(raw: unknown): PayrollLine | null {
   const deductions = arr(l.deductions).flatMap((x) => { const d = rec(x); return d && str(d.reason) && num(d.amount) > 0 ? [{ reason: str(d.reason), amount: num(d.amount) }] : []; });
   const amount = num(l.amount);
   const net = typeof l.net === "number" || typeof l.net === "string" ? num(l.net) : Math.round((amount - deductions.reduce((n, d) => n + d.amount, 0)) * 100) / 100;
-  return { id: str(l.id), personId: str(l.personId), placementId: strOrNull(l.placementId), name: str(l.name), role: str(l.role), days: intOrNull(l.days), amount, deductions, net };
+  // Kobo breakdown from payroll_ledger_3 (salary + allowance lines); older periods: the whole amount is salary.
+  const allowances = arr(l.allowances).flatMap((x) => { const a = rec(x); return a && str(a.reason) && num(a.amountKobo) > 0 ? [{ reason: str(a.reason), amount: num(a.amountKobo) / 100 }] : []; });
+  const salary = l.salaryKobo !== undefined ? num(l.salaryKobo) / 100 : amount;
+  return { id: str(l.id), personId: str(l.personId), placementId: strOrNull(l.placementId), name: str(l.name), role: str(l.role), days: intOrNull(l.days), amount, salary, allowances, deductions, net };
 }
 function event(raw: unknown): PayrollEvent | null {
   const e = rec(raw);
@@ -187,7 +198,7 @@ export function projectPeriod(raw: unknown): PayrollPeriod | null {
     outletId: strOrNull(p.outletId), outletName: strOrNull(p.outletName), label: str(p.label),
     periodStart: str(p.periodStart), periodEnd: str(p.periodEnd), dueDate: str(p.dueDate),
     status, shownStatus: shownOf(p.shownStatus, status), daysLate: Math.max(0, Math.trunc(num(p.daysLate))),
-    fee: num(p.fee), note: strOrNull(p.note), revision: Number.isSafeInteger(p.revision) ? (p.revision as number) : 1,
+    fee: num(p.fee), feePercent: p.feePercent === null || p.feePercent === undefined || p.feePercent === "" ? null : num(p.feePercent), note: strOrNull(p.note), revision: Number.isSafeInteger(p.revision) ? (p.revision as number) : 1,
     staffPay: num(p.staffPay), total: num(p.total), staffCount: Math.max(0, Math.trunc(num(p.staffCount))),
     sentAt: strOrNull(p.sentAt), reportedAt: strOrNull(p.reportedAt), paidAt: strOrNull(p.paidAt), lastReminderAt: strOrNull(p.lastReminderAt),
     cancelledAt: strOrNull(p.cancelledAt), cancelReason: strOrNull(p.cancelReason), payTo: payTo(p.payTo),

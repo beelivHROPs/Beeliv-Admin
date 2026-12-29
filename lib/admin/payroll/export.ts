@@ -12,7 +12,7 @@
  * (no PDF library added to the app).
  */
 import type { PayrollBankDetail, PayrollPeriod } from "./types";
-import { bucketOf, formatNaira } from "./types";
+import { bucketOf, feeLabel, formatNaira } from "./types";
 
 /* ---------------- shared ---------------- */
 
@@ -46,14 +46,14 @@ export function periodCsv(p: PayrollPeriod, banks: Map<string, PayrollBankDetail
   out.push(line(["Status", statusOf(p)]));
   out.push(line(["Exported", stamp()]));
   out.push("");
-  out.push(line(["#", "Staff", "Role", "Days", "Day rate (NGN)", "Pay (NGN)", "Deductions (NGN)", "Deduction reasons", "Net pay (NGN)", "Bank", "Account name", "Account number"]));
+  out.push(line(["#", "Staff", "Role", "Days", "Salary (NGN)", "Allowances (NGN)", "Allowance reasons", "Deductions (NGN)", "Deduction reasons", "Pay (NGN)", "Bank", "Account name", "Account number"]));
   p.lines.forEach((l, i) => {
     const b = banks?.get(l.personId);
-    out.push([cell(i + 1), cell(l.name), cell(l.role), cell(l.days), cell(dayRate(l.amount, l.days)), cell(l.amount), cell(l.amount - l.net), cell(l.deductions.map((d) => `${d.reason} ${d.amount}`).join("; ")), cell(l.net), cell(b?.bankName ?? ""), cell(b?.accountName ?? ""), b ? asText(b.accountNumber) : ""].join(","));
+    out.push([cell(i + 1), cell(l.name), cell(l.role), cell(l.days), cell(l.salary), cell(Math.round((l.amount - l.salary) * 100) / 100), cell(l.allowances.map((a) => `${a.reason} ${a.amount}`).join("; ")), cell(Math.round((l.amount - l.net) * 100) / 100), cell(l.deductions.map((d) => `${d.reason} ${d.amount}`).join("; ")), cell(l.net), cell(b?.bankName ?? ""), cell(b?.accountName ?? ""), b ? asText(b.accountNumber) : ""].join(","));
   });
   out.push("");
   out.push(line(["", "Staff pay (NGN)", "", "", "", p.staffPay]));
-  out.push(line(["", "Beeliv service fee (NGN)", "", "", "", p.fee]));
+  out.push(line(["", `${feeLabel(p)} (NGN)`, "", "", "", p.fee]));
   out.push(line(["", "Total to pay (NGN)", "", "", "", p.total]));
   out.push(line(["", "Staff on this period", "", "", "", p.lines.length]));
   return out.join("\r\n");
@@ -142,8 +142,8 @@ export function printPeriodPdf(p: PayrollPeriod, banks: Map<string, PayrollBankD
   const rows = p.lines
     .map((l, i) => {
       const b = banks?.get(l.personId);
-      const rate = dayRate(l.amount, l.days);
-      return `<tr><td class="i">${i + 1}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.role || "–")}</td><td class="n">${esc(l.days ?? "–")}</td><td class="n">${rate === null ? "–" : esc(formatNaira(rate))}</td><td class="n"><b>${esc(formatNaira(l.net))}</b>${l.deductions.length ? `<br/><span style="color:#8d8287">after −${esc(formatNaira(l.amount - l.net))} (${esc(l.deductions.map((d) => d.reason).join(", "))})</span>` : ""}</td><td>${esc(b?.bankName ?? "–")}</td><td>${esc(b?.accountName ?? "–")}</td><td class="mono">${esc(b?.accountNumber ?? "–")}</td></tr>`;
+      const allow = l.amount - l.salary, ded = l.amount - l.net;
+      return `<tr><td class="i">${i + 1}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.role || "–")}</td><td class="n">${esc(l.days ?? "–")}</td><td class="n">${esc(formatNaira(l.salary))}</td><td class="n">${allow > 0 ? `+${esc(formatNaira(allow))}` : "–"}</td><td class="n">${ded > 0 ? `−${esc(formatNaira(ded))}` : "–"}</td><td class="n"><b>${esc(formatNaira(l.net))}</b></td><td>${esc(b?.bankName ?? "–")}</td><td>${esc(b?.accountName ?? "–")}</td><td class="mono">${esc(b?.accountNumber ?? "–")}</td></tr>`;
     })
     .join("");
   const body =
@@ -158,8 +158,8 @@ export function printPeriodPdf(p: PayrollPeriod, banks: Map<string, PayrollBankD
       ["Due", longDate(p.dueDate)],
       ["Staff", String(p.lines.length)],
     ]) +
-    `<table><thead><tr><th>#</th><th>Staff</th><th>Role</th><th class="n">Days</th><th class="n">Day rate</th><th class="n">Pay</th><th>Bank</th><th>Account name</th><th>Account number</th></tr></thead><tbody>${rows}</tbody></table>` +
-    `<table class="totals"><tr><td>Staff pay</td><td class="n">${esc(formatNaira(p.staffPay))}</td></tr><tr><td>Beeliv service fee</td><td class="n">${esc(formatNaira(p.fee))}</td></tr><tr class="grand"><td>Total to pay</td><td class="n">${esc(formatNaira(p.total))}</td></tr></table>` +
+    `<table><thead><tr><th>#</th><th>Staff</th><th>Role</th><th class="n">Days</th><th class="n">Salary</th><th class="n">Allowances</th><th class="n">Deductions</th><th class="n">Pay</th><th>Bank</th><th>Account name</th><th>Account number</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<table class="totals"><tr><td>Staff pay</td><td class="n">${esc(formatNaira(p.staffPay))}</td></tr><tr><td>${esc(feeLabel(p))}</td><td class="n">${esc(formatNaira(p.fee))}</td></tr><tr class="grand"><td>Total to pay</td><td class="n">${esc(formatNaira(p.total))}</td></tr></table>` +
     foot(`${p.clientName} · ${p.label}`, !!banks);
   openPrint(`Payroll ${p.reference}`, body);
 }

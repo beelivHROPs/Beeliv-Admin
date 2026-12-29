@@ -13,6 +13,7 @@ import { payrollSettings, savePayrollSettings, usePayrollLoad } from "@/lib/admi
 import type { PayrollSettings } from "@/lib/admin/payroll/types";
 import { explainCaught } from "@/lib/shared/error-messages";
 import { Drawer, FIELD_LABEL } from "./parts";
+import { PhoneBeelivFee } from "./FeeSettings";
 
 export function PaymentAccountCard() {
   const live = usePayrollLoad(payrollSettings, "payroll-settings");
@@ -80,7 +81,7 @@ export function PaymentAccountCard() {
   );
 }
 
-function AccountSheet({ s, onClose, onSaved, asPage = false }: { s: PayrollSettings; onClose: () => void; onSaved: (s: PayrollSettings) => void; asPage?: boolean }) {
+export function AccountSheet({ s, onClose, onSaved, asPage = false }: { s: PayrollSettings; onClose: () => void; onSaved: (s: PayrollSettings) => void; asPage?: boolean }) {
   const [bank, setBank] = useState(s.bankName ?? "");
   const [name, setName] = useState(s.accountName ?? "");
   const [number, setNumber] = useState(s.accountNumber ?? "");
@@ -222,6 +223,7 @@ export function PhonePaymentAccount({ editing, onEdit, onDone }: { editing: bool
       </div>
       <p className="pa-sub px-1 whitespace-normal!">{s.accountNumber ? "Clients see this account on their payroll page." : s.canEdit ? "Clients see this account on their payroll page once it is added." : "Ask the Head of Operations to add it."}</p>
       {s.canEdit ? <button type="button" className="pa-pbtn mt-1" onClick={onEdit}>{s.accountNumber ? "Edit account" : "Add account"}</button> : null}
+      <PhoneBeelivFee />
     </div>
   );
 }

@@ -20,7 +20,7 @@ import { EmptyCard, DetailSkeleton } from "@/components/admin/workforce/states";
 import { Wallet } from "@/components/client/icons";
 import { ErrorPanel } from "@/components/staff/ErrorPanel";
 import { getPayrollPeriod, payrollBankDetails, usePayrollLoad } from "@/lib/admin/payroll/live";
-import { bucketOf, formatNaira, sumKobo, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
+import { bucketOf, feeLabel, formatNaira, sumKobo, type PayrollBankDetail, type PayrollPeriod } from "@/lib/admin/payroll/types";
 import { dueLine, HISTORY_LABEL, longDay, PayrollChip, shortAt, stampAt } from "./parts";
 import { PayrollBankCell } from "./PayrollBankCell";
 import { PayrollSheet } from "./PayrollSheet";
@@ -87,7 +87,7 @@ export function PayrollDetail({ id }: { id: string }) {
         rows={[
           { label: "Total staff", value: String(p.staffCount) },
           { label: "Staff pay", value: formatNaira(p.staffPay) },
-          { label: "Beeliv service fee", value: formatNaira(p.fee) },
+          { label: feeLabel(p), value: formatNaira(p.fee) },
           { label: "Total to pay", value: formatNaira(p.total) },
           { label: "Due", value: longDay(p.dueDate) },
         ]}
@@ -118,7 +118,7 @@ export function PayrollDetail({ id }: { id: string }) {
       <div className="dk-stats mb-6 max-[767px]:hidden">
         <StatCard label="Total staff" value={p.staffCount} caption={where} />
         <StatCard label="Staff pay" value={formatNaira(p.staffPay)} caption={p.lines.some((l) => l.deductions.length) ? `After ${formatNaira(sumKobo(p.lines.map((l) => l.amount - l.net)))} deductions` : "All staff lines added up"} />
-        <StatCard label="Beeliv service fee" value={formatNaira(p.fee)} caption="Added to the staff pay" />
+        <StatCard label="Beeliv service fee" value={formatNaira(p.fee)} caption={p.feePercent === null ? "Added to the staff pay" : `${Number(p.feePercent.toFixed(2))}% of staff pay, added on top`} />
         <StatCard label="Total to pay" value={formatNaira(p.total)} tone={bucketOf(p) === "overdue" ? "bad" : bucketOf(p) === "paid" ? "ok" : "plum"} note={bucketOf(p) === "overdue" ? `${p.daysLate} ${p.daysLate === 1 ? "day" : "days"} late` : bucketOf(p) === "paid" ? "Paid" : undefined} />
       </div>
 

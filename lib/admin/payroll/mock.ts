@@ -90,13 +90,18 @@ let periods: Stored[] | null = null;
 
 function lineFor(personId: string, days: number | null, amount: number): PayrollLine {
   const s = staffOf(personId);
-  return { id: `pl-${++seq}`, personId, placementId: `pa-${personId}`, name: s?.[1] ?? "Staff member", role: s?.[2] ?? "", days, amount, deductions: [], net: amount };
+  return { id: `pl-${++seq}`, personId, placementId: `pa-${personId}`, name: s?.[1] ?? "Staff member", role: s?.[2] ?? "", days, amount, salary: amount, allowances: [], deductions: [], net: amount };
 }
 /** Sample pay for one person in one month: the role's base, nudged per person and month, in steps of ₦5,000. */
 function sampleLine(s: [string, string, string, string], monthKey: string): PayrollLine {
   const h = hash(`${s[0]}|${monthKey}`);
-  const amount = (BASE_PAY[s[2]] ?? 180_000) + ((h % 7) - 2) * 5_000;
-  return lineFor(s[0], 22 + (h % 5), amount);
+  const salary = (BASE_PAY[s[2]] ?? 180_000) + ((h % 7) - 2) * 5_000;
+  const l = lineFor(s[0], 22 + (h % 5), salary);
+  // A few sample allowances / deductions so the breakdown columns show something.
+  const allowances = h % 4 === 0 ? [{ reason: "Transport allowance", amount: 10_000 }] : [];
+  const deductions = h % 6 === 0 ? [{ reason: "Lateness (3 days)", amount: 5_000 }] : [];
+  const amount = salary + sumKobo(allowances.map((a) => a.amount));
+  return { ...l, amount, salary, allowances, deductions, net: amount - sumKobo(deductions.map((d) => d.amount)) };
 }
 const ev = (action: string, at: string, by: string, note: string | null = null): PayrollEvent => ({ action, at, by, note });
 
@@ -106,10 +111,10 @@ function seed(): Stored[] {
   const make = (n: number, outletId: string, m: { label: string; start: string; end: string }, status: PayrollStatus, dueDate: string, extra: Partial<Stored> = {}, history: PayrollEvent[] = []): Stored => {
     const o = outletOf(outletId)!;
     const lines = staffFor(o.clientId, outletId).map((s) => sampleLine(s, m.start));
-    const fee = Math.round((sumKobo(lines.map((l) => l.amount)) * 0.1) / 5_000) * 5_000;
+    const fee = Math.round(sumKobo(lines.map((l) => l.net)) * 0.1);
     return {
       id: `pp-${pad(n)}`, reference: `BLV-PAY-PLACEHOLDER-${String(n).padStart(3, "0")}`, clientId: o.clientId, clientName: clientOf(o.clientId)?.name ?? "",
-      outletId, outletName: o.name, label: m.label, periodStart: m.start, periodEnd: m.end, dueDate, status, fee, note: null, revision: 1 + history.length,
+      outletId, outletName: o.name, label: m.label, periodStart: m.start, periodEnd: m.end, dueDate, status, fee, feePercent: 10, note: null, revision: 1 + history.length,
       sentAt: null, reportedAt: null, paidAt: null, lastReminderAt: null, cancelledAt: null, cancelReason: null, lines, history, ...extra,
     };
   };
@@ -140,7 +145,7 @@ const store = () => (periods ??= seed());
 function view(p: Stored): PayrollPeriod {
   const today = lagosToday();
   const late = p.status === "due" ? Math.max(0, daysBetween(p.dueDate, today)) : 0;
-  const staffPay = sumKobo(p.lines.map((l) => l.amount));
+  const staffPay = sumKobo(p.lines.map((l) => l.net));
   return structuredClone({
     ...p,
     shownStatus: late > 0 ? "overdue" : p.status,
@@ -181,7 +186,7 @@ export async function mockPayrollClientChoices(): Promise<PlacementChoice[]> {
   return MOCK_CLIENTS.filter(clientVisible).map((c) => ({ id: c.id, name: c.name, outlets: MOCK_OUTLETS.filter((o) => o.clientId === c.id).map((o) => ({ id: o.id, name: o.name })) }));
 }
 
-export async function mockSavePayroll(input: PayrollSaveInput): Promise<PayrollPeriod> {
+export async function mockSavePayroll(input: PayrollSaveInput, feePercent: number | null = null): Promise<PayrollPeriod> {
   await sleep(300);
   const c = clientOf(input.clientId);
   if (!c || !clientVisible(c)) throw new ExplainedError("not_found");
@@ -192,7 +197,7 @@ export async function mockSavePayroll(input: PayrollSaveInput): Promise<PayrollP
   const by = me();
   const fields = {
     clientId: c.id, clientName: c.name, outletId: o?.id ?? null, outletName: o?.name ?? null, label: input.label,
-    periodStart: input.start, periodEnd: input.end, dueDate: input.due, fee: input.fee, note: input.note,
+    periodStart: input.start, periodEnd: input.end, dueDate: input.due, fee: input.fee, feePercent, note: input.note,
     lines: input.lines.map((l) => lineFor(l.personId, l.days, l.amount)),
   };
   if (input.id) {
