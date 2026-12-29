@@ -23,6 +23,9 @@ import { useApprovals } from "@/lib/admin/ops/hooks";
 import { approvalHref } from "@/components/admin/ops/meta";
 import { APPLICATION_STAGES } from "@/lib/applicant/types";
 import { HOME_METRICS, homeMetricText, homeMetricNote, type HomeMetricKey, type HomeSummary } from "@/components/admin/overview/live-home-model";
+import type { CaseRow } from "@/lib/admin/inbox/cases";
+import { Face, chipOf } from "@/components/admin/inbox/PhoneInbox";
+import { clock, dayLabel, title as caseTitle } from "@/components/admin/inbox/InboxScreen";
 import "./pa.css";
 
 export type PhoneCards = {
@@ -37,6 +40,8 @@ export type PhoneCards = {
   openMessages: number | null;
   /** Applications still at the first stage (not reviewed yet); null when not loaded. */
   newApplicants: number | null;
+  /** The newest conversation not yet resolved; null when there is none, undefined while not loaded / could not load. */
+  latestMessage?: CaseRow | null;
 };
 type Props = { summary: HomeSummary | null; loading: boolean; cards: PhoneCards; failed: boolean };
 
@@ -111,6 +116,28 @@ function PersonRow({ href, name, photoUrl, personId, sub, chip }: { href: string
 }
 
 const Empty = ({ children }: { children: ReactNode }) => <p className="pa-empty">{children}</p>;
+
+/** Lead 2026-12-29: the newest open conversation (who, what they said, when), not only a total. Opens the thread. */
+function LatestMessage({ c, loading }: { c: CaseRow | null | undefined; loading: boolean }) {
+  const when = (iso: string) => (dayLabel(iso) === "Today" ? clock(iso).toLowerCase() : dayLabel(iso));
+  const chip = c ? chipOf(c) : null;
+  return (
+    <Section title="Latest message" href="/admin/inbox">
+      {c === undefined ? <Empty>{loading ? "Loading messages…" : "Messages could not load. Reopen Home to try again."}</Empty>
+        : c === null || !chip ? <Empty>No open conversations. New messages show here.</Empty>
+        : (
+          <Link href={`/admin/inbox/${c.id}`} prefetch={false} className="pa-row">
+            <Face c={c} />
+            <span className="min-w-0 flex-1">
+              <span className="pa-nm">{caseTitle(c)}</span>
+              <span className="pa-sub">{c.lastMessageAt ? `${when(c.lastMessageAt)} · ` : ""}{c.previewMine ? "You: " : ""}{c.preview || c.subject}</span>
+            </span>
+            <span className={`pa-chip ${chip.tone}`}><span className="pa-dot" aria-hidden="true" />{chip.text}</span>
+          </Link>
+        )}
+    </Section>
+  );
+}
 
 /* ---------- lower sections (sheet PA_Home: Attendance overview / On leave today / Applicants by department) ---------- */
 
@@ -224,6 +251,7 @@ export function HrPhoneHome({ summary, loading, cards, failed }: Props) {
         <Tile href="/admin/inbox" value={num(cards.openMessages)} label="Open messages" />
         <Tile href="/admin/recruitment/applicants" value={num(cards.newApplicants)} label="New applicants" sand />
       </div>
+      <LatestMessage c={cards.latestMessage} loading={loading} />
       <Section title="Interviews today" href="/admin/recruitment/interviews">
         {!ivs ? <Empty>{loading ? "Loading interviews…" : "Interviews could not load. Reopen Home to try again."}</Empty>
           : ivs.length === 0 ? <Empty>No interviews today.</Empty>
