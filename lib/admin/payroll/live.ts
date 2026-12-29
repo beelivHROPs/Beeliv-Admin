@@ -172,14 +172,30 @@ export async function getPayrollPeriod(id: string): Promise<{ period: PayrollPer
 
 
 /**
- * Bank accounts (bank, account name, account number) of the staff on a pay period. Live: docs/contracts/payroll.sql
- * has NO staff bank fields and no reveal/audit action, so live returns null and the page says the details are not
- * available. It NEVER falls back to sample data. Prototype: fictional sample accounts from ./mock.ts.
+ * Bank accounts (bank, account name, account number) of the staff on a pay period. Live: what each staff member saved in
+ * Talent, opened on the Admin server (/api/admin/payroll-bank, same checks as the staff page). null when the server
+ * cannot open them, so the page says the details are not available. Never sample data on live. Prototype: ./mock.ts.
  */
 export async function payrollBankDetails(personIds: string[]): Promise<Map<string, PayrollBankDetail> | null> {
-  if (!sample()) return null;
-  const rows = await mock.mockPayrollBankDetails(personIds);
-  return new Map(rows.map((r) => [r.personId, r]));
+  if (sample()) {
+    const rows = await mock.mockPayrollBankDetails(personIds);
+    return new Map(rows.map((r) => [r.personId, r]));
+  }
+  if (personIds.length === 0) return new Map();
+  try {
+    const res = await fetch("/api/admin/payroll-bank", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify({ personIds }), signal: AbortSignal.timeout(30000) });
+    const reply = (await res.json().catch(() => null)) as { ok?: unknown; items?: unknown } | null;
+    if (!res.ok || reply?.ok !== true || !Array.isArray(reply.items)) return null;
+    const map = new Map<string, PayrollBankDetail>();
+    for (const raw of reply.items as Record<string, unknown>[]) {
+      if (raw && typeof raw.personId === "string" && typeof raw.accountNumber === "string") {
+        map.set(raw.personId, { personId: raw.personId, bankName: String(raw.bankName ?? ""), accountName: String(raw.accountName ?? ""), accountNumber: raw.accountNumber });
+      }
+    }
+    return map;
+  } catch {
+    return null;
+  }
 }
 
 /** `{ data, status, retry }` loader (same shape as the other Admin hooks). `enabled: false` never fetches. */

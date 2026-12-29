@@ -7,7 +7,7 @@
  * the staff table with bank accounts, then the period facts and history on the right. Phones get a simple stacked
  * version (PhoneDetail pieces), since the panel's link is desktop only.
  * Read-only: status changes, edits and reminders stay in the Payroll panel ("Manage in Payroll").
- * Bank account numbers show in full to Admin (lead 2026-12-13; only NIN is sensitive). Live has no staff bank source yet, so live says so
+ * Bank account numbers show in full to Admin (lead 2026-12-13; only NIN is sensitive). Live reads the bank accounts staff saved in Talent; when they cannot be opened, live says so
  * and never shows sample values.
  */
 import Link from "next/link";
@@ -36,7 +36,7 @@ const STEPS = ["Draft", "Sent to client", "Payment reported", "Paid"] as const;
 const stepOf = (p: PayrollPeriod): number => (p.status === "draft" ? 0 : p.status === "due" ? 1 : p.status === "reported" ? 2 : STEPS.length);
 
 const days = (n: number | null) => (n === null ? "Not set" : `${n} ${n === 1 ? "day" : "days"}`);
-const BANK_MISSING = "Bank details are not available here yet. They will show once staff bank accounts are connected to payroll.";
+const BANK_MISSING = "Bank details could not be loaded right now. Refresh the page to try again.";
 
 export function PayrollDetail({ id }: { id: string }) {
   const live = usePayrollLoad(() => getPayrollPeriod(id), `payroll-detail:${id}`);

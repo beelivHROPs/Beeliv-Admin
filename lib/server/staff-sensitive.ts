@@ -89,6 +89,31 @@ async function fullValues(actor: string, session: string, personId: string): Pro
   return out;
 }
 
+/* Payroll bank column (lead 2026-12-13: Admin sees bank details in full). Same session, rights and client-scope checks as
+   the staff page, per person (staff_sensitive_admin_values). People out of scope or with nothing saved are simply left out. */
+export type BankDetail = { personId: string; bankName: string; accountName: string; accountNumber: string };
+export async function adminStaffBankDetails(personIds: unknown): Promise<BankDetail[] | null> {
+  if (!Array.isArray(personIds) || personIds.length > 200 || !personIds.every((id) => typeof id === "string" && UUID.test(id))) throw new AuthFailure("invalid_request", 400);
+  const client = await sessionClient("admin");
+  const { data: identity, error: identityError } = await client.auth.getUser();
+  const { data: proof, error: proofError } = await client.auth.getClaims();
+  const user = identity.user, claims = proof?.claims;
+  if (identityError || proofError || !user?.email_confirmed_at || claims?.sub !== user.id || typeof claims.session_id !== "string" || !UUID.test(claims.session_id)) throw new AuthFailure("unauthenticated", 401);
+  if (claims.aal !== "aal2") throw new AuthFailure("mfa_required", 403);
+  await limitAuth("admin", "org_read", `payroll-bank:${user.id}`);
+  const keys = keyRing(); if (!keys) return null;
+  const session = claims.session_id;
+  const out: BankDetail[] = [];
+  for (const personId of [...new Set(personIds as string[])]) {
+    const { data, error } = await adminClient("admin").rpc("staff_sensitive_admin_values", { p_actor_uid: user.id, p_session_id: session, p_person_id: personId });
+    const d = rec(data); if (error || d?.ok !== true || !Array.isArray(d.items)) continue;
+    const r = d.items.map(rec).find((x) => str(x?.section) === "bank"); if (!r) continue;
+    const v = open(keys, "bank", personId, r); if (!v || !str(v.accountNumber)) continue;
+    out.push({ personId, bankName: str(v.bankName), accountName: str(v.accountName), accountNumber: str(v.accountNumber) });
+  }
+  return out;
+}
+
 /* Lead 2026-12-19: everything the staff member entered in Talent (personal details and work history), read-only,
    built into display rows here. Same checks as the masks (staff_profile_admin_read). Empty when nothing was entered. */
 export type ProfileRow = { label: string; value: string };
