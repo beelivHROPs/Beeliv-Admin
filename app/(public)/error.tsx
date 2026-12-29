@@ -1,6 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
 import { useEffect } from "react";
+import { reportCrash } from "@/components/shared/crash-report";
 import { Error500Body } from "@/components/public/Error500Body";
 
 /**
@@ -33,6 +34,7 @@ export default function PublicError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportCrash("boundary", error, error.digest);
   }, [error]);
 
   return <Error500Body retry={retry} digest={error.digest} />;
