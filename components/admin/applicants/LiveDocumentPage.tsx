@@ -14,7 +14,7 @@ import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { ReasonSheet } from "@/components/admin/offers/Sheet";
 import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import "@/components/admin/phone/pa.css";
-import { ChevronLeft, FileText } from "@/components/applicant/icons";
+import { ChevronLeft, ExternalLink, FileText } from "@/components/applicant/icons";
 import { Chip, DETAIL_TITLE } from "@/components/applicant/primitives";
 import { toast } from "@/components/ui/toast";
 import { useApplicant } from "@/lib/admin/applicants/hooks";
@@ -108,6 +108,13 @@ export function LiveDocumentPage({ applicationId, slot }: { applicationId: strin
     : isImage(doc.mediaType) ? <img src={url} alt={`${label} for ${name}`} referrerPolicy="no-referrer" className="mx-auto block max-h-[68vh] w-auto max-w-full rounded-2xl object-contain" onError={() => setFileState("error")} />
     : <Empty text="This file type can't be shown here." action={<button type="button" className="ap-btn ap-btn-s ap-btn-sm" onClick={() => void reopenInTab()}>Open the file</button>} />;
 
+  // Lead 2026-12-29: every document can open in a new tab, on every device (icon only).
+  const openTab = (cls: string) => (doc && fileState === "ready" ? (
+    <button type="button" onClick={() => void reopenInTab()} aria-label="Open in a new tab" title="Open in a new tab" className={`inline-flex size-10 items-center justify-center rounded-full bg-white/95 text-(--ap-ink) shadow-[0_1px_2px_rgba(28,18,40,.08),0_6px_14px_-6px_rgba(28,18,40,.25)] hover:text-(--ap-violet) ${cls}`}>
+      <ExternalLink className="size-[18px]" aria-hidden="true" />
+    </button>
+  ) : null);
+
   async function reopenInTab() {
     if (!doc) return;
     // Opened first so the browser does not block it, then pointed at a fresh 60-second link.
@@ -145,7 +152,7 @@ export function LiveDocumentPage({ applicationId, slot }: { applicationId: strin
           </span>
           {doc ? <span className={`pa-chip ${PTONE[doc.state]} flex-none`}><span className="pa-dot" aria-hidden="true" />{CHIP[doc.state].text}</span> : null}
         </div>
-        <div className="pa-card overflow-hidden p-3">{preview("h-[60vh] min-h-[320px]")}</div>
+        <div className="pa-card relative overflow-hidden p-3">{preview("h-[60vh] min-h-[320px]")}{openTab("absolute top-5 right-5 z-10")}</div>
         {doc ? (
           <div className="pa-card">
             <div className="pa-kv"><span>Document</span><b>{label}</b></div>
@@ -179,7 +186,10 @@ export function LiveDocumentPage({ applicationId, slot }: { applicationId: strin
 
       <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
         <section className={`${CARD} min-w-0`} aria-labelledby="preview-h">
-          <h2 id="preview-h" className={`${H2} mb-3`}>Preview</h2>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="preview-h" className={H2}>Preview</h2>
+            {openTab("")}
+          </div>
           {preview("h-[70vh] min-h-[420px]")}
         </section>
 
