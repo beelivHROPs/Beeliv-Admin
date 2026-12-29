@@ -117,7 +117,7 @@ export interface PersonPayrollRow {
 /**
  * A staff member's bank account as the payroll detail page shows it: bank, account name and ONLY the last digits of the
  * account number. Shown in full to Admin (lead 2026-12-13).
- * PROTOTYPE ONLY for now: docs/contracts/payroll.sql has no staff bank fields, so live has no source (see live.ts).
+ * Live: what the staff member saved in Talent, opened on the Admin server (see payrollBankDetails in live.ts).
  */
 export interface PayrollBankDetail {
   personId: string;
