@@ -972,6 +972,10 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   .ap-sent-ring-2 {
     animation-delay: 980ms;
   }
+  /* Glow (lead 2026-12-30): once the tick lands, light breathes out from the circle and keeps a soft pulse. */
+  .ap-sent > svg {
+    animation: ap-sent-glow-in 600ms var(--ap-ease-std) 640ms both, ap-sent-glow 2600ms ease-in-out 1240ms infinite;
+  }
   .ap-sent-spark {
     opacity: 0;
     animation: ap-sent-burst 760ms var(--ap-ease);
@@ -983,6 +987,14 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   }
 }
 
+@keyframes ap-sent-glow-in {
+  from { filter: drop-shadow(0 0 0 transparent); }
+  to { filter: drop-shadow(0 0 10px var(--sent-glow, rgba(79, 58, 168, 0.55))); }
+}
+@keyframes ap-sent-glow {
+  0%, 100% { filter: drop-shadow(0 0 10px var(--sent-glow, rgba(79, 58, 168, 0.55))); }
+  50% { filter: drop-shadow(0 0 26px var(--sent-glow, rgba(79, 58, 168, 0.55))); }
+}
 @keyframes ap-sent-fly {
   0% {
     opacity: 0;

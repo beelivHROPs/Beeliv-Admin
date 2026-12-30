@@ -12,7 +12,9 @@ import { isProductionEnv } from "@/lib/env/sample-data";
 import { authMode } from "@/lib/auth/mode";
 import { AuthLiveProvider } from "@/lib/ui/auth-live";
 import { MotionWatch } from "@/components/shared/MotionWatch";
+import { IntentPrefetch } from "@/components/shared/IntentPrefetch";
 import "./globals.css";
+import "./dark-remap.css";
 
 // App-wide (dashboards + everything except the new marketing site): Inter
 // for headings, Karla for body — project-lead, 2026-09-16: "make sure the
@@ -91,6 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CrashWatch />
         <Toaster />
         <MotionWatch />
+        <IntentPrefetch />
         {isProductionEnv() || process.env.NODE_ENV === "production" ? null : <ScrollDebug />}
       </body>
     </html>

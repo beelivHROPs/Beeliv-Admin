@@ -1,6 +1,6 @@
 /**
  * Short in-memory memory of the app's own READ calls (lead 2026-12-30: "make it super fast"), so a page opened again
- * within two minutes shows its data at once instead of waiting on the server. Browser tab memory only: nothing is
+ * within ten minutes shows its data at once instead of waiting on the server. Browser tab memory only: nothing is
  * written to disk, and a reload or sign-out starts empty.
  *
  * How it stays correct:
@@ -8,13 +8,13 @@
  *   is a read name (list, get, summary, ...). Everything else counts as a change.
  * - ANY change (a save, approve, upload, sign-in, sign-out, or any call not known to be a read) empties the
  *   memory first, so you never see your own old data after you change something.
- * - A remembered answer is used for at most two minutes. When it is used, a fresh copy is fetched quietly
+ * - A remembered answer is used for at most ten minutes. When it is used, a fresh copy is fetched quietly
  *   behind it for next time.
  * - Never remembered: sign-in and account calls, notifications (they must stay live), sensitive details
  *   (NIN, bank), uploads, error reports.
  */
 
-const FRESH_MS = 2 * 60 * 1000; // serve from memory for up to 2 minutes
+const FRESH_MS = 10 * 60 * 1000; // serve from memory for up to 10 minutes (lead 2026-12-30: pages instant)
 const QUIET_MS = 10 * 1000; // no background refresh for answers younger than this
 const MAX_ENTRIES = 300;
 

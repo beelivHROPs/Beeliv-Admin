@@ -525,7 +525,7 @@ export function DocumentationBody({ applicationId }: { applicationId: string }) 
           </div>
 
           {/* `.wk-foot` — pinned to the bottom edge on phones (no bottom nav on this flow) */}
-          <div className="mt-6.5 flex items-center gap-2.5 border-t border-(--ap-line-2) pt-4.5 max-[767px]:fixed max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:z-[40] max-[767px]:mt-5.5 max-[767px]:bg-white max-[767px]:px-4 max-[767px]:pt-3 max-[767px]:pb-[calc(12px+env(safe-area-inset-bottom,0px))] max-[767px]:shadow-[0_-8px_24px_rgba(17,17,27,.08)] max-[640px]:grid max-[640px]:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="mt-6.5 flex items-center gap-2.5 border-t border-(--ap-line-2) pt-4.5 max-[767px]:fixed max-[767px]:inset-x-0 max-[767px]:bottom-0 max-[767px]:z-[40] max-[767px]:mt-5.5 max-[767px]:bg-(--ap-surface) max-[767px]:px-4 max-[767px]:pt-3 max-[767px]:pb-[calc(12px+env(safe-area-inset-bottom,0px))] max-[767px]:shadow-[0_-8px_24px_rgba(17,17,27,.08)] max-[640px]:grid max-[640px]:grid-cols-[auto_minmax(0,1fr)]">
             {step > 0 ? (
               <button type="button" onClick={() => goTo(step - 1)} className={`${BTN} ap-btn-s max-[767px]:h-12 max-[640px]:min-w-0 max-[640px]:px-3.5 ${FOCUS}`}>
                 <ChevronLeft className="size-4" strokeWidth={STROKE} aria-hidden="true" />
