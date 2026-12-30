@@ -56,6 +56,10 @@ const nextConfig: NextConfig = {
   // Dev-only: the floating "N" route badge sat on top of the applicant
   // dashboard's mobile bottom nav (Home tab). Compile/runtime errors still
   // surface with it off. Irrelevant to production builds.
+  // Fast page changes (lead 2026-12-30): a page opened in the last 30 seconds is shown again from the browser's
+  // memory instead of asking the server; loading screens are reused for 5 minutes. Data inside pages is fetched by
+  // the pages themselves (lib/shared/read-cache.ts keeps that fast too).
+  experimental: { staleTimes: { dynamic: 30, static: 300 } },
   devIndicators: false,
   // Allows loading dev JS chunks when testing on a real phone over the LAN
   // (http://192.168.1.132:3000/...) — without this, Next.js silently blocks
