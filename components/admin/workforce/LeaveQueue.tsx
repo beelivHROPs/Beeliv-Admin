@@ -53,12 +53,26 @@ export function LeaveQueue() {
   const [query, setQuery] = useState<LeaveQuery>(() => ({ search: "", tab: (["pending", "approved", "declined", "cancelled"].includes(linked.tab ?? "") ? linked.tab : "pending") as LeaveQuery["tab"], clientId: "", outletId: "", type: "", pageSize: SHOW_MORE_STEP }));
   const live = useLeave(query);
   const [shown, setShown] = useState<LeavePage | null>(null);
-  if (live.data && live.data !== shown) setShown(live.data);
-  const page = live.data ?? shown;
+  // Instant decisions (lead 2026-12-30: "as fast as native apps"): a decided row shows its new status at once while
+  // the server saves it; if the save fails the row goes back and an error shows. Cleared when fresh data arrives.
+  const [decided, setDecided] = useState<ReadonlyMap<string, LeaveRow["status"]>>(new Map());
+  if (live.data && live.data !== shown) {
+    setShown(live.data);
+    if (decided.size) setDecided(new Map());
+  }
+  const loaded = live.data ?? shown;
+  const page = loaded && decided.size ? { ...loaded, rows: loaded.rows.map((r) => (decided.has(r.id) ? { ...r, status: decided.get(r.id)! } : r)) } : loaded;
+  const mark = (id: string, status: LeaveRow["status"] | null) =>
+    setDecided((m) => {
+      const next = new Map(m);
+      if (status) next.set(id, status);
+      else next.delete(id);
+      return next;
+    });
   const [notice, setNotice] = useState<Notice | null>(null);
   const [review, setReview] = useState<string | null>(linked.open);
   const [declining, setDeclining] = useState<LeaveRow | null>(null);
-  const [busy, setBusy] = useState(false);
+  const busy = false; // decisions are instant (see `decided`), so the buttons never wait
   const [view, setView] = useState<"requests" | "off">("requests");
   const phone = useIsPhone();
   const [hunt, setHunt] = useState(0);
@@ -99,19 +113,17 @@ export function LeaveQueue() {
       confirmLabel: "Approve",
     });
     if (!ok) return false;
-    setBusy(true);
-    try {
-      await approveLeave(r.id);
-      setNotice({ kind: "ok", text: `${r.staff.name}'s leave was approved.`, sound: "approved" });
-      setReview(null);
-      live.retry();
-      return true;
-    } catch {
-      setNotice({ kind: "error", text: "We could not approve the request. Nothing was changed. Please try again." });
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    mark(r.id, "approved");
+    setNotice({ kind: "ok", text: `${r.staff.name}'s leave was approved.`, sound: "approved" });
+    setReview(null);
+    void approveLeave(r.id).then(
+      () => live.retry(),
+      () => {
+        mark(r.id, null);
+        setNotice({ kind: "error", text: "We could not approve the request. Nothing was changed. Please try again." });
+      },
+    );
+    return true;
   }
 
   async function decline(r: LeaveRow, reason: string): Promise<boolean> {
@@ -124,21 +136,18 @@ export function LeaveQueue() {
       cancelLabel: "Go back",
     });
     if (!ok) return false;
-    setBusy(true);
-    try {
-      await declineLeave(r.id, { reason });
-      setNotice({ kind: "ok", text: `${r.staff.name}'s request was declined.`, sound: "rejected" });
-      setDeclining(null);
-      setReview(null);
-      live.retry();
-      return true;
-    } catch {
-      setNotice({ kind: "error", text: "We could not decline the request. Nothing was changed. Please try again." });
-      setDeclining(null);
-      return false;
-    } finally {
-      setBusy(false);
-    }
+    mark(r.id, "declined");
+    setNotice({ kind: "ok", text: `${r.staff.name}'s request was declined.`, sound: "rejected" });
+    setDeclining(null);
+    setReview(null);
+    void declineLeave(r.id, { reason }).then(
+      () => live.retry(),
+      () => {
+        mark(r.id, null);
+        setNotice({ kind: "error", text: "We could not decline the request. Nothing was changed. Please try again." });
+      },
+    );
+    return true;
   }
 
   const refreshing = live.status === "loading";
