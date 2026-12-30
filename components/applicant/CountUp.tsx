@@ -67,7 +67,7 @@ export function useCountUp<T extends HTMLElement = HTMLElement>(value: number, {
 export function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
   const { ref, shown } = useCountUp<HTMLSpanElement>(value);
   return (
-    <span ref={ref} className="tabular-nums" aria-label={`${value}${suffix}`}>
+    <span ref={ref} className="tabular-nums" aria-label={`${value}${suffix}`} data-no-countup>
       <span aria-hidden="true">
         {Math.round(shown)}
         {suffix}
