@@ -780,11 +780,11 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
 }
 
 @layer components {
-  /* 1. Route change: page content rises 8px and fades in (app/applicant/template.tsx). */
+  /* 1. Route change: page content slides in from the right (template.tsx in each app area). */
   /* (Browsers with View Transitions use the ::view-transition rules below instead.) */
   @supports not (view-transition-name: none) {
     .ap-page {
-      animation: ap-rise-in var(--ap-t-base) var(--ap-ease) backwards;
+      animation: ap-slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     }
   }
 
@@ -878,6 +878,12 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
   }
 }
 
+@keyframes ap-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
 @keyframes ap-rise-in {
   from {
     opacity: 0;
@@ -1030,29 +1036,29 @@ html[data-ap-reduce-motion] .applicant-shell *::after {
 }
 
 /* ------------------------------------------------------------------
- * Page navigation (app/applicant/template.tsx <ViewTransition>).
- * Old page: settles back (scale .985) and fades out fast.
- * New page: pops up from 10px below at .985 scale, fading in.
+ * Page navigation (template.tsx <ViewTransition> in every app area).
+ * "Slide in" (lead 2026-12-30, picked from the motion demo; all apps, desktop and phone):
+ * old page slips 16px left and fades fast; new page slides in from 28px right.
  * ------------------------------------------------------------------ */
 ::view-transition {
   pointer-events: none; /* taps during the transition reach the live page */
 }
 ::view-transition-old(.ap-nav-out) {
-  animation: ap-nav-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: ap-nav-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 ::view-transition-new(.ap-nav-in) {
-  animation: ap-nav-in 340ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  animation: ap-nav-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) 40ms both;
 }
 @keyframes ap-nav-out {
   to {
     opacity: 0;
-    transform: scale(0.985);
+    transform: translateX(-16px);
   }
 }
 @keyframes ap-nav-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateX(28px);
   }
 }
 html[data-ap-reduce-motion]::view-transition-group(*),

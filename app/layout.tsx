@@ -10,6 +10,7 @@ import { ScrollDebug } from "@/components/shared/ScrollDebug";
 import { isProductionEnv } from "@/lib/env/sample-data";
 import { authMode } from "@/lib/auth/mode";
 import { AuthLiveProvider } from "@/lib/ui/auth-live";
+import { MotionWatch } from "@/components/shared/MotionWatch";
 import "./globals.css";
 
 // App-wide (dashboards + everything except the new marketing site): Inter
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ErrorWatch />
         <CrashWatch />
         <Toaster />
+        <MotionWatch />
         {isProductionEnv() || process.env.NODE_ENV === "production" ? null : <ScrollDebug />}
       </body>
     </html>

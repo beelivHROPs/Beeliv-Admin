@@ -685,7 +685,16 @@ html.bv-body-scroll body {
   background-size: 250% 100%;
   background-repeat: no-repeat;
   background-position: 130% 0;
-  animation: bv-sk 1.6s ease-in-out infinite;
+  /* Loading blocks wait 280ms before showing (lead 2026-12-30): on a fast network, or a page already in memory,
+     the content arrives first and no skeleton flashes; they only appear when loading is really slow. */
+  animation:
+    bv-sk 1.6s ease-in-out infinite,
+    bv-sk-wait 180ms ease-out 280ms backwards;
+}
+@keyframes bv-sk-wait {
+  from {
+    opacity: 0;
+  }
 }
 .bv-sk,
 .ap-shimmer,
@@ -712,7 +721,7 @@ html.bv-body-scroll body {
   .skel .ps-btn,
   .skel .ps-chip,
   .skel .ps-logo {
-    animation: none;
+    animation: bv-sk-wait 1ms linear 280ms backwards; /* still wait, no shimmer */
     background-image: none;
   }
 }
