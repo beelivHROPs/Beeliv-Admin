@@ -12,6 +12,11 @@
  *   behind it for next time.
  * - Never remembered: sign-in and account calls, notifications (they must stay live), sensitive details
  *   (NIN, bank), uploads, error reports.
+ *
+ * Warm-up (lead 2026-12-30: "as fast as native apps"): the app also notes WHICH reads each page makes (the request
+ * only: method, path and the small request body such as a person id; never the answer). After sign-in, and shortly
+ * after any change, warmPages() repeats those reads for the menu pages in the background, so opening a tab finds its
+ * data already in memory. The answers still live in tab memory only; the server checks access on every read as usual.
  */
 
 const FRESH_MS = 10 * 60 * 1000; // serve from memory for up to 10 minutes (lead 2026-12-30: pages instant)
@@ -25,6 +30,83 @@ const READ_EXACT = new Set([
 ]);
 const READ_PATTERN = /^(get|list|read|my)-|-(get|list|read|mine|summary|choices|options|counts?)$/;
 const NEVER = /^\/api\/(auth|account|client-errors|internal|webhooks)(\/|$)|notifications|sensitive|payroll-bank|upload|photo\/|signature|sign$/;
+
+const RECIPES_KEY = "bv-warm-reads:v1";
+const RECIPES_PER_PAGE = 8;
+const RECIPE_PAGES = 40;
+const WARM_MAX = 24; // most reads one warm-up sends
+
+type Recipe = { m: string; p: string; b: string };
+let recipes: Record<string, Recipe[]> | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let changeListener: (() => void) | null = null;
+let warming = false; // true while warmPages() starts a read, so it isn't noted as the open page's own
+
+function loadRecipes(): Record<string, Recipe[]> {
+  if (recipes) return recipes;
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECIPES_KEY) ?? "{}") as unknown;
+    recipes = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, Recipe[]>) : {};
+  } catch {
+    recipes = {};
+  }
+  return recipes;
+}
+
+/** Notes that the page now open made this read. */
+function remember(m: string, p: string, b: string) {
+  if (warming || b.length > 2000) return;
+  const page = location.pathname;
+  const all = loadRecipes();
+  const list = all[page] ?? [];
+  if (list.some((r) => r.m === m && r.p === p && r.b === b)) return;
+  delete all[page]; // re-insert so the most recently used pages are kept
+  all[page] = [...list, { m, p, b }].slice(-RECIPES_PER_PAGE);
+  const pages = Object.keys(all);
+  for (const old of pages.slice(0, Math.max(0, pages.length - RECIPE_PAGES))) delete all[old];
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(RECIPES_KEY, JSON.stringify(all));
+    } catch {
+      /* storage full or blocked: the warm-up simply has less to do */
+    }
+  }, 1500);
+}
+
+/** Called (once) after every change, so the warm-up can fill the memory again. */
+export function onReadCacheChange(fn: () => void): void {
+  changeListener = fn;
+}
+
+/**
+ * Quietly repeats the reads the given pages made last time, for any that aren't in memory yet. Sent one after the
+ * other (never a burst), at most WARM_MAX in all; a read that fails is simply left for the page to make itself.
+ */
+export async function warmPages(pages: string[]): Promise<void> {
+  if (typeof window === "undefined" || !installed) return;
+  const all = loadRecipes();
+  const seen = new Set<string>();
+  let sent = 0;
+  for (const page of pages) {
+    for (const r of all[page] ?? []) {
+      const key = `${r.m} ${r.p} ${r.b}`;
+      if (seen.has(key) || memory.has(key)) continue;
+      seen.add(key);
+      if (++sent > WARM_MAX) return;
+      try {
+        warming = true; // the wrapped fetch notes reads synchronously, before its first await
+        const sending = window.fetch(r.p, { method: r.m, credentials: "same-origin", ...(r.m === "GET" ? {} : { headers: { "Content-Type": "application/json" }, body: r.b }) });
+        warming = false;
+        await sending;
+      } catch {
+        /* offline or refused: nothing to warm */
+      } finally {
+        warming = false;
+      }
+    }
+  }
+}
 
 type Entry = { at: number; status: number; headers: [string, string][]; body: string };
 const memory = new Map<string, Entry>();
@@ -99,9 +181,12 @@ export function installReadCache(): void {
         return await original(input, init);
       } finally {
         clearReadCache(); // also drop anything read while the change was running
+        changeListener?.();
       }
     }
-    const key = `${method} ${path} ${typeof init?.body === "string" ? init.body : ""}`;
+    const body = typeof init?.body === "string" ? init.body : "";
+    const key = `${method} ${path} ${body}`;
+    remember(method, path, body);
     const hit = memory.get(key);
     if (hit && Date.now() - hit.at < FRESH_MS) {
       if (Date.now() - hit.at > QUIET_MS) load(key, input, { ...init, signal: undefined }).catch(() => null);

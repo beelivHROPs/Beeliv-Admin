@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { onReadCacheChange, warmPages } from "@/lib/shared/read-cache";
 
 /**
  * Speed (lead 2026-12-30: "pages should be instant"): a page starts loading the moment a finger touches its link or
@@ -10,7 +11,12 @@ import { useRouter } from "next/navigation";
  *
  * Only this app's own pages are loaded (same origin, not /api, not files or downloads), each at most once a minute.
  * Rows that open on click (components/admin/RowClick.tsx) are covered through the first link inside them.
+ *
+ * Warm-up (lead 2026-12-30: "as fast as native apps"): shortly after the app opens, after any change, and when the
+ * tab comes back into view, the menu pages (every link in the app's navigation) are loaded in the background, code
+ * and data both (lib/shared/read-cache.ts warmPages), so a tab opens with its data already there.
  */
+const NAV = "nav a[href], [role='navigation'] a[href], .pt-nav a[href]";
 const ROW = "tr, li, [data-row], [role='row']";
 const SKIP = /^\/(api|_next)\/|\.[a-z0-9]{2,5}$/i;
 
@@ -52,10 +58,32 @@ export function IntentPrefetch() {
       const t = e.target;
       hover = setTimeout(() => warm(t), 80);
     };
+    let warmTimer: ReturnType<typeof setTimeout> | undefined;
+    const warmMenu = (delay: number) => {
+      clearTimeout(warmTimer);
+      warmTimer = setTimeout(() => {
+        if (document.visibilityState !== "visible") return;
+        const pages = [location.pathname];
+        for (const a of document.querySelectorAll<HTMLAnchorElement>(NAV)) {
+          const href = hrefOf(a)?.split("?")[0];
+          if (!href || pages.includes(href)) continue;
+          pages.push(href);
+          warm(a); // the page's code, at most once a minute
+        }
+        void warmPages(pages);
+      }, delay);
+    };
+    const onVisible = () => warmMenu(800);
+    onReadCacheChange(() => warmMenu(2000));
+    warmMenu(1500);
+    document.addEventListener("visibilitychange", onVisible);
     document.addEventListener("pointerdown", onDown, { passive: true, capture: true });
     document.addEventListener("pointerover", onOver, { passive: true });
     return () => {
       clearTimeout(hover);
+      clearTimeout(warmTimer);
+      onReadCacheChange(() => undefined);
+      document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("pointerdown", onDown, { capture: true });
       document.removeEventListener("pointerover", onOver);
     };
