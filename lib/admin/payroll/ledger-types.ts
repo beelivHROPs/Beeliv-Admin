@@ -50,14 +50,15 @@ function projectSalary(raw: unknown): SalaryEntry | null {
 /** The salary in force today is the newest one that has started; a future one still shows in the history. */
 export function projectStaffPay(raw: unknown, today = new Date().toISOString().slice(0, 10)): StaffPay {
   const r = rec(raw) ?? {};
-  const history = arr(r.salaries).map(projectSalary).filter((x): x is SalaryEntry => !!x);
+  // The database sends `salaries`; the server route passes on this projection, which calls it `history`. Read both.
+  const history = arr(r.salaries ?? r.history).map(projectSalary).filter((x): x is SalaryEntry => !!x);
   return { salary: history.find((h) => h.from <= today) ?? history[0] ?? null, history, entries: entries(r.entries), canRecord: r.canRecord === true };
 }
 
 export function projectFees(raw: unknown): FeeSettings {
   const r = rec(raw) ?? {};
   return {
-    defaultFee: pct(r.defaultFee), updatedBy: str(r.feeUpdatedBy), updatedAt: str(r.feeUpdatedAt), canEdit: r.canEdit === true,
+    defaultFee: pct(r.defaultFee), updatedBy: str(r.feeUpdatedBy ?? r.updatedBy), updatedAt: str(r.feeUpdatedAt ?? r.updatedAt), canEdit: r.canEdit === true,
     clients: arr(r.clients).map((c) => {
       const x = rec(c);
       return x && str(x.clientId) ? { clientId: str(x.clientId), name: str(x.name) || "Client", fee: pct(x.fee), setBy: str(x.setBy), setAt: str(x.setAt) } : null;
