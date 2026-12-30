@@ -1,5 +1,6 @@
 import { TypingWatch } from "@/components/shared/mobile/TypingWatch";
 import { ErrorWatch } from "@/components/shared/ErrorWatch";
+import { ReadCacheBoot } from "@/components/shared/ReadCacheBoot";
 import { CrashWatch } from "@/components/shared/CrashWatch";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PillScroll />
         <AuthLiveProvider live={authMode() === "live"}>{children}</AuthLiveProvider>
         <TypingWatch />
+        <ReadCacheBoot />
         <ErrorWatch />
         <CrashWatch />
         <Toaster />
