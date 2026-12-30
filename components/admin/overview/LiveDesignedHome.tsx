@@ -103,6 +103,13 @@ async function readCards(sample = false): Promise<LiveCards> {
   };
 }
 
+/**
+ * Speed (lead 2026-12-30: "the home page reloads anytime I navigate"): the last Home shown in this tab is kept, so
+ * coming back shows it at once and the fresh numbers replace it quietly when they arrive (no skeleton). The memory
+ * lives only in this tab and is gone on sign-out (a full page load).
+ */
+const homeMemory = new Map<string, { state?: State; cards?: LiveCards }>();
+
 /** phoneOnly: render just the Stage 3 phone Home (used on /admin/ops, whose desktop is the Ops board). */
 export function LiveDesignedHome({ variant, phoneOnly = false, sample = false }: { variant: "hr" | "ops"; phoneOnly?: boolean; sample?: boolean }) {
   // The Head of Operations' home is the Operations Home (/admin/ops): opening /admin forwards there (lead 2026-12-06).
@@ -113,21 +120,34 @@ export function LiveDesignedHome({ variant, phoneOnly = false, sample = false }:
     if (toOps) router.replace("/admin/ops");
   }, [toOps, router]);
   const profile = useLiveAdminProfile();
-  const [cards, setCards] = useState<LiveCards>(EMPTY_CARDS);
-  useEffect(() => { let off = false; void readCards(sample).then((c) => { if (!off) setCards(c); }); return () => { off = true; }; }, [sample]);
-  const [state, setState] = useState<State>(INITIAL);
+  const memoKey = `${variant}:${sample ? "sample" : "live"}`;
+  const [cards, setCards] = useState<LiveCards>(() => homeMemory.get(memoKey)?.cards ?? EMPTY_CARDS);
+  useEffect(() => {
+    let off = false;
+    void readCards(sample).then((c) => {
+      if (off) return;
+      homeMemory.set(memoKey, { ...homeMemory.get(memoKey), cards: c });
+      setCards(c);
+    });
+    return () => { off = true; };
+  }, [sample, memoKey]);
+  const [state, setState] = useState<State>(() => homeMemory.get(memoKey)?.state ?? INITIAL);
+  const remember = useCallback((next: State) => {
+    if (next.status === "ready") homeMemory.set(memoKey, { ...homeMemory.get(memoKey), state: next });
+    setState((prev) => (next.status !== "ready" && prev.status === "ready" ? prev : next)); // a failed quiet refresh keeps what is shown
+  }, [memoKey]);
   const generation = useRef(0);
   const load = useCallback(() => {
     const current = ++generation.current;
     setState(INITIAL);
-    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
-  }, [sample]);
+    void readHome(sample).then(next => { if (generation.current === current) { if (next.status === "ready") homeMemory.set(memoKey, { ...homeMemory.get(memoKey), state: next }); setState(next); } });
+  }, [sample, memoKey]);
   const invalidate = useCallback(() => { ++generation.current; }, []);
   useEffect(() => {
     const current = ++generation.current;
-    void readHome(sample).then(next => { if (generation.current === current) setState(next); });
+    void readHome(sample).then(next => { if (generation.current === current) remember(next); });
     return invalidate;
-  }, [invalidate, sample]);
+  }, [invalidate, sample, remember]);
   const firstName = profile?.fullName.trim().split(/\s+/)[0] || "";
   const status = state.status === "wait" ? "Too many refreshes. Please wait before trying again." : state.status === "failed" ? "We could not load your Home. Try again." : null;
   if (toOps) return null;

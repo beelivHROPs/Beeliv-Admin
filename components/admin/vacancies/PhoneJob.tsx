@@ -21,10 +21,14 @@ import { useIsPhone } from "@/components/admin/phone/useIsPhone";
 import { useUrlParams } from "@/components/admin/applicants/url";
 import { getForm as getAdminForm } from "@/lib/admin/tests/store";
 import { useVacancy } from "@/lib/admin/vacancies/hooks";
-import type { VacancyAction, VacancyDetail, VacancyStatus } from "@/lib/admin/vacancies/types";
+import type { JobStop, VacancyAction, VacancyDetail, VacancyStatus } from "@/lib/admin/vacancies/types";
 import { useVacancyActions } from "./actions";
 import { ACTION_LABEL, CARD_STATUS_LABEL, COMPETITIVE_PAY, formatYmd, internalSalaryText, jobCardDateText, postedText, publicSalaryText, STATUS_TONE } from "./meta";
 import { vacancyApplicantsHref, vacancyEditHref } from "./VacanciesList";
+
+/** Where a stop tile opens: shortlisting and interview have their own lists; the rest open this job's applicants. */
+const stopHref = (id: string, key: JobStop["key"]) =>
+  key === "shortlisted" ? `/admin/recruitment/shortlisting?vacancy=${id}` : key === "interview" ? `${vacancyApplicantsHref(id)}&stage=interview` : vacancyApplicantsHref(id);
 
 const PRIMARY: VacancyAction[] = ["submit-for-approval", "publish", "resume"];
 const TONE: Record<string, string> = { ok: "ok", warn: "wn", info: "in", mute: "mu", danger: "ro" };
@@ -131,11 +135,14 @@ export function PhoneJob({ id }: { id: string }) {
       ) : null}
 
       <div className="grid grid-cols-3 gap-2">
-        {[
-          { n: c?.applications, label: "Applicants", href: vacancyApplicantsHref(v.id) },
-          { n: c?.shortlisted, label: "Shortlisted", href: `/admin/recruitment/shortlisting?vacancy=${v.id}` },
-          { n: c?.interviewed, label: "Interview", href: `${vacancyApplicantsHref(v.id)}&stage=interview` },
-        ].map((t) => (
+        {(v.stops
+          ? v.stops.map((st) => ({ n: c ? st.count : undefined, label: st.key === "applied" ? "Applicants" : st.label, href: stopHref(v.id, st.key) }))
+          : [
+              { n: c?.applications, label: "Applicants", href: vacancyApplicantsHref(v.id) },
+              { n: c?.shortlisted, label: "Shortlisted", href: stopHref(v.id, "shortlisted") },
+              { n: c?.interviewed, label: "Interview", href: stopHref(v.id, "interview") },
+            ]
+        ).map((t) => (
           <Link key={t.label} href={t.href} className="pa-card p-3 text-center text-[#1f1a20]">
             <b className="block text-[22px] leading-tight text-[#1f1a20]">{t.n ?? "–"}</b>
             <span className="pa-sub" style={{ whiteSpace: "normal" }}>{t.label}</span>

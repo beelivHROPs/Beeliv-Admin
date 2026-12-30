@@ -689,7 +689,7 @@ html.bv-body-scroll body {
      the content arrives first and no skeleton flashes; they only appear when loading is really slow. */
   animation:
     bv-sk 1.6s ease-in-out infinite,
-    bv-sk-wait 180ms ease-out 280ms backwards;
+    bv-sk-wait 180ms ease-out 550ms backwards;
 }
 @keyframes bv-sk-wait {
   from {
@@ -721,7 +721,7 @@ html.bv-body-scroll body {
   .skel .ps-btn,
   .skel .ps-chip,
   .skel .ps-logo {
-    animation: bv-sk-wait 1ms linear 280ms backwards; /* still wait, no shimmer */
+    animation: bv-sk-wait 1ms linear 550ms backwards; /* still wait, no shimmer */
     background-image: none;
   }
 }

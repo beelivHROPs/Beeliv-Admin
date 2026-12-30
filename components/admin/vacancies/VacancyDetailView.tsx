@@ -18,6 +18,7 @@ import Link from "next/link";
 import { AdminAvatar } from "@/components/admin/AdminAvatar";
 import { applicantHref } from "@/lib/admin/links";
 import { useApplicantsList } from "@/lib/admin/applicants/hooks";
+import type { JourneyStepKind } from "@/lib/journeys/types";
 import type { ApplicantRow } from "@/lib/admin/applicants/types";
 import { listCardPhoto } from "@/lib/admin/vacancies/jobPhotos";
 import { useId, useState } from "react";
@@ -421,17 +422,19 @@ function ScreeningPanel({ v }: { v: VacancyDetail }) {
 }
 
 /** Pipeline (approved Job detail board): this job's applicants as columns by hiring stage. Real rows only. */
-const COLUMNS: { label: string; has: (r: ApplicantRow) => boolean }[] = [
+/** `step`: the column only shows when this job has that step (lead 2026-12-30), or someone is already in it. */
+const COLUMNS: { label: string; has: (r: ApplicantRow) => boolean; step?: JourneyStepKind }[] = [
   { label: "Applied", has: (r) => r.stage === 0 && !r.shortlisted },
   { label: "Shortlisted", has: (r) => (r.stage === 0 && r.shortlisted) || r.stage === 1 },
-  { label: "Interview", has: (r) => r.stage === 2 },
-  { label: "Documents & checks", has: (r) => r.stage === 3 || r.stage === 4 },
+  { label: "Interview", has: (r) => r.stage === 2, step: "interview" },
+  { label: "Documents & checks", has: (r) => r.stage === 3 || r.stage === 4, step: "documents-after-selection" },
   { label: "Approval & start", has: (r) => r.stage >= 5 },
 ];
 
 function ApplicantsPanel({ v }: { v: VacancyDetail }) {
   const list = useApplicantsList({ search: "", tab: "all", stage: "", vacancyId: v.id, clientId: "", recruiterId: "", sort: "newest", page: 1, pageSize: 200 });
   const rows = (list.data?.rows ?? []).filter((r) => r.status !== "rejected");
+  const columns = COLUMNS.filter((c) => !c.step || v.journey.some((s) => s.kind === c.step) || rows.some(c.has));
   if (list.status === "error") return <ErrorPanel title="We could not load the applicants" retry={list.retry} />;
   return (
     <div className="flex flex-col gap-3">
@@ -440,8 +443,8 @@ function ApplicantsPanel({ v }: { v: VacancyDetail }) {
           View all applicants
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3 min-[1280px]:grid-cols-5">
-        {COLUMNS.map((c) => {
+      <div className={`grid grid-cols-1 gap-3 min-[768px]:grid-cols-3 ${columns.length === 5 ? "min-[1280px]:grid-cols-5" : columns.length === 4 ? "min-[1280px]:grid-cols-4" : ""}`}>
+        {columns.map((c) => {
           const items = rows.filter(c.has);
           return (
             <section key={c.label} aria-label={c.label} className="flex flex-col gap-2.5 rounded-[18px] bg-(--ap-line-2) p-3">

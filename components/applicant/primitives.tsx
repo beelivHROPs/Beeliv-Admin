@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ADMIN_SUBTITLE_CLASS, ADMIN_SUBTITLES } from "@/components/admin/pageSubtitles";
 import { EmptyArt, artFor, type ArtKind } from "./EmptyArt";
-import { glassForIcon, type GlassName } from "@/components/shared/icons";
+import { GlassIcon, glassForIcon, type GlassName } from "@/components/shared/icons";
 import { SEARCH_EMPTY_SVG } from "@/components/shared/error-art";
 import Image from "next/image";
 import Link from "next/link";
@@ -106,9 +106,12 @@ export function EmptyState({
       <span className="mb-1.5 flex size-16 items-center justify-center rounded-[20px] bg-(--ap-tint) text-(--ap-violet) min-[768px]:hidden" aria-hidden="true">
         <Icon className="size-[30px]" strokeWidth={2.4} />
       </span>
-      {/* Desktop (lead 2026-12-26): the new illustration for "nothing found / not found"; otherwise the line picture. No glass icons. */}
+      {/* Desktop: the new illustration for "nothing found / not found"; every other empty state has its 3D icon back
+          (lead 2026-12-30), the line picture only where no 3D icon fits. */}
       {g === "search" ? (
         <div className="mb-2 w-[200px] max-[767px]:hidden" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SEARCH_EMPTY_SVG }} />
+      ) : g ? (
+        <GlassIcon name={g} size={96} className="mb-1 max-[767px]:hidden" />
       ) : (
         <EmptyArt kind={art ?? artFor(Icon)} className="mb-1 h-[96px] w-[120px] max-[767px]:hidden" />
       )}
