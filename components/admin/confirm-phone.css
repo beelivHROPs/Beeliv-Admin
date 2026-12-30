@@ -32,3 +32,20 @@ html.admin-app .ap-confirm .pt-confirm .ap-btn:disabled { opacity: .4 !important
 html.admin-app .ap-confirm .pt-confirm .ap-btn-o { background: transparent !important; color: #4a434c !important; border: 0 !important; height: 46px; min-height: 46px; font-weight: 700; }
 html.admin-app .ap-confirm .pt-confirm .ap-btn svg { display: none; }
 
+
+/* Dark mode for the phone confirm pop-up (fix 2026-12-30): it stayed white while its title took the dark-mode
+   light ink, so the question could not be read. In dark mode the card is dark too; its colour meaning stays. */
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm {
+  --c-tint: color-mix(in srgb, var(--c) 26%, #15111a) !important;
+  --c-halo: color-mix(in srgb, var(--c) 30%, transparent) !important;
+  color: #f4eef1 !important;
+  background: linear-gradient(to bottom, var(--c-tint) 0, var(--c-tint) 104px, #1d171f 104px) !important;
+}
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm [data-disc] { box-shadow: 0 0 0 8px #1d171f, 0 0 0 16px var(--c-halo), 0 14px 30px -10px var(--c) !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm h2 { color: #f4eef1 !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm :is(h2 + p, p) { color: #b9adb4 !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm ul { background: rgba(255, 255, 255, 0.06) !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm ul li { color: #ddd2d8 !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm .ap-input { background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.16) !important; color: #f4eef1 !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm .ap-btn-o { color: #ddd2d8 !important; }
+html:is([data-admin-theme="dark"], [data-staff-theme="dark"], [data-client-theme="dark"]) .pt-confirm label { color: #ddd2d8; }

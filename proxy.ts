@@ -52,7 +52,9 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    const { data, error } = await client.auth.getUser();
+    // Speed (2026-12-30): the sign-in check and the access check run at the same time, not one after the other. The
+    // access answer is only used once the sign-in check has passed; a shared token refresh is single-flighted by the client.
+    const [{ data, error }, access] = await Promise.all([client.auth.getUser(), client.rpc("auth_access_context", { p_app: app })]);
     if (error || !data.user || !data.user.email_confirmed_at) {
       const login = app === "talent" ? "/login" : `/${app}/login`;
       const redirect = NextResponse.redirect(new URL(`${login}?next=${encodeURIComponent(path+request.nextUrl.search)}`, config.origin));
@@ -60,7 +62,7 @@ export async function proxy(request: NextRequest) {
       redirect.headers.set("Cache-Control", "private, no-store");
       return redirect;
     }
-    const { data: context, error: contextError } = await client.rpc("auth_access_context", { p_app: app });
+    const { data: context, error: contextError } = access;
     if (contextError) throw new Error("unavailable");
     rejectRpcRateLimit(context);
     if (!canVisit(readAccess(context, app), path)) {

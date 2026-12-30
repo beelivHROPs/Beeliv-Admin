@@ -37,6 +37,13 @@ export interface VacancyCapabilities {
 export type Visibility = "public" | "internal";
 export type SalaryFrequency = "Monthly" | "Weekly" | "Daily";
 
+/** One stop on a job card: "Applied" plus the job's own main steps (lead 2026-12-30: no step the job doesn't have). Cumulative. */
+export interface JobStop {
+  key: "applied" | "shortlisted" | "interview" | "documents" | "approval" | "offer" | "onboarding";
+  label: string;
+  count: number;
+}
+
 export interface VacancyCounts {
   applications: number;
   shortlisted: number;
@@ -60,6 +67,8 @@ export interface VacancyRow {
   counts: VacancyCounts | null;
   /** Absent on legacy mock records, which always include counts. */
   countsReady?: boolean;
+  /** Live only: the 3 stops this job's card shows, from its own hiring steps. Absent = the default three. */
+  stops?: JobStop[];
   /** Present on live records for optimistic concurrency. */
   revision?: number;
   storedStatus?: Exclude<VacancyStatus, "closing-soon">;

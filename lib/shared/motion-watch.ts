@@ -9,6 +9,10 @@
  *    [data-no-countup] never do. If the app changes the number meanwhile, the count stops and the app's value
  *    stays.
  * 3. Press: buttons, links and rows press in slightly while held (about 8px narrower, never below 97%).
+ * 4. Screen swap (lead 2026-12-30): when a screen changes without the address changing (a form becomes its
+ *    "Request sent" screen, a tab shows its content, a step moves on), the new screen slides in like a page
+ *    does (240ms, from 28px right). Only big blocks (a third of the window or more) that replace other
+ *    content; pop-ups and menus keep their own motion.
  *
  * Only opacity, translate and scale are animated, with the Web Animations API, so no class or style the app
  * sets is touched. Everything is skipped under Reduce motion (the app setting or the device setting).
@@ -73,6 +77,17 @@ function countUp(root: Element) {
   }
 }
 
+const OWN_MOTION = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot$="-content"], [data-sonner-toaster]';
+function slideIn(el: HTMLElement) {
+  el.animate([{ opacity: 0, translate: "28px 0" }, { opacity: 1, translate: "0 0" }], { duration: 240, delay: 20, easing: EASE, fill: "backwards" });
+}
+function isSwap(el: Element): el is HTMLElement {
+  if (!(el instanceof HTMLElement) || isPage(el)) return false;
+  if (el.closest(OWN_MOTION) || el.closest("[data-no-swap]")) return false;
+  const box = el.getBoundingClientRect();
+  return box.height >= window.innerHeight / 3 && box.width >= Math.min(320, window.innerWidth * 0.6);
+}
+
 let pressed: { el: HTMLElement; anim: Animation } | null = null;
 function pressFactor(el: HTMLElement): number {
   const w = el.getBoundingClientRect().width || 1;
@@ -103,13 +118,23 @@ export function installMotionWatch(): () => void {
   let pageUntil = performance.now() + 4000; // first load: the page's data is still arriving
   const mo = new MutationObserver((records) => {
     if (reduced()) return;
+    // React removes the old content and adds the new in separate records of the same batch, so the removals
+    // are collected first, by parent.
+    const lostLoading = new Set<Node>();
+    const lostContent = new Set<Node>();
+    for (const r of records)
+      for (const n of r.removedNodes) {
+        if (!(n instanceof Element)) continue;
+        (isShimmer(n) ? lostLoading : lostContent).add(r.target);
+      }
     for (const r of records) {
       if (!r.addedNodes.length) continue;
       const added = [...r.addedNodes].filter((n): n is Element => n instanceof Element && !isShimmer(n));
       if (!added.length) continue;
-      const fromLoading = [...r.removedNodes].some(isShimmer);
+      const fromLoading = lostLoading.has(r.target);
       if (added.some(isPage)) pageUntil = performance.now() + 4000;
       if (fromLoading) added.forEach(reveal);
+      else if (lostContent.has(r.target) && performance.now() > pageUntil - 3600) for (const el of added) if (isSwap(el)) slideIn(el);
       if (fromLoading || performance.now() < pageUntil) added.forEach(countUp);
     }
   });

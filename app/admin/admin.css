@@ -249,6 +249,23 @@ html[data-admin-theme="dark"] [data-slot="dialog-content"] [data-slot="dialog-cl
 html[data-admin-theme="dark"] body {
   background: #130c10;
 }
+/* Dark mode for the pale role helpers (fix 2026-12-30): these were light-only, so pale pink panels
+   (e.g. "What happens next" on Invite team member) showed in dark mode with unreadable text. They now
+   follow the role's own dark tints (HR wine, Ops teal), so both roles are covered. */
+html[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
+  --admin-soft: var(--ap-tint);
+  --admin-soft-2: var(--ap-tint-soft);
+  --admin-tint: var(--ap-tint-2);
+  --admin-wash: var(--ap-tint);
+  --admin-track: var(--ap-line);
+  --admin-bg: var(--ap-bg);
+  --admin-hero-to: var(--ap-tint-soft);
+  --admin-cover: linear-gradient(160deg, var(--ap-tint-2), var(--ap-lilac));
+  --admin-chart-4: var(--ap-tint-2);
+  --admin-av: linear-gradient(160deg, var(--ap-tint-2), var(--ap-lilac));
+  --admin-ic-bg: var(--ap-tint);
+  --admin-ic-ink: var(--ap-violet);
+}
 html[data-admin-theme="dark"] :is(.applicant-shell, .pa-sheet-wrap, .ad-pinv) {
   --admin-fill: #8b2252;
   --admin-fill-hover: #a4306a;
@@ -1748,7 +1765,7 @@ html[data-admin-theme="dark"] .ad-jobs {
   .dk-head-row { flex-wrap: wrap; }
   .dk-actions { max-width: none; width: 100%; justify-content: flex-start; padding-left: 106px; }
 }
-.dk-tile { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 18px; background: var(--admin-wash, #fbe9f1); color: var(--admin-primary, #8b2252); }
+.dk-tile { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 18px; background: var(--admin-wash); color: var(--admin-primary, #8b2252); }
 .dk-tile[data-tone="sand"] { background: #fdf0cf; color: #7a5d1e; }
 
 /* Buttons */
@@ -1828,12 +1845,12 @@ html[data-admin-theme="dark"] .ad-jobs {
 .dk-row-tl { align-items: flex-start; min-height: 56px; }
 .dk-row-hover { transition: background-color 0.15s ease; }
 .dk-row-hover:hover { background: var(--ap-tint-soft); }
-.dk-ic { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 13px; flex: none; background: var(--admin-wash, #fbe9f1); color: var(--admin-primary, #8b2252); }
+.dk-ic { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 13px; flex: none; background: var(--admin-wash); color: var(--admin-primary, #8b2252); }
 .dk-ic[data-tone="sand"] { background: #fdf0cf; color: #7a5d1e; }
 .dk-ic[data-tone="rose"] { background: var(--ap-rose-bg); color: var(--ap-rose); }
 
 /* Next step / decision */
-.dk-next { border-radius: 20px; padding: 22px 24px 24px; background: var(--admin-wash, #fbe9f1); border: 1px solid color-mix(in srgb, var(--admin-primary, #8b2252) 8%, transparent); }
+.dk-next { border-radius: 20px; padding: 22px 24px 24px; background: var(--admin-wash); border: 1px solid color-mix(in srgb, var(--admin-primary, #8b2252) 8%, transparent); }
 .dk-next-eb { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--admin-primary, #8b2252); }
 .dk-next-t { margin: 8px 0 0; font-size: 18px; font-weight: 700; color: var(--ap-ink); overflow-wrap: anywhere; }
 .dk-next-b { margin-top: 8px; font-size: 13.5px; line-height: 1.45; color: var(--ap-muted); }

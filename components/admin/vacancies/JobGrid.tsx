@@ -17,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId } from "react";
 import { listCardPhoto } from "@/lib/admin/vacancies/jobPhotos";
-import type { VacancyRow, VacancyStatus } from "@/lib/admin/vacancies/types";
+import type { JobStop, VacancyRow, VacancyStatus } from "@/lib/admin/vacancies/types";
 import { CARD_STATUS_LABEL, jobCardDateText, publicSalaryText, STATUS_TONE } from "./meta";
 
 const detailHref = (id: string) => `/admin/recruitment/vacancies/${id}`;
@@ -31,10 +31,20 @@ const DOT: Record<string, string> = { ok: "#4ade80", warn: "#fbbf24", info: "#93
  * The board's fourth stop ("Offer") has no count in the vacancy data yet, so it is not drawn: no invented numbers.
  */
 const STOPS = [
-  { key: "applications", label: "Applied", todo: (n: number) => `${n} ${n === 1 ? "applicant" : "applicants"} to review` },
-  { key: "shortlisted", label: "Shortlisted", todo: (n: number) => `${n} shortlisted to decide on` },
-  { key: "interviewed", label: "Interview", todo: (n: number) => `${n} at interview` },
+  { key: "applications", stop: "applied", label: "Applied" },
+  { key: "shortlisted", stop: "shortlisted", label: "Shortlisted" },
+  { key: "interviewed", stop: "interview", label: "Interview" },
 ] as const;
+/** Live cards use the job's own steps (r.stops, lead 2026-12-30); the pill names the furthest one with people. */
+const TODO: Record<JobStop["key"], (n: number) => string> = {
+  applied: (n) => `${n} ${n === 1 ? "applicant" : "applicants"} to review`,
+  shortlisted: (n) => `${n} shortlisted to decide on`,
+  interview: (n) => `${n} at interview`,
+  documents: (n) => `${n} at documents`,
+  approval: (n) => `${n} waiting for approval`,
+  offer: (n) => `${n} at offer`,
+  onboarding: (n) => `${n} onboarding`,
+};
 
 /** Jobs whose applicants HR is still working on: the furthest stop with people is lit and named in the pill. */
 const WORKING: VacancyStatus[] = ["published", "closing-soon", "paused"];
@@ -75,7 +85,8 @@ function JobCard({ r }: { r: VacancyRow }) {
   const client = r.outlet?.name ? `${r.client.name} · ${r.outlet.name}` : r.client.name;
   const status = CARD_STATUS_LABEL[r.status];
 
-  const values = counts ? STOPS.map((s) => counts[s.key]) : [];
+  const stops: JobStop[] = r.stops ?? STOPS.map((s) => ({ key: s.stop, label: s.label, count: counts ? counts[s.key] : 0 }));
+  const values = counts ? stops.map((s) => s.count) : [];
   const working = WORKING.includes(r.status);
   let hot = -1;
   if (counts && working) for (let i = values.length - 1; i >= 0; i--) if (values[i] > 0) { hot = i; break; }
@@ -117,8 +128,8 @@ function JobCard({ r }: { r: VacancyRow }) {
           <PayLine r={r} />
           <p className="ad-job-date">{jobCardDateText(r)}</p>
           {showTrack ? (
-            <ol className="ad-job-track" aria-label="Hiring progress" style={{ "--n": STOPS.length } as React.CSSProperties}>
-              {STOPS.map((s, i) => {
+            <ol className="ad-job-track" aria-label="Hiring progress" style={{ "--n": stops.length } as React.CSSProperties}>
+              {stops.map((s, i) => {
                 const n = values[i];
                 const state = i === hot ? "hot" : n > 0 ? "done" : "zero";
                 return (
@@ -133,7 +144,7 @@ function JobCard({ r }: { r: VacancyRow }) {
             </ol>
           ) : null}
           <div className="ad-job-todo">
-            {hot >= 0 ? <span className="ad-job-pill">{STOPS[hot].todo(values[hot])}</span> : quiet ? <span className="ad-job-quiet">{quiet}</span> : null}
+            {hot >= 0 ? <span className="ad-job-pill">{TODO[stops[hot].key](values[hot])}</span> : quiet ? <span className="ad-job-quiet">{quiet}</span> : null}
           </div>
         </div>
       </div>
