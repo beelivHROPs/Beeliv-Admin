@@ -169,7 +169,7 @@ function SummaryCards({ applicants, pool, staff, onSee }: { applicants: Stat; po
     <div className="mb-6 grid gap-5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
       {shown.map(({ key, label, icon: Icon, stat }) => (
         <button key={key} type="button" onClick={() => onSee(key)} className="flex min-w-0 items-center gap-4 rounded-[20px] border border-(--ap-line) bg-(--ap-surface) p-5 text-left transition-colors hover:border-(--ap-tint-2)">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--ap-tint-soft) text-(--admin-primary)" aria-hidden="true">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--ap-tint-soft) text-[var(--ap-violet,var(--admin-primary))]" aria-hidden="true">
             <Icon className="size-5" />
           </span>
           <span className="min-w-0 flex-1 leading-tight">
@@ -211,7 +211,7 @@ function AllTable({ rows }: { rows: PersonRow[] }) {
           <div role="cell" className="flex min-w-0 items-center gap-3">
             <AdminAvatar name={r.name} {...r.face} size={40} viewable />
             <span className="min-w-0 leading-tight">
-              <Link href={r.href} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-(--ap-violet)">{r.name}</Link>
+              <Link href={r.href} className="block truncate text-[15px] font-bold text-(--ap-ink) hover:text-[var(--ap-violet,var(--admin-primary))]">{r.name}</Link>
               <span className="mt-0.5 block truncate text-[13px] text-(--ap-muted)">{r.kind} · {r.role}</span>
             </span>
           </div>

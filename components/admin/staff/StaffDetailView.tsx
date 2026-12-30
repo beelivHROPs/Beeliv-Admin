@@ -354,8 +354,8 @@ function Body({ s: record, tab: askedTab, setTab, tabId }: { s: StaffDetail; tab
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <a href={callHref} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-(--admin-primary)"><Phone className="size-5" aria-hidden="true" />Call</a>
-          <a href={`mailto:${s.email}`} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-(--admin-primary)"><Mail className="size-5" aria-hidden="true" />Email</a>
+          <a href={callHref} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-[var(--ap-violet,var(--admin-primary))]"><Phone className="size-5" aria-hidden="true" />Call</a>
+          <a href={`mailto:${s.email}`} className="pa-card flex h-[60px] flex-col items-center justify-center gap-1 text-[13px] font-bold text-[var(--ap-violet,var(--admin-primary))]"><Mail className="size-5" aria-hidden="true" />Email</a>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {nums.map((n) => (

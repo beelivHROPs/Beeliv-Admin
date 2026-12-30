@@ -36,7 +36,7 @@ import "./calm.css";
 const CARD = "overflow-hidden rounded-[24px] bg-(--ap-surface) shadow-[0_8px_24px_rgba(60,30,80,.07)]";
 const H2 = "text-[17px] leading-tight font-bold text-(--ap-ink)";
 const ROW_LINE = "border-t border-[#efeaf3] first:border-t-0";
-const LINK_SM = "-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[13px] font-bold text-(--admin-primary)";
+const LINK_SM = "-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[13px] font-bold text-[var(--ap-violet,var(--admin-primary))]";
 const PLUM = "var(--admin-primary)";
 
 export interface Fact {

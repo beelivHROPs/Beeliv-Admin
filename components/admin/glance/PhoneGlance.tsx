@@ -31,7 +31,7 @@ function initials(name: string) {
 }
 
 function Initials({ name }: { name: string }) {
-  return <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-(--admin-tint) text-[13px] font-bold text-(--admin-primary)" aria-hidden="true">{initials(name)}</span>;
+  return <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-(--admin-tint) text-[13px] font-bold text-[var(--ap-violet,var(--admin-primary))]" aria-hidden="true">{initials(name)}</span>;
 }
 
 function Row({ href, lead, title, sub, badge }: { href?: string; lead: ReactNode; title: string; sub: ReactNode; badge: ReactNode }) {

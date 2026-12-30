@@ -86,7 +86,7 @@ export function PhoneQuestions({
             return (
               <div key={q.id} className="pa-row" style={{ paddingRight: 6 }}>
                 <button type="button" onClick={() => setOpenId(q.id)} className="flex min-w-0 flex-1 items-center gap-3 border-0 bg-transparent p-0 text-left font-[inherit] text-inherit">
-                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-(--ap-tint-soft) text-[13px] font-bold text-(--admin-primary)" aria-hidden="true">{i + 1}</span>
+                  <span className="flex size-8 flex-none items-center justify-center rounded-full bg-(--ap-tint-soft) text-[13px] font-bold text-[var(--ap-violet,var(--admin-primary))]" aria-hidden="true">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="pa-nm block">{q.prompt.trim() || <span className="text-(--ap-muted)">Untitled question</span>}</span>
                     <span className="pa-sub block" style={bad ? { color: "#b4233c", fontWeight: 700 } : undefined}>{bad ? "Needs a fix" : lineOf(q, kind)}</span>
