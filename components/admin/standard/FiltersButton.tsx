@@ -91,7 +91,7 @@ export function FiltersButton({
         data-open={isOpen ? "" : undefined}
         className={
           triggerClassName ??
-          `ap-hit relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none max-[767px]:size-11 max-[767px]:bg-white max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${isOpen || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`
+          `ap-hit relative inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-(--ap-violet) focus-visible:outline-none max-[767px]:size-11 max-[767px]:bg-(--ap-surface) max-[767px]:px-0 max-[767px]:text-(--ap-ink) ${isOpen || active ? "border-(--ap-violet) text-(--ap-violet)" : "border-(--ap-line) text-(--ap-ink-2) hover:bg-(--ap-line-2)"}`
         }
       >
         <Funnel className={triggerClassName ? "size-[18px]" : "size-[18px] max-[767px]:size-5"} strokeWidth={1.7} aria-hidden="true" />

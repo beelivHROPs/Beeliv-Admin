@@ -19,7 +19,7 @@ const SPARKS: { dx: number; dy: number; color: string; shape: "dot" | "diamond";
 /** `plane={false}` + a label gives the same celebration without the "sent" plane (e.g. "Welcome to the team"). */
 export function SubmittedMark({ label = "Application sent", plane = true }: { label?: string; plane?: boolean } = {}) {
   return (
-    <span className="ap-sent relative block size-[132px]" role="img" aria-label={label}>
+    <span className="ap-sent relative block size-[132px]" style={{ ["--sent-glow" as string]: "rgba(34, 197, 94, 0.55)" }} role="img" aria-label={label}>
       <svg viewBox="0 0 132 132" className="size-full overflow-visible" aria-hidden="true">
         {/* ripples */}
         <circle className="ap-sent-ring" cx="66" cy="66" r="38" fill="none" stroke="#22c55e" strokeWidth="2" />
