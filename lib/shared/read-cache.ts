@@ -31,6 +31,11 @@ const READ_EXACT = new Set([
 const READ_PATTERN = /^(get|list|read|my)-|-(get|list|read|mine|summary|choices|options|counts?)$/;
 const NEVER = /^\/api\/(auth|account|client-errors|internal|webhooks)(\/|$)|notifications|sensitive|payroll-bank|upload|photo\/|signature|sign$/;
 
+/** Window events after a change call: saved (2xx) or failed (no connection, or a server error 5xx). components/shared/ActionGuards.tsx listens. */
+export const CHANGE_SAVED = "bv:change-saved";
+export const CHANGE_FAILED = "bv:change-failed";
+const QUIET_CHANGE = /^\/api\/(client-errors|internal)(\/|$)/; // background reports: never a pop-up
+
 const RECIPES_KEY = "bv-warm-reads:v1";
 const RECIPES_PER_PAGE = 8;
 const RECIPE_PAGES = 40;
@@ -177,8 +182,17 @@ export function installReadCache(): void {
     if (kind === "skip") return original(input, init);
     if (kind === "change") {
       clearReadCache();
+      const tell = (name: string) => {
+        if (!QUIET_CHANGE.test(path)) window.dispatchEvent(new Event(name));
+      };
       try {
-        return await original(input, init);
+        const res = await original(input, init);
+        if (res.ok) tell(CHANGE_SAVED);
+        else if (res.status >= 500) tell(CHANGE_FAILED);
+        return res;
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === "AbortError")) tell(CHANGE_FAILED);
+        throw e;
       } finally {
         clearReadCache(); // also drop anything read while the change was running
         changeListener?.();
