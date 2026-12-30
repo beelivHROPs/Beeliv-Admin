@@ -4,7 +4,7 @@
  *
  * 1. Content in: when loading blocks (the shimmer classes) are replaced by real content, the new content fades
  *    in and rises 4px (240ms). Page changes themselves slide in (applicant.css, "Page navigation").
- * 2. Numbers count up: a big number (26px or larger) that appears with new content, or within 2 seconds of a
+ * 2. Numbers count up: a big number (26px or larger) that appears with new content, or within 4 seconds of a
  *    page opening (its data often arrives a moment after the page), rolls up to its value once (700ms). "₦1,245,000", "82", "41%" count; dates, times and anything inside
  *    [data-no-countup] never do. If the app changes the number meanwhile, the count stops and the app's value
  *    stays.
@@ -100,7 +100,7 @@ let installed = false;
 export function installMotionWatch(): () => void {
   if (installed || typeof window === "undefined" || typeof MutationObserver === "undefined" || !("animate" in Element.prototype)) return () => {};
   installed = true;
-  let pageUntil = performance.now() + 2000; // first load: the page's data is still arriving
+  let pageUntil = performance.now() + 4000; // first load: the page's data is still arriving
   const mo = new MutationObserver((records) => {
     if (reduced()) return;
     for (const r of records) {
@@ -108,7 +108,7 @@ export function installMotionWatch(): () => void {
       const added = [...r.addedNodes].filter((n): n is Element => n instanceof Element && !isShimmer(n));
       if (!added.length) continue;
       const fromLoading = [...r.removedNodes].some(isShimmer);
-      if (added.some(isPage)) pageUntil = performance.now() + 2000;
+      if (added.some(isPage)) pageUntil = performance.now() + 4000;
       if (fromLoading) added.forEach(reveal);
       if (fromLoading || performance.now() < pageUntil) added.forEach(countUp);
     }
