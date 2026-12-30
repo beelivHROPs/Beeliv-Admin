@@ -346,7 +346,7 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
         {dirty ? <span className="text-[13px] font-semibold text-(--ap-warn)">Unsaved changes</span> : null}
         <span className="flex-1" />
         {!isNew && !embed && submissionCount > 0 ? (
-          <Link href={resultsHref(meta.id as string)} className="text-[14px] font-bold text-(--ap-violet)">
+          <Link href={resultsHref(meta.id as string)} className="text-[14px] font-bold text-[var(--ap-violet,var(--admin-primary))]">
             View results
           </Link>
         ) : null}
@@ -369,7 +369,7 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
               Publish
             </button>
           ) : null}
-          <button type="button" disabled={busy} onClick={() => void saveDraft()} className={published ? "h-[54px] w-full rounded-[27px] bg-(--admin-primary) text-[16px] font-extrabold text-white disabled:opacity-55" : "h-[42px] w-full text-[15px] font-bold text-(--admin-primary) disabled:opacity-55"}>
+          <button type="button" disabled={busy} onClick={() => void saveDraft()} className={published ? "h-[54px] w-full rounded-[27px] bg-(--admin-primary) text-[16px] font-extrabold text-white disabled:opacity-55" : "h-[42px] w-full text-[15px] font-bold text-[var(--ap-violet,var(--admin-primary))] disabled:opacity-55"}>
             {published ? "Save changes (new version)" : "Save draft"}
           </button>
         </div>
@@ -388,7 +388,7 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
       {embed ? null : <div className="max-[767px]:hidden">{jobHref ? <BackLink href={jobHref} label="Back to the job" /> : <BackLink />}</div>}
       {jobHref ? (
         <p className="mb-3 text-[14px] text-(--ap-muted) min-[768px]:hidden">
-          This test is for the job&apos;s applicants. <Link href={jobHref} className="font-bold text-(--ap-violet)">Back to the job</Link>
+          This test is for the job&apos;s applicants. <Link href={jobHref} className="font-bold text-[var(--ap-violet,var(--admin-primary))]">Back to the job</Link>
         </p>
       ) : null}
       <header className="ap-card mb-4 rounded-[20px] p-5 max-[767px]:hidden min-[768px]:p-6">
@@ -619,7 +619,7 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
         </div>
       </div>
       <p className="mt-4 text-[12px] text-(--ap-muted)">
-        <Link href={TESTS_HREF} className="font-bold text-(--ap-violet)">Back to all tests and forms</Link>
+        <Link href={TESTS_HREF} className="font-bold text-[var(--ap-violet,var(--admin-primary))]">Back to all tests and forms</Link>
       </p>
     </PhoneFormBody>
   );

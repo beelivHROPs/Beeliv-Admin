@@ -104,7 +104,7 @@ export function PhoneApplicant({ a, busy, error, primary, onAction, initialTab, 
       {error ? <p role="alert" className="m-0 rounded-2xl bg-(--ap-rose-bg) px-4 py-3 text-[14px] font-semibold text-(--ap-rose)">{error}</p> : null}
       {a.staffRecord ? (
         <p role="status" className="m-0 rounded-2xl bg-(--admin-soft) px-4 py-3 text-[14.5px] leading-snug">
-          <b>Approved.</b> Staff number <b className="tabular-nums">{a.staffRecord.reference}</b>. <Link href={`/admin/staff/directory/${a.staffRecord.id}`} className="font-bold text-(--admin-primary) underline">Open the staff record</Link> to send the Staff app invitation.
+          <b>Approved.</b> Staff number <b className="tabular-nums">{a.staffRecord.reference}</b>. <Link href={`/admin/staff/directory/${a.staffRecord.id}`} className="font-bold text-[var(--ap-violet,var(--admin-primary))] underline">Open the staff record</Link> to send the Staff app invitation.
         </p>
       ) : null}
       <div className="pa-card">{facts.map(([k, v]) => <div key={k} className="pa-kv"><span>{k}</span><b>{v}</b></div>)}</div>

@@ -235,7 +235,7 @@ function SubPage({ v, view }: { v: VacancyDetail; view: View }) {
           <Cap>Steps applicants see</Cap>
           <div className="pa-card">
             {v.recruitmentProcess.length === 0 ? <p className="pa-empty">No steps yet.</p> : v.recruitmentProcess.map((s, i) => (
-              <div key={`${i}-${s}`} className="pa-kv" style={{ minHeight: 52 }}><b className="flex size-7 flex-none items-center justify-center rounded-full bg-(--admin-tint) text-[13px] text-(--admin-primary)">{i + 1}</b><span className="text-[14.5px]! text-[#1f1a20]!">{s}</span></div>
+              <div key={`${i}-${s}`} className="pa-kv" style={{ minHeight: 52 }}><b className="flex size-7 flex-none items-center justify-center rounded-full bg-(--admin-tint) text-[13px] text-[var(--ap-violet,var(--admin-primary))]">{i + 1}</b><span className="text-[14.5px]! text-[#1f1a20]!">{s}</span></div>
             ))}
           </div>
           <p className="m-0 text-[13px] text-[#625a64]">This job keeps its own copy of the steps. Editing a template does not change it.</p>
