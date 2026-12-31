@@ -186,7 +186,7 @@ export function PhonePayPeriod({ p, canManage, canRemind, banks, bankNote, onCha
   if (view === "banks") {
     return (
       <SectionPage title="Bank accounts" sub={`${p.clientName} · ${p.label}`}>
-        {banks === "none" ? <div className="pa-card"><p className="pa-empty">{bankNote}</p></div> : (
+        {banks === "none" ? <p role="alert" className="m-0 px-1 text-[13px] font-semibold text-(--ap-rose)">{bankNote}</p> : (
           <div className="pa-card overflow-hidden">
             {p.lines.map((l) => {
               const d = banks instanceof Map ? banks.get(l.personId) : undefined;

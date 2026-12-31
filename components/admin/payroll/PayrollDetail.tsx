@@ -123,7 +123,7 @@ export function PayrollDetail({ id }: { id: string }) {
       </div>
 
       <div className="max-[767px]:hidden">
-        {banks === "none" ? <p className="mb-3 rounded-xl bg-(--ap-tint-soft) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">{BANK_MISSING}</p> : null}
+        {banks === "none" ? <p role="alert" className="mb-3 text-[13px] font-semibold text-(--ap-rose)">{BANK_MISSING}</p> : null}
         <PayrollSheet p={p} banks={banks} />
         <div className="mt-[22px] grid grid-cols-1 items-start gap-[22px] min-[1100px]:grid-cols-2">
               <KvCard
@@ -159,7 +159,7 @@ export function PayrollDetail({ id }: { id: string }) {
       {/* Phones: the staff list, one card per person (with account number). */}
       <section aria-label="Staff on this pay period" className="flex flex-col gap-3 min-[768px]:hidden">
         <h2 className="text-[17px] font-extrabold text-(--ap-ink)">Staff ({p.lines.length})</h2>
-        {banks === "none" ? <p className="rounded-xl bg-(--ap-tint-soft) px-3 py-2.5 text-[13.5px] text-(--ap-ink-2)">{BANK_MISSING}</p> : null}
+        {banks === "none" ? <p role="alert" className="text-[13px] font-semibold text-(--ap-rose)">{BANK_MISSING}</p> : null}
         {p.lines.map((l) => {
           const b = banks instanceof Map ? banks.get(l.personId) : undefined;
           return (
