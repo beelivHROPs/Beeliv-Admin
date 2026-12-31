@@ -296,3 +296,9 @@ html[data-admin-theme="dark"] .pa.pa-sec section.ap-card { background: var(--ap-
 .pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child { justify-content: flex-start; }
 .pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child [role="group"] { flex-wrap: wrap; }
 .pa.pa-sec section.ap-card div.justify-between:not(:has(> .ap-switch)) > :last-child:has(> .w-36) > .w-36 { flex: 1 1 0; width: auto; }
+
+/* Main buttons in the confirm pop-up style (lead 2026-12-31, phone only): 52px pill, extra bold 16px, a tighter glow
+   in the app colour (Ops keeps deep teal through --admin-primary) (standalone grey buttons like Filter and Show more stay as they are). */
+@media (max-width: 767px) {
+  .pa .pa-pbtn { height: 52px; border-radius: 26px; font-size: 16px; font-weight: 800; box-shadow: 0 12px 24px -12px var(--admin-primary); }
+}
