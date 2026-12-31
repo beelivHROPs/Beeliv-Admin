@@ -158,6 +158,9 @@ const FieldError = ({ text }: { text?: string }) => (text ? <p role="alert" clas
 
 /* ---------------- the builder ---------------- */
 
+/** The five assessment areas in the Beeliv contract. Picking one names the test; Beeliv writes the questions (none are invented). */
+const CATEGORIES = ["Personality", "Job knowledge", "Critical thinking", "Decision-making", "Leadership"] as const;
+
 function Body({ initial, submissionCount, departments, clients, jobs, embed }: { initial: FormDefinition | null; submissionCount: number; departments: string[]; clients: string[]; jobs: { value: string; label: string }[]; embed?: BuilderEmbed }) {
   const phone = useIsPhone() === true;
   const router = useRouter();
@@ -449,6 +452,18 @@ function Body({ initial, submissionCount, departments, clients, jobs, embed }: {
                 <label htmlFor="f-title" className={LABEL}>Title</label>
                 <input id="f-title" className="ap-input" value={draft.title} maxLength={120} aria-invalid={!!errors.title || undefined} onChange={(e) => set({ title: e.target.value })} />
                 <FieldError text={errors.title} />
+                {isNew && draft.kind === "test" ? (
+                  <div className="mt-3">
+                    <span className={LABEL}>Or start from a category</span>
+                    <div className="flex flex-wrap gap-2">
+                      {CATEGORIES.map((c) => (
+                        <button key={c} type="button" className="ap-pick" aria-pressed={draft.title === `${c} test`} onClick={() => set({ title: `${c} test` })}>
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
               <div className="grid gap-4 min-[768px]:order-3 min-[768px]:grid-cols-2">
                 <div>
